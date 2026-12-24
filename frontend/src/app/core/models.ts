@@ -188,6 +188,17 @@ export interface Edit {
   canRender: boolean;
 }
 
+export type RenderProfile = 'draft' | 'final';
+
+export interface Render {
+  id: string;
+  profile: RenderProfile;
+  jobId: string | null;
+  assetId: string | null;
+  isOutdated: boolean;
+  createdAt: string;
+}
+
 export interface VoiceTake {
   id: string;
   assetId: string;

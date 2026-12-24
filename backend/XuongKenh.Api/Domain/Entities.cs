@@ -202,6 +202,26 @@ public class EditSettings
     public double MusicDb { get; set; } = -20;
 }
 
+/// <summary>Một cảnh trong bản dựng, ghi lại để so với đường giữ chân sau này (prompt 19).</summary>
+public record RenderScene(Guid SceneId, int Frames);
+
+/// <summary>Một lần xuất video thành MP4. Bản nháp xem nhanh, bản cuối đăng được.</summary>
+public class Render
+{
+    public Guid Id { get; set; }
+    public Guid VideoId { get; set; }
+    public Guid? JobId { get; set; }
+    public RenderProfile Profile { get; set; }
+    /// <summary>SHA-256 của RenderInputs: đổi khi lời, giọng, clip hay thiết lập đổi.</summary>
+    public string InputHash { get; set; } = "";
+    /// <summary>Có giá trị khi dựng xong.</summary>
+    public Guid? AssetId { get; set; }
+    public MediaAsset? Asset { get; set; }
+    public string SubtitlesSrt { get; set; } = "";
+    public List<RenderScene> Scenes { get; set; } = [];
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
 /// <summary>Một kênh TikTok/YouTube. Hiện chỉ dùng kênh đầu tiên, màn quản lý nhiều kênh ở prompt 21.</summary>
 public class Channel
 {

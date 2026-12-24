@@ -137,6 +137,15 @@ public record JobDto(Guid Id, string Type, JobStatus Status, Guid? VideoId, int 
     public static JobDto From(Job x) => new(x.Id, x.Type, x.Status, x.VideoId, x.Progress, x.Message, x.Error, x.CreatedAt, x.FinishedAt);
 }
 
+public record RenderDto(Guid Id, RenderProfile Profile, Guid? JobId, Guid? AssetId, bool IsOutdated, DateTimeOffset CreatedAt)
+{
+    public static RenderDto From(Render x, bool isOutdated) => new(x.Id, x.Profile, x.JobId, x.AssetId, isOutdated, x.CreatedAt);
+}
+
+public record RenderIssue(Guid SceneId, List<string> Problems);
+
+public record CreateRenderRequest(RenderProfile Profile);
+
 public record StatRow(string Key, double AverageViews, int Videos);
 
 public record BestVideo(Guid Id, string Title, long Views);

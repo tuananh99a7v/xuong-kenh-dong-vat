@@ -5,6 +5,8 @@ public interface IMediaStore
 {
     string Root { get; }
     string TempDirectory { get; }
+    /// <summary>Đoạn MP4 từng cảnh đã dựng, đặt tên theo băm để dùng lại giữa các lần xuất (docs/06 mục 7).</summary>
+    string SegmentsDirectory { get; }
 
     /// <summary>Đường dẫn tương đối {2 ký tự đầu của mã}/{mã}{hậu tố}.{đuôi}, ví dụ hậu tố "-preview", "-thumb".</summary>
     string RelativePath(Guid id, string suffix, string extension);
@@ -19,6 +21,7 @@ public class MediaStore : IMediaStore
 {
     public string Root { get; }
     public string TempDirectory { get; }
+    public string SegmentsDirectory { get; }
 
     public MediaStore(IConfiguration config, IHostEnvironment env)
     {
@@ -26,6 +29,8 @@ public class MediaStore : IMediaStore
         Root = Path.GetFullPath(configured, env.ContentRootPath);
         TempDirectory = Path.Combine(Root, "tam");
         Directory.CreateDirectory(TempDirectory);
+        SegmentsDirectory = Path.Combine(Root, "doan");
+        Directory.CreateDirectory(SegmentsDirectory);
     }
 
     public string RelativePath(Guid id, string suffix, string extension)

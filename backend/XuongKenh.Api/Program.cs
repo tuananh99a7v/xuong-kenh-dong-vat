@@ -36,7 +36,12 @@ services.AddScoped<JobQueue>();
 services.AddScoped<EchoHandler>();
 services.AddScoped<CleanupHandler>();
 services.AddScoped<ProcessMediaHandler>();
-List<JobHandlerInfo> jobHandlers = [JobHandlers.Describe<CleanupHandler>(JobLane.Light), JobHandlers.Describe<ProcessMediaHandler>(JobLane.Light)];
+services.AddScoped<RenderVideoHandler>();
+List<JobHandlerInfo> jobHandlers = [
+    JobHandlers.Describe<CleanupHandler>(JobLane.Light),
+    JobHandlers.Describe<ProcessMediaHandler>(JobLane.Light),
+    JobHandlers.Describe<RenderVideoHandler>(JobLane.Heavy),
+];
 if (builder.Environment.IsDevelopment()) jobHandlers.Add(JobHandlers.Describe<EchoHandler>(JobLane.Light));
 services.AddSingleton(new JobHandlerRegistry(jobHandlers));
 if (runsWorker)
@@ -93,6 +98,7 @@ if (runsApi)
     api.MapMedia();
     api.MapVoice();
     api.MapEdit();
+    api.MapRenders();
 
     if (app.Environment.IsDevelopment())
         api.MapPost("/dev/echo", async (EchoHandler.Params request, JobQueue queue, CancellationToken ct) =>

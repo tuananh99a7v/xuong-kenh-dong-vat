@@ -12,6 +12,8 @@
       </div>
       <p class="mute small">
         <a [href]="api.subtitlesUrl(v.id)" target="_blank" rel="noopener">Tải phụ đề .srt</a>
+        ·
+        <a [href]="api.packageUrl(v.id)">Tải gói dựng (clip, giọng, kịch bản)</a>
       </p>
     </section>
 
@@ -162,10 +164,57 @@
               </label>
             }
             <div class="row" style="margin-top: 10px">
-              <button type="button" disabled title="Dựng thật ở prompt 07">Xuất nháp</button>
-              <button type="button" class="pri" [disabled]="!e.canRender" title="Dựng thật ở prompt 07">Xuất bản cuối</button>
+              <button
+                type="button"
+                [disabled]="!e.canRender || exporting() !== null || renderJob() !== undefined"
+                (click)="exportRender('draft')"
+              >
+                {{ exporting() === 'draft' ? 'Đang gửi...' : 'Xuất nháp' }}
+              </button>
+              <button
+                type="button"
+                class="pri"
+                [disabled]="!e.canRender || exporting() !== null || renderJob() !== undefined"
+                (click)="exportRender('final')"
+              >
+                {{ exporting() === 'final' ? 'Đang gửi...' : 'Xuất bản cuối' }}
+              </button>
             </div>
+            @if (renderJob(); as job) {
+              <p class="mute small" style="margin-top: 8px">{{ job.message || 'Đang xếp hàng...' }} ({{ job.progress }}%)</p>
+            }
           </section>
+
+          @if (renders().length) {
+            <section class="sec">
+              <h2>Các bản đã xuất</h2>
+              <div class="list">
+                @for (r of renders(); track r.id) {
+                  <div class="scene">
+                    <header>
+                      <b>{{ r.profile === 'draft' ? 'Nháp' : 'Bản cuối' }}</b>
+                      <span class="push mute small">{{ r.createdAt | date: 'short' }}</span>
+                    </header>
+                    <p class="mute small">
+                      @if (r.isOutdated) {
+                        Đã cũ, kịch bản hoặc clip đã đổi sau lần này.
+                      } @else if (r.assetId) {
+                        Xong.
+                      } @else if (r.jobId) {
+                        Đang dựng...
+                      }
+                    </p>
+                    @if (r.assetId; as assetId) {
+                      <div class="row">
+                        <a class="btn" [href]="'/api/media/' + assetId + '/content'" target="_blank" rel="noopener">Xem</a>
+                        <a class="btn" [href]="'/api/media/' + assetId + '/content'" download>Tải về</a>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </section>
+          }
         </div>
       </div>
     }

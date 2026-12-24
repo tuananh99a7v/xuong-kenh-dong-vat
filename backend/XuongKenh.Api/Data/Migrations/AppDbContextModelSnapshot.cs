@@ -486,6 +486,71 @@ namespace XuongKenh.Api.Data.Migrations
                     b.ToTable("recurring_jobs", (string)null);
                 });
 
+            modelBuilder.Entity("XuongKenh.Api.Domain.Render", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asset_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("InputHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("input_hash")
+                        .IsFixedLength();
+
+                    b.Property<Guid?>("JobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_id");
+
+                    b.Property<string>("Profile")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("profile");
+
+                    b.Property<string>("SubtitlesSrt")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("subtitles_srt");
+
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("video_id");
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Scenes", "XuongKenh.Api.Domain.Render.Scenes#RenderScene", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int>("Frames");
+
+                            b1.Property<Guid>("SceneId");
+
+                            b1
+                                .ToJson("scenes")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetId");
+
+                    b.HasIndex("JobId");
+
+                    b.HasIndex("VideoId", "CreatedAt")
+                        .IsDescending(false, true);
+
+                    b.ToTable("renders", (string)null);
+                });
+
             modelBuilder.Entity("XuongKenh.Api.Domain.SceneClip", b =>
                 {
                     b.Property<Guid>("Id")
@@ -885,6 +950,27 @@ namespace XuongKenh.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("VideoId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("XuongKenh.Api.Domain.Render", b =>
+                {
+                    b.HasOne("XuongKenh.Api.Domain.MediaAsset", "Asset")
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("XuongKenh.Api.Domain.Job", null)
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("XuongKenh.Api.Domain.Video", null)
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Asset");
                 });
 
             modelBuilder.Entity("XuongKenh.Api.Domain.SceneClip", b =>

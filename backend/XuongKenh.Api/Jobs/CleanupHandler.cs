@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using XuongKenh.Api.Data;
+using XuongKenh.Api.Domain;
 using XuongKenh.Api.Services.Media;
 
 namespace XuongKenh.Api.Jobs;
 
 /// <summary>Dọn mỗi đêm 03:30: ý tưởng, video và tệp xóa mềm quá 30 ngày, việc nền đã xong quá 30 ngày,
-/// thư mục tạm quá 1 ngày.</summary>
+/// thư mục tạm quá 1 ngày, đoạn dựng và bản nháp quá 14 ngày không dùng.</summary>
 public class CleanupHandler(AppDbContext db, IMediaStore store, TimeProvider clock) : IJobHandler
 {
     public static string Type => "Cleanup";
@@ -54,6 +55,42 @@ public class CleanupHandler(AppDbContext db, IMediaStore store, TimeProvider clo
             File.Delete(path);
             purgedTemp++;
         }
+        // Thư mục tạm riêng của một lần dựng (dung-{mã việc}) đáng lẽ bộ xử lý RenderVideo tự xóa khi xong;
+        // đây là lưới an toàn phòng worker chết trước khi kịp xóa.
+        foreach (var dir in Directory.EnumerateDirectories(store.TempDirectory))
+        {
+            if (Directory.GetLastWriteTimeUtc(dir) >= tempLimit.UtcDateTime) continue;
+            Directory.Delete(dir, recursive: true);
+            purgedTemp++;
+        }
+
+        job.Report(75, "Dọn đoạn dựng quá 14 ngày không dùng");
+        var segmentLimit = now.AddDays(-14);
+        var purgedSegments = 0;
+        foreach (var path in Directory.EnumerateFiles(store.SegmentsDirectory))
+        {
+            if (File.GetLastWriteTimeUtc(path) >= segmentLimit.UtcDateTime) continue;
+            File.Delete(path);
+            purgedSegments++;
+        }
+
+        job.Report(80, "Dọn bản nháp quá 14 ngày, bản cuối không tự xóa");
+        var staleDrafts = await db.Renders.Include(r => r.Asset)
+            .Where(r => r.Profile == RenderProfile.Draft && r.CreatedAt < segmentLimit).ToListAsync(ct);
+        var purgedDrafts = 0;
+        foreach (var render in staleDrafts)
+        {
+            if (render.Asset is { } asset && (await MediaUsage.VideosUsingAsync(db, asset.Id, ct)).Count == 0)
+            {
+                store.Delete(asset.FilePath);
+                store.Delete(asset.PreviewPath);
+                store.Delete(asset.ThumbPath);
+                db.MediaAssets.Remove(asset);
+            }
+            db.Renders.Remove(render);
+            purgedDrafts++;
+        }
+        await db.SaveChangesAsync(ct);
 
         job.Report(90, "Dọn việc nền đã xong quá 30 ngày");
         var purgedJobs = await db.Jobs
@@ -61,6 +98,6 @@ public class CleanupHandler(AppDbContext db, IMediaStore store, TimeProvider clo
             .ExecuteDeleteAsync(ct);
 
         job.Report(100, "Xong");
-        return new { purgedVideos, purgedIdeas, purgedMedia, purgedOrphans, purgedTemp, purgedJobs };
+        return new { purgedVideos, purgedIdeas, purgedMedia, purgedOrphans, purgedTemp, purgedSegments, purgedDrafts, purgedJobs };
     }
 }

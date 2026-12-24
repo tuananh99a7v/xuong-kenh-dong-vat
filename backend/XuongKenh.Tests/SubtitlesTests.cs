@@ -26,4 +26,17 @@ public class SubtitlesTests
         var lines = Subtitles.Split(narration);
         Assert.All(lines, line => Assert.True(line.Length <= 34 || !line.Contains(' '), $"Dòng quá dài: \"{line}\" ({line.Length} ký tự)"));
     }
+
+    [Fact]
+    public void Chu_tren_man_hinh_go_lenh_ass_gia_khong_vo_dinh_dang()
+    {
+        // {\fs200} và \N là lệnh thật của ASS (đổi cỡ chữ, xuống dòng); người dùng gõ vào không được làm vỡ định dạng.
+        var scene = new TimedScene("Câu có lệnh giả {\\fs200}\\Nở giữa", "Chữ màn hình {\\fs200}\\N", VoiceMs: 1000, Frames: Subtitles.FramesFor(1000, 250));
+        var ass = Subtitles.ToAss([scene], Subtitles.Build([scene]));
+
+        Assert.DoesNotContain("{\\fs200}", ass);
+        Assert.DoesNotContain("\\N", ass);
+        Assert.Contains("[Events]", ass);
+        Assert.True(ass.Split("Dialogue:").Length - 1 >= 2); // Ít nhất một dòng chữ màn hình, một dòng phụ đề.
+    }
 }

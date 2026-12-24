@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<VoiceTake> VoiceTakes => Set<VoiceTake>();
     public DbSet<SceneClip> SceneClips => Set<SceneClip>();
     public DbSet<EditSettings> EditSettings => Set<EditSettings>();
+    public DbSet<Render> Renders => Set<Render>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -172,6 +173,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.VideoId).ValueGeneratedNever();
             e.HasOne<Video>().WithOne().HasForeignKey<EditSettings>(x => x.VideoId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<MediaAsset>().WithMany().HasForeignKey(x => x.MusicAssetId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        model.Entity<Render>(e =>
+        {
+            e.ToTable("renders");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Profile).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.InputHash).HasMaxLength(64).IsFixedLength();
+            e.ComplexCollection(x => x.Scenes, c => c.ToJson());
+            e.HasOne<Video>().WithMany().HasForeignKey(x => x.VideoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Job>().WithMany().HasForeignKey(x => x.JobId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.Asset).WithMany().HasForeignKey(x => x.AssetId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(x => new { x.VideoId, x.CreatedAt }).IsDescending(false, true);
         });
 
         UseSnakeCaseColumns(model);

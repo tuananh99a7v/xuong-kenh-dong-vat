@@ -106,4 +106,31 @@ public static class EditPlanner
         if (emptyCount == 1 && durationsInOrder[^1] is not null) return false;
         return true;
     }
+
+    /// <summary>Số khung của từng clip trong một cảnh, cộng lại đúng bằng số khung của cảnh (để Segment và
+    /// Final luôn khớp nhau). Clip cuối hấp thụ phần dư, giống cách EditPlanner tính "Clip ngắn hơn cảnh".</summary>
+    public static List<int> ClipFrames(int sceneFrames, IReadOnlyList<int?> durationsMsInOrder)
+    {
+        var n = durationsMsInOrder.Count;
+        List<int> frames = new(n);
+        var remaining = sceneFrames;
+        for (var i = 0; i < n; i++)
+        {
+            var isLast = i == n - 1;
+            int f;
+            if (isLast)
+            {
+                f = Math.Max(1, remaining);
+            }
+            else
+            {
+                var ms = durationsMsInOrder[i] ?? 2000;
+                var raw = (int)Math.Round(ms * Subtitles.Fps / 1000.0);
+                f = Math.Clamp(raw, 1, Math.Max(1, remaining - (n - i - 1)));
+            }
+            frames.Add(f);
+            remaining -= f;
+        }
+        return frames;
+    }
 }

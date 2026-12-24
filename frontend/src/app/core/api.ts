@@ -14,6 +14,8 @@ import {
   MediaKind,
   MediaPatch,
   NewIdea,
+  Render,
+  RenderProfile,
   ScheduleResult,
   Script,
   SceneVoice,
@@ -95,6 +97,11 @@ export class Api {
   saveSceneClips = (videoId: string, sceneId: string, clips: Clip[]) =>
     this.http.put<Edit>(`/api/videos/${videoId}/scenes/${sceneId}/clips`, clips);
   subtitlesUrl = (videoId: string) => `/api/videos/${videoId}/subtitles.srt`;
+
+  renders = (videoId: string) => this.http.get<Render[]>(`/api/videos/${videoId}/renders`);
+  createRender = (videoId: string, profile: RenderProfile) =>
+    this.http.post<Render>(`/api/videos/${videoId}/renders`, { profile });
+  packageUrl = (videoId: string) => `/api/videos/${videoId}/package.zip`;
 
   sceneVoice = (videoId: string) => this.http.get<SceneVoice[]>(`/api/videos/${videoId}/voice`);
   uploadVoice = (videoId: string, sceneId: string, file: Blob, fileName: string, narration: string, origin: 'recording' | 'upload') => {

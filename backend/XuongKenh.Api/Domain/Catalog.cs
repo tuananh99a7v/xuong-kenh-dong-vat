@@ -22,3 +22,5 @@ public enum JobStatus { Queued, Running, Done, Failed, Canceled }
 public enum MediaKind { Video, Image, Audio, Render }
 public enum MediaOrigin { Upload, Recording, Tts, Pexels, Pixabay, Commons, Render }
 public enum MediaStatus { Processing, Ready, Failed }
+
+public enum RenderProfile { Draft, Final }

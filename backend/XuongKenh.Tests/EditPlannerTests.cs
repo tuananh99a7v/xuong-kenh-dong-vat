@@ -68,4 +68,24 @@ public class EditPlannerTests
         Assert.True(canRender);
         Assert.Contains(results[0].Problems, p => p.Contains("ngắn hơn cảnh"));
     }
+
+    [Fact]
+    public void ClipFrames_mot_clip_lay_het_khung_cua_canh()
+    {
+        Assert.Equal([68], EditPlanner.ClipFrames(68, [null]));
+    }
+
+    [Fact]
+    public void ClipFrames_clip_cuoi_hap_thu_phan_du()
+    {
+        // Cảnh 90 khung (3.000 ms), clip đầu khai 1.000 ms (30 khung), clip cuối để trống lấp 60 khung còn lại.
+        Assert.Equal([30, 60], EditPlanner.ClipFrames(90, [1000, null]));
+    }
+
+    [Fact]
+    public void ClipFrames_cong_lai_dung_bang_so_khung_cua_canh()
+    {
+        var frames = EditPlanner.ClipFrames(60, [1000, 1000]);
+        Assert.Equal(60, frames.Sum());
+    }
 }

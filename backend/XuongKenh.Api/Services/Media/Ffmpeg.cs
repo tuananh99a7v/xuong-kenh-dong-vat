@@ -23,10 +23,35 @@ public static class Ffmpeg
         return Parse(stdout);
     }
 
-    public static async Task RunAsync(IReadOnlyList<string> args, CancellationToken ct)
+    /// <param name="onFrame">Đọc được từ dòng "frame=" của "-progress pipe:1", gọi mỗi khi FFmpeg báo tiến độ mới.</param>
+    /// <param name="workingDirectory">Bộ lọc ass và fontsdir của FfmpegArgs.Final dùng đường dẫn tương đối, cần chạy đúng thư mục.</param>
+    public static async Task RunAsync(IReadOnlyList<string> args, CancellationToken ct, Action<int>? onFrame = null, string? workingDirectory = null)
     {
-        var (exitCode, _, stderr) = await RunProcessAsync("ffmpeg", args, ct);
+        var (exitCode, _, stderr) = await RunProcessAsync("ffmpeg", args, ct, onFrame, workingDirectory);
         if (exitCode != 0) throw new MediaException($"FFmpeg không dựng được tệp này: {Clip(stderr)}");
+    }
+
+    public record RenderCheck(int Width, int Height, int Frames, int? AudioSampleRate);
+
+    /// <summary>Kiểm tra tệp vừa dựng bằng -count_frames: nb_frames trong metadata không đáng tin với mọi container.</summary>
+    public static async Task<RenderCheck> ProbeRenderAsync(string path, CancellationToken ct)
+    {
+        var (exitCode, stdout, _) = await RunProcessAsync("ffprobe",
+            ["-v", "quiet", "-protocol_whitelist", "file,pipe", "-count_frames", "-print_format", "json", "-show_streams", path], ct);
+        if (exitCode != 0 || string.IsNullOrWhiteSpace(stdout))
+            throw new MediaException("Không đọc lại được tệp vừa dựng");
+
+        using var doc = JsonDocument.Parse(stdout);
+        List<JsonElement> streams = doc.RootElement.TryGetProperty("streams", out var s) ? [.. s.EnumerateArray()] : [];
+        var video = streams.FirstOrDefault(x => x.GetProperty("codec_type").GetString() == "video");
+        if (video.ValueKind == JsonValueKind.Undefined) throw new MediaException("Tệp vừa dựng không có hình");
+        var audio = streams.FirstOrDefault(x => x.GetProperty("codec_type").GetString() == "audio");
+
+        return new RenderCheck(
+            video.GetProperty("width").GetInt32(),
+            video.GetProperty("height").GetInt32(),
+            int.Parse(video.GetProperty("nb_read_frames").GetString()!),
+            audio.ValueKind != JsonValueKind.Undefined && audio.TryGetProperty("sample_rate", out var sr) ? int.Parse(sr.GetString()!) : null);
     }
 
     private static string Clip(string s) => s.Length > 300 ? s[..300] : s;
@@ -56,9 +81,11 @@ public static class Ffmpeg
         return new ProbeResult(kind, width, height, isImage ? null : durationMs);
     }
 
-    private static async Task<(int ExitCode, string Stdout, string Stderr)> RunProcessAsync(string exe, IReadOnlyList<string> args, CancellationToken ct)
+    private static async Task<(int ExitCode, string Stdout, string Stderr)> RunProcessAsync(
+        string exe, IReadOnlyList<string> args, CancellationToken ct, Action<int>? onFrame = null, string? workingDirectory = null)
     {
         var info = new ProcessStartInfo(exe) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        if (workingDirectory is not null) info.WorkingDirectory = workingDirectory;
         foreach (var a in args) info.ArgumentList.Add(a);
 
         Process process;
@@ -73,7 +100,14 @@ public static class Ffmpeg
 
         var stdout = new StringBuilder();
         var stderr = new StringBuilder();
-        process.OutputDataReceived += (_, e) => { if (e.Data is not null) stdout.AppendLine(e.Data); };
+        process.OutputDataReceived += (_, e) =>
+        {
+            if (e.Data is null) return;
+            stdout.AppendLine(e.Data);
+            if (onFrame is not null && e.Data.StartsWith("frame=", StringComparison.Ordinal)
+                && int.TryParse(e.Data["frame=".Length..], out var frame))
+                onFrame(frame);
+        };
         process.ErrorDataReceived += (_, e) => { if (e.Data is not null) stderr.AppendLine(e.Data); };
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();

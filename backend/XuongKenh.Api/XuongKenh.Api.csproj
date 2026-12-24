@@ -21,4 +21,9 @@
     <Content Remove="Seed\*.json" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Phông chữ đi kèm bản dựng video (docs/06 mục 7); không dùng .woff của giao diện vì phông đó bị tách từng phần. -->
+    <Content Include="fonts\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
