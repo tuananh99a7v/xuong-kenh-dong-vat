@@ -1,0 +1,108 @@
+# Xưởng kênh động vật
+
+> Muốn nâng cấp lên bản đầy đủ: đọc `docs/BAT-DAU.md`, rồi chạy lần lượt các tệp trong `prompts/`.
+
+App làm video ngắn về động vật cho TikTok và YouTube Shorts: kho 62 ý tưởng có nguồn, 10 kịch bản viết sẵn, soạn kịch bản theo cảnh, máy nhắc chữ, sổ nguồn cảnh, lịch đăng và số liệu từng nền tảng.
+
+| Phần | Công nghệ |
+| --- | --- |
+| API | .NET 10 (LTS), Minimal API, EF Core 10, Npgsql |
+| Giao diện | Angular 22, signals, không dùng thư viện UI |
+| Database | PostgreSQL 18 |
+| Chạy | Docker Compose, nginx phục vụ giao diện và chuyển `/api` sang API |
+
+## Chạy bằng Docker
+
+```bash
+docker compose up -d --build
+```
+
+Mở http://localhost:8080. Lần đầu API tự tạo bảng và nạp dữ liệu mẫu, mất vài giây.
+
+Trong log lần đầu có một dòng `fail` về bảng `__EFMigrationsHistory`. Đó là EF Core dò xem bảng đã có chưa, không phải lỗi.
+
+```bash
+docker compose logs -f api      # xem log
+docker compose down             # tắt, dữ liệu vẫn còn
+docker compose down -v          # tắt và xóa sạch dữ liệu
+docker compose exec -T db pg_dump -U xuong_kenh xuong_kenh > sao-luu.sql
+```
+
+### Mở trên điện thoại
+
+App không có đăng nhập, nên mặc định chỉ mở được trên chính máy chạy nó. Muốn mở từ điện thoại cùng Wi-Fi:
+
+```bash
+cp .env.example .env
+# sửa WEB_BIND=0.0.0.0 trong .env
+docker compose up -d
+```
+
+Rồi mở `http://<IP của máy>:8080`. Đừng mở cổng này ra internet khi chưa thêm đăng nhập.
+
+## Các nút Claude
+
+Không có khóa nào nằm trong mã nguồn. Có hai cách dùng:
+
+- **Không cần khóa (mặc định):** bấm nút, app đưa sẵn câu lệnh để bạn dán vào ứng dụng Claude, rồi dán câu trả lời ngược lại. App tự đọc và điền vào video.
+- **Có khóa API:** điền `ANTHROPIC_API_KEY` vào `.env` rồi chạy lại `docker compose up -d`. App gọi thẳng Claude API, tính tiền riêng theo lượng dùng, không nằm trong gói Claude hằng tháng. Đổi model bằng `CLAUDE_MODEL`. Model mặc định lưu dữ liệu gửi lên 30 ngày.
+
+Khóa chỉ nằm ở phía API, trình duyệt không bao giờ thấy. Tệp `.env` đã có trong `.gitignore`.
+
+Ý tưởng Claude tìm và kịch bản Claude viết luôn bị đánh dấu chưa kiểm tra, để bạn đọc lại nguồn trước khi quay.
+
+## Sửa mã
+
+Cần .NET SDK 10 và Node 24.
+
+```bash
+docker compose up -d db
+
+cd backend/XuongKenh.Api
+dotnet run                      # http://localhost:5080
+
+cd frontend
+npm ci
+npm start                       # http://localhost:4200, tự chuyển /api sang cổng 5080
+```
+
+Khi chạy `dotnet run`, khóa Claude lấy từ biến môi trường `ANTHROPIC_API_KEY`.
+
+Đổi bảng:
+
+```bash
+dotnet tool install --global dotnet-ef --version 10.0.16
+cd backend/XuongKenh.Api
+dotnet ef migrations add TenThayDoi -o Data/Migrations
+```
+
+API tự chạy migration khi khởi động.
+
+## Kiểm tra
+
+```bash
+cd frontend && npm test -- --watch=false
+node --test tests/api.test.mjs  # cần app đang chạy ở cổng 8080
+```
+
+Bài kiểm tra API tạo video và ý tưởng thử rồi tự xóa. Nên chạy khi chưa có dữ liệu thật.
+
+## Cấu trúc
+
+```
+backend/XuongKenh.Api
+  Domain/       bảng và kiểu dữ liệu
+  Data/         DbContext, migration, nạp dữ liệu mẫu
+  Endpoints/    các đường dẫn /api
+  Services/     dựng video, xếp lịch, gọi Claude
+  Seed/         ideas.json, scripts.json (kiểm chứng ngày 24/12/2026)
+frontend/src/app
+  core/         gọi API, lưu tự động, các hàm chung
+  shared/       thẻ, hộp thoại, máy nhắc chữ
+  pages/        kế hoạch, ý tưởng, cảnh quay, kết quả, soạn video
+```
+
+- Cảnh, nguồn và ghi công lưu dạng `jsonb`; số liệu từng nền tảng nằm ở bảng `video_posts`.
+- Sửa ở hai máy cùng lúc: API so cột `xmin` và trả về 409, giao diện cho chọn giữ bản nào.
+- Video và ý tưởng đã xóa giữ lại 30 ngày để hoàn tác, sau đó dọn khi API khởi động.
+- Thêm ý vào `Seed/*.json` thì lần khởi động sau app nạp phần còn thiếu, không ghi đè phần đã có.

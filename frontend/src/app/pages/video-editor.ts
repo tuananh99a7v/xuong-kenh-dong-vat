@@ -1,0 +1,225 @@
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Assistant } from '../core/assistant';
+import { CHECKS, LICENSES, PLATFORMS, STAGES, stageIndex } from '../core/catalog';
+import { Clipboard } from '../core/clipboard';
+import { dayText } from '../core/dates';
+import { FootageCredit, Platform, Scene, Video, VideoPatch, VideoPost } from '../core/models';
+import {
+  captionOf,
+  countSyllables,
+  creditWarning,
+  fullScriptOf,
+  narrationOf,
+  onScreenTextOf,
+  readingSeconds,
+} from '../core/script-text';
+import { Store } from '../core/store';
+import { Toast } from '../core/toast';
+import { VideoActions } from '../core/video-actions';
+import { FootageLinks } from '../shared/footage-links';
+import { SourceList } from '../shared/source-list';
+import { Teleprompter } from '../shared/teleprompter';
+
+type Metric = 'views' | 'retention' | 'likes' | 'newFollowers';
+
+const EMPTY_SCENE: Scene = { narration: '', onScreenText: '', footage: '', keyword: '' };
+
+@Component({
+  selector: 'app-video-editor',
+  imports: [RouterLink, FootageLinks, SourceList, Teleprompter],
+  templateUrl: './video-editor.html',
+})
+export class VideoEditor {
+  protected readonly store = inject(Store);
+  protected readonly actions = inject(VideoActions);
+  protected readonly clipboard = inject(Clipboard);
+  private readonly assistant = inject(Assistant);
+  private readonly toast = inject(Toast);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** Lấy từ địa chỉ /video/:id. */
+  readonly id = input.required<string>();
+  protected readonly video = computed(() => this.store.video(this.id()));
+
+  protected readonly stages = STAGES;
+  protected readonly checks = CHECKS;
+  protected readonly licenses = LICENSES;
+  protected readonly platforms = Object.entries(PLATFORMS) as [Platform, string][];
+  protected readonly metrics: { id: Metric; name: string; max?: number }[] = [
+    { id: 'views', name: 'Lượt xem' },
+    { id: 'retention', name: '% ở lại xem', max: 100 },
+    { id: 'likes', name: 'Lượt thích' },
+    { id: 'newFollowers', name: 'Người theo dõi mới' },
+  ];
+  protected readonly sections = [
+    { id: 'kich-ban', name: 'Kịch bản' },
+    { id: 'nguon-canh', name: 'Nguồn cảnh' },
+    { id: 'dang', name: 'Đăng' },
+    { id: 'so-lieu', name: 'Số liệu' },
+    { id: 'du-kien', name: 'Dữ kiện' },
+  ];
+
+  protected readonly prompting = signal(false);
+  /** Gợi ý của video khác thì bỏ khi chuyển trang. */
+  protected readonly hooks = linkedSignal<string, string[]>({
+    source: this.id,
+    computation: () => [],
+  });
+
+  protected readonly stage = computed(() => stageIndex(this.video()?.stage ?? 'idea'));
+  protected readonly narration = computed(() => narrationOf(this.video()?.scenes ?? []));
+  protected readonly length = computed(() => {
+    const text = this.narration();
+    return `khoảng ${readingSeconds(text, this.store.settings().pace)} giây, ${countSyllables(text)} tiếng`;
+  });
+  protected readonly when = computed(() => {
+    const date = this.video()?.publishDate;
+    return date
+      ? `${dayText(date)}, ${this.store.settings().postTime.slice(0, 5)}`
+      : 'Chưa xếp ngày';
+  });
+
+  protected readonly captionOf = captionOf;
+  protected readonly fullScriptOf = fullScriptOf;
+  protected readonly onScreenTextOf = onScreenTextOf;
+  protected readonly creditWarning = creditWarning;
+
+  protected edit(patch: VideoPatch, wait?: number) {
+    this.store.edit(this.id(), patch, wait);
+  }
+
+  protected jump(section: string) {
+    this.host.nativeElement.querySelector(`#${section}`)?.scrollIntoView({ block: 'start' });
+  }
+
+  /* ---------- cảnh ---------- */
+
+  protected setScene(n: number, field: keyof Scene, value: string) {
+    this.changeScenes((l) => l.map((s, i) => (i === n ? { ...s, [field]: value } : s)));
+  }
+
+  protected addScene() {
+    this.changeScenes((l) => [...l, { ...EMPTY_SCENE }]);
+    setTimeout(() => {
+      const boxes = this.host.nativeElement.querySelectorAll<HTMLElement>('.scene .talk textarea');
+      boxes[boxes.length - 1]?.focus();
+    });
+  }
+
+  protected moveScene(n: number, step: 1 | -1) {
+    this.changeScenes((l) => {
+      const copy = [...l];
+      copy.splice(n + step, 0, copy.splice(n, 1)[0]);
+      return copy;
+    });
+  }
+
+  protected removeScene(n: number) {
+    const id = this.id();
+    const scenes = this.video()?.scenes ?? [];
+    this.changeScenes((l) => l.filter((_, i) => i !== n));
+    this.toast.show('Đã xóa cảnh', 'Hoàn tác', () => this.store.edit(id, { scenes }, 0));
+  }
+
+  private changeScenes(change: (scenes: Scene[]) => Scene[]) {
+    const video = this.video();
+    if (video) this.edit({ scenes: change(video.scenes) });
+  }
+
+  /* ---------- nguồn cảnh, đăng, số liệu ---------- */
+
+  protected addCredit() {
+    this.changeCredits((l) => [...l, { link: '', author: '', license: LICENSES[0] }]);
+  }
+
+  protected setCredit(n: number, field: keyof FootageCredit, value: string) {
+    this.changeCredits((l) => l.map((c, i) => (i === n ? { ...c, [field]: value } : c)));
+  }
+
+  protected removeCredit(n: number) {
+    this.changeCredits((l) => l.filter((_, i) => i !== n));
+  }
+
+  private changeCredits(change: (credits: FootageCredit[]) => FootageCredit[]) {
+    const video = this.video();
+    if (video) this.edit({ credits: change(video.credits) });
+  }
+
+  protected toggleCheck(check: string, on: boolean) {
+    const others = (this.video()?.doneChecks ?? []).filter((x) => x !== check);
+    this.edit({ doneChecks: on ? [...others, check] : others });
+  }
+
+  protected post(platform: Platform): VideoPost {
+    return (
+      this.video()?.posts.find((x) => x.platform === platform) ?? {
+        platform,
+        url: '',
+        views: null,
+        retention: null,
+        likes: null,
+        newFollowers: null,
+      }
+    );
+  }
+
+  /** Số âm, số lẻ hay quá 100% thì bỏ qua, trình duyệt sẽ tô đỏ ô đó. */
+  protected setMetric(platform: Platform, metric: Metric, input: HTMLInputElement) {
+    if (!input.checkValidity()) return;
+    this.setPost(platform, { [metric]: input.value === '' ? null : input.valueAsNumber });
+  }
+
+  protected setPost(platform: Platform, patch: Partial<VideoPost>) {
+    const others = (this.video()?.posts ?? []).filter((x) => x.platform !== platform);
+    this.edit({ posts: [...others, { ...this.post(platform), ...patch }] });
+  }
+
+  /* ---------- Claude ---------- */
+
+  protected async writeScript(old: Video) {
+    const result = await this.assistant.ask(
+      { task: 'script', videoId: old.id },
+      'Claude đang viết kịch bản…',
+    );
+    if (!result?.video) return;
+    this.store.put(result.video);
+    this.toast.show('Kịch bản mới đã xong', 'Lấy lại bản cũ', () => {
+      const { scenes, caption, tags, facts, sources, aiDraft } = old;
+      this.store.edit(old.id, { scenes, caption, tags, facts, sources, aiDraft }, 0);
+    });
+  }
+
+  protected async suggestHooks() {
+    const id = this.id();
+    const result = await this.assistant.ask(
+      { task: 'hooks', videoId: id },
+      'Claude đang nghĩ câu mở đầu…',
+    );
+    if (result?.hooks && this.id() === id) this.hooks.set(result.hooks);
+  }
+
+  protected useHook(hook: string) {
+    const id = this.id();
+    const scenes = this.video()?.scenes ?? [];
+    this.changeScenes((l) =>
+      l.length
+        ? l.map((s, i) => (i ? s : { ...s, narration: hook }))
+        : [{ ...EMPTY_SCENE, narration: hook }],
+    );
+    this.toast.show('Đã đổi câu mở đầu', 'Hoàn tác', () => this.store.edit(id, { scenes }, 0));
+  }
+
+  protected openPrompter() {
+    if (this.narration()) this.prompting.set(true);
+    else this.toast.show('Chưa có lời đọc');
+  }
+}

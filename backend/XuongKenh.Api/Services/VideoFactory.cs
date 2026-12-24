@@ -1,0 +1,68 @@
+using XuongKenh.Api.Domain;
+
+namespace XuongKenh.Api.Services;
+
+/// <summary>Dựng video mới từ kịch bản viết sẵn, từ ý tưởng hoặc để trống.</summary>
+public class VideoFactory(TimeProvider clock)
+{
+    public Video Blank()
+    {
+        var video = New();
+        video.Title = "Video mới";
+        video.Stage = VideoStage.Idea;
+        video.Scenes = [new Scene()];
+        return video;
+    }
+
+    public Video FromScript(ScriptTemplate script, DateOnly? date = null)
+    {
+        var video = FromIdeaCore(script.Idea);
+        video.Title = script.Title;
+        video.PublishDate = date;
+        video.PersonalPrompt = script.PersonalPrompt;
+        video.Caption = script.Caption;
+        video.Tags = script.Tags;
+        video.Scenes = [.. script.Scenes.Select(x => x.Copy())];
+        return video;
+    }
+
+    /// <summary>Chưa có kịch bản thì chia dữ kiện thành từng cảnh để làm dàn ý.</summary>
+    public Video FromIdea(Idea idea)
+    {
+        var video = FromIdeaCore(idea);
+        video.Title = idea.Animal.Length > 0 ? idea.Animal : idea.Hook;
+        video.Tags = "#dongvat #thegioidongvat";
+
+        var names = idea.Sources.Select(x => x.Name.Split(',')[0].Trim()).Where(x => x.Length > 0).Distinct().Take(3).ToArray();
+        video.Caption = names.Length > 0 ? $"{idea.Hook} Nguồn: {string.Join(", ", names)}." : idea.Hook;
+
+        string Keyword(int n) => idea.Keywords.Count == 0 ? "" : idea.Keywords[n % idea.Keywords.Count];
+        video.Scenes =
+        [
+            new Scene { Narration = idea.Hook, Footage = idea.Angle, Keyword = Keyword(0) },
+            .. Text.Sentences(idea.Fact).Select((x, n) => new Scene { Narration = x, Keyword = Keyword(n + 1) }),
+            new Scene { Footage = "Câu kết hoặc câu hỏi của riêng bạn" },
+        ];
+        return video;
+    }
+
+    private Video FromIdeaCore(Idea idea)
+    {
+        var video = New();
+        video.IdeaId = idea.Id;
+        video.Group = idea.Group;
+        video.Format = idea.Format;
+        video.Stage = VideoStage.Writing;
+        video.Facts = idea.Fact;
+        video.Caution = idea.Caution;
+        video.Sources = [.. idea.Sources.Select(x => new SourceRef { Name = x.Name, Url = x.Url })];
+        video.SourcesUnchecked = !idea.IsChecked;
+        return video;
+    }
+
+    private Video New()
+    {
+        var now = clock.GetUtcNow();
+        return new Video { Id = Guid.CreateVersion7(now), CreatedAt = now, UpdatedAt = now };
+    }
+}

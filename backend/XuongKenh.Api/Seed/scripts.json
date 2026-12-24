@@ -1,0 +1,528 @@
+[
+  {
+    "ideaId": "bach-tuoc-ba-tim",
+    "title": "Bạch tuộc có ba trái tim",
+    "footageNote": "Cảnh dễ tìm",
+    "personalPrompt": "Kể xem bạn từng thấy bạch tuộc ở chợ, ở biển hay chỉ trên đĩa.",
+    "scenes": [
+      {
+        "narration": "Bạch tuộc có ba trái tim, và cứ bơi là một trái ngừng đập.",
+        "onScreenText": "3 trái tim, 1 trái biết nghỉ",
+        "footage": "Cận cảnh bạch tuộc nhìn vào ống kính",
+        "keyword": "octopus close up"
+      },
+      {
+        "narration": "Hai trái chỉ lo một việc: đẩy máu qua mang để lấy oxy.",
+        "onScreenText": "2 trái: bơm máu qua mang",
+        "footage": "Bạch tuộc nằm yên, thân phập phồng; vẽ thêm hai trái tim",
+        "keyword": "octopus breathing"
+      },
+      {
+        "narration": "Trái thứ ba đưa máu đi nuôi cả cơ thể. Chính trái này ngừng đập khi nó bơi.",
+        "onScreenText": "Trái thứ 3: ngừng khi bơi",
+        "footage": "Bạch tuộc vụt bơi; trái tim vẽ thêm mờ dần",
+        "keyword": "octopus swimming"
+      },
+      {
+        "narration": "Cho nên bạch tuộc thích bò hơn, vì bơi rất mệt.",
+        "onScreenText": "Bơi thì mệt, bò cho khỏe",
+        "footage": "Bạch tuộc bò trên đáy cát",
+        "keyword": "octopus crawling"
+      },
+      {
+        "narration": "Máu của nó cũng lạ. Máu người chứa sắt nên màu đỏ, còn máu bạch tuộc chứa đồng nên có màu xanh.",
+        "onScreenText": "Máu màu xanh",
+        "footage": "Chia đôi màn hình: giọt đỏ, giọt xanh",
+        "keyword": "blue liquid drop"
+      },
+      {
+        "narration": "Chưa hết, khoảng hai phần ba số tế bào thần kinh của nó nằm ở các cánh tay, không phải ở đầu.",
+        "onScreenText": "2/3 tế bào thần kinh ở cánh tay",
+        "footage": "Cận cảnh giác hút và cánh tay",
+        "keyword": "octopus tentacle"
+      },
+      {
+        "narration": "Nếu có ba trái tim, bạn sẽ để dành trái thứ ba cho ai?",
+        "onScreenText": "Trái thứ 3 dành cho ai?",
+        "footage": "Bạch tuộc chui vào hang, nhìn ra",
+        "keyword": "octopus hiding"
+      }
+    ],
+    "caption": "Bạch tuộc có ba trái tim, và một trái ngừng đập mỗi khi nó bơi. Nguồn: Smithsonian Magazine, Bảo tàng Lịch sử Tự nhiên London.",
+    "tags": "#dongvat #bachtuoc #sinhvatbien #thegioidongvat"
+  },
+  {
+    "ideaId": "cu-li-nho-gio-tay",
+    "title": "Cu li giơ tay không phải vì thích",
+    "footageNote": "Kho miễn phí hay lẫn loài khác, nên dùng ảnh",
+    "personalPrompt": "Nói thật là bạn đã từng thả tim một clip như vậy chưa.",
+    "scenes": [
+      {
+        "narration": "Gặp clip con cu li giơ hai tay khi được cù, bạn đừng thả tim vội.",
+        "onScreenText": "Nó KHÔNG thích đâu",
+        "footage": "Ảnh cu li mắt to, phóng gần dần",
+        "keyword": "pygmy slow loris"
+      },
+      {
+        "narration": "Nhìn thì tưởng nó đang tận hưởng. Thật ra nó đang tự vệ.",
+        "onScreenText": "Đang tự vệ",
+        "footage": "Dừng hình, đổi sang đen trắng",
+        "keyword": "slow loris"
+      },
+      {
+        "narration": "Ở cánh tay cu li có một tuyến tiết ra chất độc. Giơ tay lên là nó để lộ tuyến ấy.",
+        "onScreenText": "Tuyến độc ở cánh tay",
+        "footage": "Hình vẽ cu li, khoanh tròn cánh tay",
+        "keyword": "slow loris arm"
+      },
+      {
+        "narration": "Chất này trộn với nước bọt thành nọc, rồi truyền qua vết cắn. Cu li là nhóm linh trưởng duy nhất được biết là có nọc độc.",
+        "onScreenText": "Linh trưởng duy nhất có nọc",
+        "footage": "Cu li leo cành ban đêm",
+        "keyword": "slow loris night"
+      },
+      {
+        "narration": "Loài cu li nhỏ sống ngay ở Việt Nam. Mối đe dọa chính với chúng là bị bắt về làm thú cảnh.",
+        "onScreenText": "Bị bắt làm thú cảnh",
+        "footage": "Rừng nhiệt đới Việt Nam lúc chập tối",
+        "keyword": "vietnam rainforest dusk"
+      },
+      {
+        "narration": "Vườn thú Quốc gia Mỹ nói rõ: càng chia sẻ những clip dễ thương kiểu đó, càng có thêm người muốn nuôi.",
+        "onScreenText": "Mỗi lượt chia sẻ đều có hậu quả",
+        "footage": "Ngón tay lướt điện thoại",
+        "keyword": "scrolling phone dark"
+      },
+      {
+        "narration": "Lần sau gặp clip như vậy, bạn lướt qua giúp nó nhé.",
+        "onScreenText": "Lướt qua giúp nó",
+        "footage": "Cu li khuất dần sau tán lá",
+        "keyword": "night forest leaves"
+      }
+    ],
+    "caption": "Cu li giơ tay khi bị cù là đang tự vệ, không phải đang thích. Nguồn: Vườn thú Quốc gia Smithsonian, WWF.",
+    "tags": "#dongvat #culi #dongvathoangda #baoton"
+  },
+  {
+    "ideaId": "buou-lac-da",
+    "title": "Bướu lạc đà đựng gì?",
+    "footageNote": "Cảnh dễ tìm",
+    "personalPrompt": "Kể xem ai là người đầu tiên nói với bạn rằng bướu lạc đà đựng nước.",
+    "scenes": [
+      {
+        "narration": "Bướu lạc đà không phải bình nước.",
+        "onScreenText": "Bướu = bình nước? Sai",
+        "footage": "Lạc đà đi trên cồn cát, máy theo cái bướu",
+        "keyword": "camel desert"
+      },
+      {
+        "narration": "Bên trong là mỡ. Khi thiếu thức ăn, lạc đà lấy mỡ này đổi thành năng lượng.",
+        "onScreenText": "Bên trong là mỡ",
+        "footage": "Cận cảnh bướu, vẽ mặt cắt bên trong",
+        "keyword": "camel hump"
+      },
+      {
+        "narration": "Mỡ cạn thì cái bướu mềm ra và rủ xuống. Ăn uống, nghỉ ngơi đủ, nó lại đầy lên.",
+        "onScreenText": "Hết mỡ, bướu rủ xuống",
+        "footage": "Lạc đà nằm nghỉ, nhai cỏ",
+        "keyword": "camel eating"
+      },
+      {
+        "narration": "Vậy sao nó chịu khát giỏi thế? Lạc đà có thể mất lượng nước tới 30 phần trăm trọng lượng cơ thể mà vẫn sống.",
+        "onScreenText": "Mất nước tới 30% cân nặng",
+        "footage": "Đoàn lạc đà dưới nắng gắt",
+        "keyword": "camel caravan"
+      },
+      {
+        "narration": "Mũi của nó còn giữ lại hơi nước mỗi lần thở ra.",
+        "onScreenText": "Mũi giữ lại hơi nước",
+        "footage": "Cận cảnh mũi lạc đà",
+        "keyword": "camel nose close up"
+      },
+      {
+        "narration": "Rồi khi gặp nước, nó có thể uống tới khoảng 75 lít một lần. Bằng gần bốn bình nước loại 20 lít.",
+        "onScreenText": "75 lít một lần uống",
+        "footage": "Lạc đà uống nước; hiện bốn bình nước",
+        "keyword": "camel drinking water"
+      },
+      {
+        "narration": "Hồi nhỏ, bạn có tin bướu lạc đà đựng nước không?",
+        "onScreenText": "Bạn từng tin chưa?",
+        "footage": "Lạc đà nhìn thẳng vào máy",
+        "keyword": "camel face"
+      }
+    ],
+    "caption": "Bướu lạc đà đựng mỡ chứ không đựng nước. Nguồn: Thư viện Quốc hội Mỹ, Bảo tàng Lịch sử Tự nhiên London.",
+    "tags": "#dongvat #lacda #hieulam #thegioidongvat"
+  },
+  {
+    "ideaId": "dragonfly-vs-lion",
+    "title": "Chuồn chuồn đấu sư tử",
+    "footageNote": "Cảnh dễ tìm",
+    "personalPrompt": "Thêm câu chuyện bắt chuồn chuồn hồi bé của bạn.",
+    "scenes": [
+      {
+        "narration": "Sư tử và chuồn chuồn cùng đi săn. Bạn đoán con nào bắt trượt nhiều hơn?",
+        "onScreenText": "Sư tử hay chuồn chuồn?",
+        "footage": "Chia đôi màn hình: sư tử, chuồn chuồn",
+        "keyword": "lion hunting"
+      },
+      {
+        "narration": "Ở đồng cỏ Serengeti, sư tử đi săn mười lần thì chỉ thành công chừng hai, ba lần.",
+        "onScreenText": "Sư tử: khoảng 23%",
+        "footage": "Sư tử chạy đuổi, con mồi thoát",
+        "keyword": "lion chasing"
+      },
+      {
+        "narration": "Còn chuồn chuồn, trong một nghiên cứu với con mồi nhỏ, bắt trúng từ 83 đến 95 phần trăm.",
+        "onScreenText": "Chuồn chuồn: 83 đến 95%",
+        "footage": "Chuồn chuồn đậu trên cọng cỏ, quay chậm",
+        "keyword": "dragonfly slow motion"
+      },
+      {
+        "narration": "Nó chặn bắt con mồi ngay trên không.",
+        "onScreenText": "Bắt gọn giữa không trung",
+        "footage": "Chuồn chuồn cất cánh",
+        "keyword": "dragonfly flying"
+      },
+      {
+        "narration": "Người ta thử với một hạt cườm chạy trên dây. Hạt nhanh hay chậm, chuồn chuồn vẫn bay nhanh hơn nó khoảng một mét mỗi giây.",
+        "onScreenText": "Luôn nhanh hơn mục tiêu 1 m/giây",
+        "footage": "Hình vẽ hạt cườm và đường bay",
+        "keyword": "dragonfly macro"
+      },
+      {
+        "narration": "Nhưng đừng vội phong vua. Gặp con mồi to hơn, tỷ lệ này tụt mạnh: có loài chỉ bắt được một phần năm số mòng.",
+        "onScreenText": "Mồi to hơn: có loài còn 20%",
+        "footage": "Cận cảnh một con ruồi",
+        "keyword": "fly insect macro"
+      },
+      {
+        "narration": "Lần tới thấy chuồn chuồn đậu trên bờ rào, bạn biết mình đang nhìn một thợ săn cỡ nào rồi đấy.",
+        "onScreenText": "Thợ săn trên bờ rào",
+        "footage": "Chuồn chuồn đậu, hậu cảnh mờ",
+        "keyword": "dragonfly fence"
+      }
+    ],
+    "caption": "Chuồn chuồn bắt trúng mồi nhỏ 83 đến 95%, sư tử ở Serengeti chỉ khoảng 23%. Nguồn: Đại học Harvard, UC Davis, San Diego Zoo.",
+    "tags": "#dongvat #chuonchuon #sutu #sosanh"
+  },
+  {
+    "ideaId": "cay-muc-mui-bap-rang",
+    "title": "Con thú có mùi bắp rang bơ",
+    "footageNote": "Có ảnh miễn phí, video hiếm",
+    "personalPrompt": "Bạn đoán con gì trong khu phố mình có mùi đặc trưng nhất?",
+    "scenes": [
+      {
+        "narration": "Có một con thú rừng mang mùi y như bắp rang bơ.",
+        "onScreenText": "Mùi bắp rang ở giữa rừng?",
+        "footage": "Bắp nổ bung quay chậm",
+        "keyword": "popcorn slow motion"
+      },
+      {
+        "narration": "Nó là cầy mực. Tiếng Anh gọi nó là bearcat, ghép từ gấu và mèo, mà nó không phải gấu, cũng chẳng phải mèo.",
+        "onScreenText": "Không gấu, không mèo",
+        "footage": "Ảnh cầy mực trên cành, máy lia chậm",
+        "keyword": "binturong"
+      },
+      {
+        "narration": "Các nhà khoa học kiểm tra nước tiểu của 33 con. Mẫu nào cũng có cùng một chất, tên là 2-AP.",
+        "onScreenText": "33 con, cùng một chất",
+        "footage": "Phòng thí nghiệm, ống nghiệm",
+        "keyword": "laboratory test tube"
+      },
+      {
+        "narration": "Đó đúng là chất làm nên mùi thơm của bắp rang, bánh mì nướng và cơm chín.",
+        "onScreenText": "Bắp rang, bánh mì, cơm chín",
+        "footage": "Cắt nhanh ba món ăn bốc hơi",
+        "keyword": "steaming rice"
+      },
+      {
+        "narration": "Cầy mực kéo lê cái đuôi khi leo trèo, để lại mùi trên cành lá. Như một lời nhắn: chỗ này của tôi.",
+        "onScreenText": "Lời nhắn bằng mùi",
+        "footage": "Đuôi cầy mực quấn quanh cành",
+        "keyword": "binturong tail"
+      },
+      {
+        "narration": "Mùi ấy có thể còn cho biết con vừa đi qua là đực hay cái.",
+        "onScreenText": "Đực hay cái, ngửi là biết",
+        "footage": "Rừng nhiệt đới nhìn từ dưới lên",
+        "keyword": "rainforest canopy"
+      },
+      {
+        "narration": "Việt Nam nằm trong vùng sống của cầy mực, và loài này đang ở mức sắp nguy cấp. Cứ để nó thơm trong rừng thôi nhé.",
+        "onScreenText": "Để nó thơm trong rừng",
+        "footage": "Ảnh cầy mực ngủ trên cành",
+        "keyword": "binturong sleeping"
+      }
+    ],
+    "caption": "Cầy mực có mùi bắp rang bơ thật, vì nước tiểu của nó chứa đúng chất tạo mùi đó. Nguồn: Đại học Duke, San Diego Zoo.",
+    "tags": "#dongvat #caymuc #dongvatvietnam #suthat"
+  },
+  {
+    "ideaId": "emperor-penguin-fathers",
+    "title": "Ông bố nhịn ăn bốn tháng",
+    "footageNote": "Cảnh cánh cụt nhiều, nhớ chọn đúng loài hoàng đế",
+    "personalPrompt": "Thêm một câu về bố của bạn hoặc về chính bạn khi làm bố.",
+    "scenes": [
+      {
+        "narration": "Có ông bố nhịn ăn khoảng bốn tháng để chờ con ra đời.",
+        "onScreenText": "Nhịn ăn 4 tháng",
+        "footage": "Chim cánh cụt hoàng đế đứng giữa gió tuyết",
+        "keyword": "emperor penguin"
+      },
+      {
+        "narration": "Đó là chim cánh cụt hoàng đế. Chim mẹ đẻ một quả trứng, giao cho bố, rồi ra biển kiếm ăn.",
+        "onScreenText": "Mẹ ra biển, bố giữ trứng",
+        "footage": "Hai con đứng đối diện nhau",
+        "keyword": "emperor penguin pair"
+      },
+      {
+        "narration": "Chim bố đặt trứng lên bàn chân, rồi phủ một nếp da lên. Trong đó ấm khoảng 38 độ.",
+        "onScreenText": "Trong nếp da: 38°C",
+        "footage": "Hình vẽ mặt cắt: trứng trên bàn chân",
+        "keyword": "penguin feet"
+      },
+      {
+        "narration": "Còn bên ngoài có thể lạnh dưới âm 35 độ. Gặp bão, cả đàn đứng sát vào nhau để giữ ấm.",
+        "onScreenText": "Bên ngoài: dưới -35°C",
+        "footage": "Cả đàn chụm lại trong bão tuyết",
+        "keyword": "penguin huddle snow"
+      },
+      {
+        "narration": "65 đến 75 ngày trứng mới nở. Tính cả thời gian ở bãi trước đó, chim bố đã nhịn ăn khoảng bốn tháng và sụt gần nửa cân nặng.",
+        "onScreenText": "Sụt gần nửa cân nặng",
+        "footage": "Đếm ngày chạy nhanh trên nền tuyết",
+        "keyword": "antarctica snow"
+      },
+      {
+        "narration": "Đến tháng bảy, chim mẹ mới trở về.",
+        "onScreenText": "Tháng 7, mẹ về",
+        "footage": "Đàn chim đi thành hàng trên băng",
+        "keyword": "penguins walking ice"
+      },
+      {
+        "narration": "Tháng 4 năm 2026, loài này bị xếp vào nhóm nguy cấp vì biến đổi khí hậu.",
+        "onScreenText": "2026: loài nguy cấp",
+        "footage": "Tảng băng vỡ",
+        "keyword": "melting ice antarctica"
+      },
+      {
+        "narration": "Gửi video này cho một ông bố mà bạn thương nhé.",
+        "onScreenText": "Gửi cho bố",
+        "footage": "Chim con thò đầu ra từ chân bố",
+        "keyword": "emperor penguin chick"
+      }
+    ],
+    "caption": "Chim cánh cụt hoàng đế trống nhịn ăn khoảng bốn tháng để giữ trứng. Nguồn: Chương trình Nam Cực Úc, IUCN.",
+    "tags": "#dongvat #chimcanhcut #namcuc #giadinh"
+  },
+  {
+    "ideaId": "ca-he-doi-gioi-tinh",
+    "title": "Bố Nemo theo bản khoa học",
+    "footageNote": "Cảnh dễ tìm",
+    "personalPrompt": "Nói xem bạn xem phim này lần đầu lúc nào. Đừng dùng hình ảnh của phim.",
+    "scenes": [
+      {
+        "narration": "Nếu phim theo đúng khoa học, bố của Nemo đã chuyển thành mẹ.",
+        "onScreenText": "Bố Nemo... thành mẹ?",
+        "footage": "Cá hề bơi trong hải quỳ",
+        "keyword": "clownfish anemone"
+      },
+      {
+        "narration": "Mọi con cá hề đều sinh ra là đực.",
+        "onScreenText": "Sinh ra đều là đực",
+        "footage": "Đàn cá hề nhiều cỡ",
+        "keyword": "clownfish group"
+      },
+      {
+        "narration": "Mỗi nhóm có một con cái đứng đầu. Chỉ con đực lớn nhất nhóm được ghép đôi với nó.",
+        "onScreenText": "Một con cái đứng đầu",
+        "footage": "Vẽ vương miện lên con lớn nhất",
+        "keyword": "clownfish pair"
+      },
+      {
+        "narration": "Khi con cái chết, con đực ấy gần như lập tức cư xử như con cái, hung hăng canh tổ.",
+        "onScreenText": "Đổi vai ngay",
+        "footage": "Cá hề lao ra đuổi cá khác",
+        "keyword": "clownfish defending"
+      },
+      {
+        "narration": "Lạ nhất là não đổi trước. Cơ quan sinh sản đổi sau, có khi sau nhiều tháng, thậm chí nhiều năm.",
+        "onScreenText": "Não đổi trước, cơ thể đổi sau",
+        "footage": "Cận cảnh mặt cá hề",
+        "keyword": "clownfish close up"
+      },
+      {
+        "narration": "Rồi con đực lớn kế tiếp bước lên làm bạn đời mới.",
+        "onScreenText": "Người kế nhiệm",
+        "footage": "Hai con bơi cạnh nhau",
+        "keyword": "clownfish swimming"
+      },
+      {
+        "narration": "Bạn có dám kể lại bộ phim theo bản này cho trẻ con không?",
+        "onScreenText": "Kể cho con nghe chưa?",
+        "footage": "Rạn san hô nhìn từ xa",
+        "keyword": "coral reef"
+      }
+    ],
+    "caption": "Cá hề đều sinh ra là đực, và con đực lớn nhất sẽ thành con cái khi cần. Nguồn: Đại học Boston, Đại học Illinois.",
+    "tags": "#dongvat #cahe #sinhvatbien #hieulam"
+  },
+  {
+    "ideaId": "rua-ho-guom",
+    "title": "Còn bao nhiêu con như Cụ Rùa?",
+    "footageNote": "Cảnh Hồ Gươm tự quay được, rùa thì dùng hình vẽ",
+    "personalPrompt": "Kể lần bạn đứng ở Hồ Gươm nhìn ra Tháp Rùa.",
+    "scenes": [
+      {
+        "narration": "Cụ Rùa Hồ Gươm mất tháng 1 năm 2016. Còn bao nhiêu con cùng loài với cụ?",
+        "onScreenText": "Còn mấy con?",
+        "footage": "Tháp Rùa lúc sáng sớm",
+        "keyword": "Hoan Kiem Lake"
+      },
+      {
+        "narration": "Tính đến năm 2024, chỉ còn hai con được biết chắc.",
+        "onScreenText": "Chỉ 2 con (2024)",
+        "footage": "Bản đồ, hai chấm sáng",
+        "keyword": "Hanoi lake morning"
+      },
+      {
+        "narration": "Một con đực sống ở vườn thú Tô Châu, Trung Quốc.",
+        "onScreenText": "Tô Châu: 1 con đực",
+        "footage": "Bản đồ phóng tới Tô Châu",
+        "keyword": "map animation"
+      },
+      {
+        "narration": "Con còn lại ở hồ Xuân Khanh, Hà Nội, và chưa ai biết nó là đực hay cái.",
+        "onScreenText": "Xuân Khanh: chưa rõ đực cái",
+        "footage": "Mặt hồ yên, gợn sóng nhỏ",
+        "keyword": "calm lake water"
+      },
+      {
+        "narration": "Con cái cuối cùng được biết tới đã chết ở hồ Đồng Mô, tháng 4 năm 2023.",
+        "onScreenText": "4/2023: mất con cái cuối cùng",
+        "footage": "Hồ rộng, trời nhiều mây",
+        "keyword": "lake cloudy vietnam"
+      },
+      {
+        "narration": "Vì vậy các nhà khoa học lấy nước hồ về để tìm dấu vết ADN của rùa.",
+        "onScreenText": "Tìm rùa bằng nước hồ",
+        "footage": "Tay lấy mẫu nước vào ống",
+        "keyword": "water sample scientist"
+      },
+      {
+        "narration": "Tìm thêm được con nào nữa là hy vọng duy nhất để giữ lại loài rùa này.",
+        "onScreenText": "Hy vọng duy nhất",
+        "footage": "Hình vẽ rùa mai mềm lặn xuống",
+        "keyword": "softshell turtle"
+      },
+      {
+        "narration": "Bạn đã từng thấy Cụ Rùa nổi lên chưa? Kể mình nghe với.",
+        "onScreenText": "Bạn đã từng thấy Cụ chưa?",
+        "footage": "Tháp Rùa về đêm",
+        "keyword": "Hanoi Turtle Tower night"
+      }
+    ],
+    "caption": "Tính đến năm 2024, chỉ còn hai con cùng loài với Cụ Rùa Hồ Gươm được biết chắc. Nguồn: WCS Việt Nam, Mongabay, National Geographic.",
+    "tags": "#dongvat #hoguom #curua #baoton"
+  },
+  {
+    "ideaId": "ostrich-head-sand-myth",
+    "title": "Đà điểu có vùi đầu xuống cát không?",
+    "footageNote": "Cảnh dễ tìm",
+    "personalPrompt": "Thêm một lần bạn cũng muốn vùi đầu xuống cát.",
+    "scenes": [
+      {
+        "narration": "Đà điểu không hề vùi đầu xuống cát. Người ta đã nhìn nhầm.",
+        "onScreenText": "Vùi đầu xuống cát? Không",
+        "footage": "Đà điểu nhìn thẳng vào máy",
+        "keyword": "ostrich face"
+      },
+      {
+        "narration": "Khi gặp nguy mà không chạy được, nó nằm bẹp xuống, duỗi cổ sát đất.",
+        "onScreenText": "Nằm bẹp, duỗi cổ",
+        "footage": "Đà điểu cúi thấp",
+        "keyword": "ostrich lying down"
+      },
+      {
+        "narration": "Đầu và cổ màu nhạt lẫn vào mặt đất. Từ xa chỉ còn thấy cái thân, trông như mất đầu.",
+        "onScreenText": "Từ xa: mất đầu",
+        "footage": "Đồng cỏ khô nhìn từ xa",
+        "keyword": "ostrich savanna"
+      },
+      {
+        "narration": "Nó còn đào tổ dưới đất, rồi cúi đầu vào xem trứng. Nhìn càng dễ nhầm.",
+        "onScreenText": "Cúi đầu xem trứng",
+        "footage": "Tổ và trứng đà điểu",
+        "keyword": "ostrich eggs nest"
+      },
+      {
+        "narration": "Còn khi chạy được thì khác. Đà điểu nước rút tới 70 cây số một giờ.",
+        "onScreenText": "Nước rút 70 km/giờ",
+        "footage": "Đà điểu chạy, máy lia theo",
+        "keyword": "ostrich running"
+      },
+      {
+        "narration": "Mắt nó rộng gần 5 xăng-ti-mét, to nhất trong các loài vật trên cạn.",
+        "onScreenText": "Mắt gần 5 cm",
+        "footage": "Cận cảnh mắt đà điểu",
+        "keyword": "ostrich eye"
+      },
+      {
+        "narration": "Lần sau nghe ai nói rúc đầu như đà điểu, bạn biết trả lời sao rồi.",
+        "onScreenText": "Giờ bạn biết rồi",
+        "footage": "Đà điểu bỏ đi",
+        "keyword": "ostrich walking away"
+      }
+    ],
+    "caption": "Đà điểu nằm bẹp xuống để ngụy trang chứ không vùi đầu xuống cát. Nguồn: San Diego Zoo, Vườn thú Quốc gia Smithsonian.",
+    "tags": "#dongvat #dadieu #hieulam #thegioidongvat"
+  },
+  {
+    "ideaId": "ca-heo-goi-ten",
+    "title": "Cá heo có tên riêng?",
+    "footageNote": "Cảnh dễ tìm",
+    "personalPrompt": "Tự huýt thử một tiếng làm \"tên\" của bạn, thu luôn vào video.",
+    "scenes": [
+      {
+        "narration": "Cá heo mũi chai có một tiếng huýt riêng, gần giống như tên của nó.",
+        "onScreenText": "Mỗi con một tiếng huýt",
+        "footage": "Cá heo nhảy khỏi mặt nước",
+        "keyword": "dolphin jumping"
+      },
+      {
+        "narration": "Mỗi con tự tạo ra tiếng huýt này khi mới vài tháng tuổi.",
+        "onScreenText": "Tự đặt từ lúc còn bé",
+        "footage": "Cá heo mẹ và con",
+        "keyword": "dolphin calf"
+      },
+      {
+        "narration": "Năm 2013, các nhà khoa học phát lại những tiếng huýt đó cho cá heo hoang dã ngoài khơi Scotland.",
+        "onScreenText": "Thí nghiệm ở Scotland, 2013",
+        "footage": "Biển lạnh, thuyền nhỏ",
+        "keyword": "boat north sea"
+      },
+      {
+        "narration": "Nghe tiếng của con khác, chúng không phản ứng. Nghe đúng tiếng của mình, chúng huýt đáp lại.",
+        "onScreenText": "Chỉ đáp đúng \"tên\" mình",
+        "footage": "Sóng âm nhiều màu, một con quay lại",
+        "keyword": "dolphins underwater"
+      },
+      {
+        "narration": "Nhưng khoan gọi đây là ngôn ngữ. Khi ấy vẫn chưa có bằng chứng trực tiếp là chúng dùng tiếng huýt này để gọi nhau.",
+        "onScreenText": "Chưa phải ngôn ngữ",
+        "footage": "Đàn cá heo bơi xa dần",
+        "keyword": "dolphin pod aerial"
+      },
+      {
+        "narration": "Nếu tên bạn là một tiếng huýt, nó sẽ nghe thế nào?",
+        "onScreenText": "Tên bạn huýt ra sao?",
+        "footage": "Cá heo nghiêng đầu nhìn máy",
+        "keyword": "dolphin face"
+      }
+    ],
+    "caption": "Mỗi con cá heo mũi chai có một tiếng huýt riêng, dùng gần giống một cái tên. Nguồn: Đại học St Andrews, National Geographic.",
+    "tags": "#dongvat #caheo #sinhvatbien #khoahoc"
+  }
+]

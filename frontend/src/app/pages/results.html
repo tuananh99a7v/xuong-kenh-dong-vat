@@ -1,0 +1,88 @@
+<div class="wrap">
+  <section class="sec">
+    @if (stats()?.best; as best) {
+      <h1>Khán giả thích gì ở kênh bạn</h1>
+      <p style="margin-top: 8px">
+        Video nhiều lượt xem nhất: <a [routerLink]="['/video', best.id]">{{ best.title }}</a>,
+        {{ number(best.views) }} lượt.
+      </p>
+      @if (stats()!.videosWithViews < 6) {
+        <p class="mute small" style="margin-top: 8px">
+          Mới có ít video, xem cho biết thôi, đừng vội đổi hướng.
+        </p>
+      }
+    } @else {
+      <h1>Số liệu sẽ hiện ở đây</h1>
+      <p class="mute" style="margin-top: 8px">
+        @if (failed()) {
+          Chưa tải được số liệu, bạn mở lại trang này nhé.
+        } @else {
+          Sau khi đăng vài ngày, mở video và điền lượt xem cùng tỷ lệ ở lại. App so giúp bạn nhóm
+          động vật, kiểu video và nền tảng nào chạy tốt.
+        }
+      </p>
+    }
+  </section>
+
+  @if (charts().length) {
+    <section class="sec">
+      <div class="grid2">
+        @for (chart of charts(); track chart.title) {
+          <div>
+            <h2>{{ chart.title }}</h2>
+            @for (row of chart.rows; track row.name) {
+              <div class="bar">
+                <span>
+                  {{ row.name }} <span class="mute small">{{ row.videos }} video</span>
+                </span>
+                <span>
+                  <i [style.width.%]="row.width"></i><em>{{ row.value }}</em>
+                </span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="sec">
+    <h2>Video đã đăng</h2>
+    @if (posted().length) {
+      <div class="list">
+        @for (v of posted(); track v.id) {
+          <article class="card vid">
+            <app-animal-icon [group]="v.group" />
+            <a [routerLink]="['/video', v.id]">{{ v.title }}</a>
+            <div class="meta">{{ v.meta }}</div>
+            <a class="btn ghost do" [routerLink]="['/video', v.id]">
+              {{ v.hasViews ? 'Sửa' : 'Điền' }}
+            </a>
+          </article>
+        }
+      </div>
+    } @else {
+      <p class="empty" style="margin-top: 14px">Chưa có video nào ở khâu "Đã đăng".</p>
+    }
+  </section>
+
+  <section class="sec stackv">
+    <h2>Đọc số liệu thế nào</h2>
+    <p>
+      Trên YouTube, "ở lại xem" là phần trăm lượt xem không lướt đi sau vài giây đầu của Shorts.
+      Lượt xem được tính ngay khi video chạy, nên con số ở lại nói nhiều hơn về câu mở đầu.
+    </p>
+    <p>
+      Tỷ lệ ở lại thấp thì đổi cảnh 1 trước. Người xem ở lại nhưng ít theo dõi thì thêm ý riêng của
+      bạn và câu kết.
+    </p>
+    <p>
+      <a
+        href="https://support.google.com/youtube/answer/12220281?hl=en"
+        target="_blank"
+        rel="noopener"
+        >Cách YouTube định nghĩa các chỉ số</a
+      >
+    </p>
+  </section>
+</div>

@@ -1,0 +1,164 @@
+export type VideoStage = 'idea' | 'writing' | 'production' | 'ready' | 'posted';
+export type Platform = 'youTube' | 'tikTok';
+
+export interface SourceRef {
+  name: string;
+  url: string;
+}
+
+export interface Scene {
+  narration: string;
+  onScreenText: string;
+  footage: string;
+  keyword: string;
+}
+
+export interface FootageCredit {
+  link: string;
+  author: string;
+  license: string;
+}
+
+export interface Idea {
+  id: string;
+  group: string;
+  format: string;
+  animal: string;
+  englishName: string;
+  scientificName: string;
+  hook: string;
+  fact: string;
+  caution: string;
+  angle: string;
+  keywords: string[];
+  sources: SourceRef[];
+  origin: 'seed' | 'me' | 'claude';
+  isChecked: boolean;
+  isBreaking: boolean;
+  createdAt: string;
+}
+
+export interface NewIdea {
+  hook: string;
+  animal: string;
+  fact: string;
+  group: string;
+  sourceUrls: string[];
+}
+
+export interface Script {
+  ideaId: string;
+  group: string;
+  title: string;
+  footageNote: string;
+  scenes: Scene[];
+}
+
+export interface VideoPost {
+  platform: Platform;
+  url: string | null;
+  views: number | null;
+  retention: number | null;
+  likes: number | null;
+  newFollowers: number | null;
+}
+
+export interface Video {
+  id: string;
+  version: number;
+  ideaId: string | null;
+  title: string;
+  group: string;
+  format: string;
+  stage: VideoStage;
+  publishDate: string | null;
+  scenes: Scene[];
+  caption: string;
+  tags: string;
+  facts: string;
+  caution: string;
+  personalPrompt: string;
+  sources: SourceRef[];
+  sourcesUnchecked: boolean;
+  aiDraft: boolean;
+  credits: FootageCredit[];
+  doneChecks: string[];
+  posts: VideoPost[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Những trường của video mà giao diện được phép sửa. */
+export type VideoPatch = Partial<
+  Pick<
+    Video,
+    | 'title'
+    | 'stage'
+    | 'publishDate'
+    | 'scenes'
+    | 'caption'
+    | 'tags'
+    | 'facts'
+    | 'sources'
+    | 'aiDraft'
+    | 'credits'
+    | 'doneChecks'
+    | 'posts'
+  >
+>;
+
+export interface ChannelSettings {
+  name: string;
+  angle: string;
+  /** 0 là Chủ nhật. */
+  postDays: number[];
+  /** Dạng HH:mm:ss. */
+  postTime: string;
+  /** Số tiếng đọc được trong một giây. */
+  pace: number;
+}
+
+export interface ScheduleResult {
+  created: string[];
+  scheduled: string[];
+}
+
+export interface StatRow {
+  key: string;
+  averageViews: number;
+  videos: number;
+}
+
+export interface Stats {
+  videosWithViews: number;
+  best: { id: string; title: string; views: number } | null;
+  byGroup: StatRow[];
+  byFormat: StatRow[];
+  byPlatform: StatRow[];
+}
+
+export type AiTask = 'script' | 'hooks' | 'ideas' | 'names';
+
+export interface AiRequest {
+  task: AiTask;
+  videoId?: string;
+  topic?: string;
+  answer?: string;
+}
+
+export interface AiPrompt {
+  prompt: string;
+  needsWeb: boolean;
+}
+
+export interface NameSuggestion {
+  name: string;
+  intro: string;
+}
+
+export interface AiResult {
+  video?: Video | null;
+  hooks?: string[] | null;
+  ideas?: Idea[] | null;
+  names?: NameSuggestion[] | null;
+}

@@ -1,0 +1,39 @@
+<div class="top">
+  <div class="wrap">
+    <div class="brand">{{ store.settings().name || 'Xưởng kênh động vật' }}</div>
+    <nav class="nav" aria-label="Các phần">
+      @for (tab of tabs; track tab.path) {
+        <a [routerLink]="tab.path" routerLinkActive ariaCurrentWhenActive="page">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path [attr.d]="tab.icon" />
+          </svg>
+          {{ tab.name }}
+        </a>
+      }
+    </nav>
+    <button id="save" type="button" aria-live="polite" [class.bad]="bad()" (click)="store.retry()">
+      {{ saveText() }}
+    </button>
+  </div>
+</div>
+
+<main><router-outlet /></main>
+
+@if (toast.current(); as t) {
+  <div #toastBox id="toast" role="status" popover="manual">
+    <span>{{ t.text }}</span>
+    @if (t.action) {
+      <button type="button" (click)="toast.press()">{{ t.action }}</button>
+    }
+  </div>
+}
+<app-paste-dialog />
+<app-copy-dialog />

@@ -1,0 +1,333 @@
+@if (video(); as v) {
+  <div class="wrap">
+    <section class="sec stackv">
+      <a routerLink="/ke-hoach">Về kế hoạch</a>
+      <label>
+        Tên video
+        <input
+          class="big"
+          style="font-weight: 600"
+          maxlength="200"
+          [value]="v.title"
+          (input)="edit({ title: $any($event.target).value })"
+        />
+      </label>
+      <ol class="steps">
+        @for (s of stages; track s.id; let n = $index) {
+          <li>
+            <button
+              type="button"
+              [class.past]="n < stage()"
+              [class.now]="n === stage()"
+              [attr.aria-current]="n === stage() ? 'step' : null"
+              (click)="actions.setStage(v, s.id)"
+            >
+              {{ s.name }}
+            </button>
+          </li>
+        }
+      </ol>
+      <div class="row">
+        <label style="flex: 1 1 180px; max-width: 260px">
+          Ngày đăng
+          <input
+            type="date"
+            [value]="v.publishDate ?? ''"
+            (change)="edit({ publishDate: $any($event.target).value || null }, 0)"
+          />
+        </label>
+        <p class="mute small" style="align-self: end; padding-bottom: 10px">{{ when() }}</p>
+      </div>
+      @if (v.aiDraft) {
+        <div class="warn">
+          <b>Claude vừa viết kịch bản này</b>Đối chiếu từng câu với phần "Dữ kiện và nguồn" rồi hãy
+          quay.
+          <div class="row" style="margin-top: 8px">
+            <button type="button" (click)="edit({ aiDraft: false }, 0)">Tôi đã đọc lại</button>
+          </div>
+        </div>
+      }
+      @if (v.sourcesUnchecked) {
+        <div class="warn">
+          <b>Ý tưởng này chưa kiểm tra nguồn</b>Mở các link nguồn bên dưới đọc lại trước khi quay,
+          rồi bấm "Đã kiểm tra nguồn" ở trang Ý tưởng.
+        </div>
+      }
+    </section>
+
+    <div class="chips" role="group" aria-label="Đi tới phần">
+      @for (s of sections; track s.id) {
+        <button type="button" (click)="jump(s.id)">{{ s.name }}</button>
+      }
+    </div>
+
+    <div class="edit">
+      <div>
+        <section class="sec" id="kich-ban">
+          <div class="row">
+            <h2>Kịch bản</h2>
+            <span class="push mute">{{ length() }}</span>
+          </div>
+          <div class="row" style="margin-top: 12px">
+            <button type="button" class="pri" (click)="openPrompter()">
+              Đọc trên máy nhắc chữ
+            </button>
+            <button type="button" (click)="clipboard.copy(narration(), 'lời đọc')">
+              Chép lời đọc
+            </button>
+            <button
+              type="button"
+              (click)="clipboard.copy(onScreenTextOf(v.scenes), 'chữ trên màn hình')"
+            >
+              Chép chữ màn hình
+            </button>
+            <button type="button" (click)="clipboard.copy(fullScriptOf(v), 'cả kịch bản')">
+              Chép cả kịch bản
+            </button>
+          </div>
+          <div class="row" style="margin-top: 8px">
+            <button type="button" class="ghost" (click)="writeScript(v)">
+              Nhờ Claude viết{{ v.scenes.length > 2 ? ' lại' : '' }}
+            </button>
+            <button type="button" class="ghost" (click)="suggestHooks()">Gợi ý 5 câu mở đầu</button>
+          </div>
+          @if (hooks().length) {
+            <p class="mute small" style="margin-top: 10px">
+              Bấm một câu để thay lời đọc của cảnh 1.
+            </p>
+            <div class="list" style="margin-top: 6px">
+              @for (hook of hooks(); track $index) {
+                <button type="button" class="choice" (click)="useHook(hook)">{{ hook }}</button>
+              }
+            </div>
+          }
+          @if (v.personalPrompt) {
+            <div class="warn" style="margin-top: 14px">
+              <b>Thêm một câu của riêng bạn</b>{{ v.personalPrompt }}
+            </div>
+          }
+
+          <div class="list">
+            @for (s of v.scenes; track $index; let n = $index, first = $first, last = $last) {
+              <div class="scene">
+                <header>
+                  <b>Cảnh {{ n + 1 }}</b>
+                  <button
+                    type="button"
+                    class="sq"
+                    [attr.aria-label]="'Đưa cảnh ' + (n + 1) + ' lên'"
+                    [disabled]="first"
+                    (click)="moveScene(n, -1)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    class="sq"
+                    [attr.aria-label]="'Đưa cảnh ' + (n + 1) + ' xuống'"
+                    [disabled]="last"
+                    (click)="moveScene(n, 1)"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    class="sq"
+                    [attr.aria-label]="'Xóa cảnh ' + (n + 1)"
+                    (click)="removeScene(n)"
+                  >
+                    ✕
+                  </button>
+                </header>
+                <label class="talk">
+                  Lời đọc
+                  <textarea
+                    [value]="s.narration"
+                    (input)="setScene(n, 'narration', $any($event.target).value)"
+                  ></textarea>
+                </label>
+                <label>
+                  Chữ trên màn hình
+                  <input
+                    [value]="s.onScreenText"
+                    (input)="setScene(n, 'onScreenText', $any($event.target).value)"
+                  />
+                </label>
+                <label>
+                  Cảnh quay
+                  <input
+                    [value]="s.footage"
+                    (input)="setScene(n, 'footage', $any($event.target).value)"
+                  />
+                </label>
+                <div class="foot">
+                  <label>
+                    Từ khóa tìm cảnh (tiếng Anh)
+                    <input
+                      [value]="s.keyword"
+                      (input)="setScene(n, 'keyword', $any($event.target).value)"
+                    />
+                  </label>
+                  <app-footage-links
+                    style="display: block; margin-top: 8px"
+                    [keyword]="s.keyword"
+                  />
+                </div>
+              </div>
+            }
+          </div>
+          <button type="button" style="margin-top: 12px" (click)="addScene()">Thêm cảnh</button>
+        </section>
+
+        <section class="sec" id="nguon-canh">
+          <h2>Sổ nguồn cảnh</h2>
+          <p class="mute">
+            Ghi mỗi cảnh hay ảnh bạn tải về. Phần ghi công sẽ tự vào mô tả khi bạn chép.
+          </p>
+          <div class="list">
+            @for (c of v.credits; track $index; let n = $index) {
+              <div class="scene" style="grid-template-columns: minmax(0, 1fr)">
+                <div class="grid2" style="margin: 0">
+                  <label>
+                    Link
+                    <input
+                      inputmode="url"
+                      [value]="c.link"
+                      (input)="setCredit(n, 'link', $any($event.target).value)"
+                    />
+                  </label>
+                  <label>
+                    Tác giả
+                    <input
+                      [value]="c.author"
+                      (input)="setCredit(n, 'author', $any($event.target).value)"
+                    />
+                  </label>
+                  <label>
+                    Giấy phép
+                    <select (change)="setCredit(n, 'license', $any($event.target).value)">
+                      @for (l of licenses; track l) {
+                        <option [value]="l" [selected]="l === c.license">{{ l }}</option>
+                      }
+                    </select>
+                  </label>
+                  <div style="align-self: end">
+                    <button type="button" class="ghost" (click)="removeCredit(n)">
+                      Xóa dòng này
+                    </button>
+                  </div>
+                </div>
+                @if (creditWarning(c); as warning) {
+                  <p class="small">
+                    <b>{{ warning }}</b>
+                  </p>
+                }
+              </div>
+            }
+          </div>
+          <button type="button" style="margin-top: 12px" (click)="addCredit()">
+            Thêm nguồn cảnh
+          </button>
+        </section>
+      </div>
+
+      <div>
+        <section class="sec stackv" id="dang">
+          <h2>Đăng video</h2>
+          <label>
+            Mô tả
+            <textarea
+              [value]="v.caption"
+              (input)="edit({ caption: $any($event.target).value })"
+            ></textarea>
+          </label>
+          <label>
+            Thẻ
+            <input
+              maxlength="500"
+              [value]="v.tags"
+              (input)="edit({ tags: $any($event.target).value })"
+            />
+          </label>
+          <button type="button" class="pri" (click)="clipboard.copy(captionOf(v), 'mô tả')">
+            Chép mô tả để đăng
+          </button>
+          <div>
+            <h3>Trước khi bấm đăng</h3>
+            @for (c of checks; track c.id) {
+              <label class="tick">
+                <input
+                  type="checkbox"
+                  [checked]="v.doneChecks.includes(c.id)"
+                  (change)="toggleCheck(c.id, $any($event.target).checked)"
+                />
+                <span>{{ c.text }}</span>
+              </label>
+            }
+          </div>
+        </section>
+
+        <section class="sec stackv" id="so-lieu">
+          <h2>Số liệu</h2>
+          @for (p of platforms; track p[0]) {
+            @let post = this.post(p[0]);
+            <div class="metric">
+              <h3>{{ p[1] }}</h3>
+              <label>
+                Link sau khi đăng
+                <input
+                  inputmode="url"
+                  maxlength="500"
+                  [value]="post.url ?? ''"
+                  (input)="setPost(p[0], { url: $any($event.target).value })"
+                />
+              </label>
+              <div class="grid2">
+                @for (m of metrics; track m.id) {
+                  <label>
+                    {{ m.name }}
+                    <input
+                      #box
+                      type="number"
+                      min="0"
+                      [attr.max]="m.max ?? null"
+                      [attr.step]="m.max ? 'any' : 1"
+                      inputmode="decimal"
+                      [value]="post[m.id] ?? ''"
+                      (input)="setMetric(p[0], m.id, box)"
+                    />
+                  </label>
+                }
+              </div>
+            </div>
+          }
+        </section>
+
+        <section class="sec stackv" id="du-kien">
+          <h2>Dữ kiện và nguồn</h2>
+          <label>
+            Dữ kiện dùng trong bài
+            <textarea
+              [value]="v.facts"
+              (input)="edit({ facts: $any($event.target).value })"
+            ></textarea>
+          </label>
+          @if (v.caution) {
+            <div class="warn"><b>Dễ nói sai</b>{{ v.caution }}</div>
+          }
+          <app-source-list [sources]="v.sources" />
+          <button type="button" class="ghost" (click)="actions.remove(v)">Xóa video</button>
+        </section>
+      </div>
+    </div>
+  </div>
+  @if (prompting()) {
+    <app-teleprompter [scenes]="v.scenes" (closed)="prompting.set(false)" />
+  }
+} @else if (store.loaded()) {
+  <div class="wrap sec stackv">
+    <h2>Không thấy video này</h2>
+    <p>Có thể nó đã bị xóa.</p>
+    <a class="btn pri" routerLink="/ke-hoach">Về kế hoạch</a>
+  </div>
+}

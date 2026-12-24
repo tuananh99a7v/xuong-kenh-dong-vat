@@ -1,0 +1,137 @@
+<div class="wrap">
+  <section class="sec">
+    <h1>Hôm nay kể về con gì?</h1>
+    <p class="mute" style="margin-top: 8px">
+      {{ seedCount() }} ý tưởng đã đối chiếu nguồn ngày 24/12/2026.
+    </p>
+    <div class="row" style="margin-top: 16px; flex-wrap: nowrap">
+      <input
+        type="search"
+        placeholder="Tìm con vật, chủ đề"
+        aria-label="Tìm ý tưởng"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+      <button type="button" style="flex: none" (click)="random()">Bốc một ý</button>
+    </div>
+    <div class="chips" style="margin-top: 12px">
+      @for (chip of chips; track chip.id) {
+        <button
+          type="button"
+          [class.on]="group() === chip.id"
+          [attr.aria-pressed]="group() === chip.id"
+          (click)="group.set(chip.id)"
+        >
+          {{ chip.name }}
+        </button>
+      }
+    </div>
+    <div class="row" style="margin-top: 8px">
+      <select
+        aria-label="Kiểu video"
+        style="width: auto"
+        (change)="format.set($any($event.target).value)"
+      >
+        <option value="" [selected]="!format()">Mọi kiểu video</option>
+        @for (f of formats; track f.id) {
+          <option [value]="f.id" [selected]="format() === f.id">{{ f.name }}</option>
+        }
+      </select>
+      <label class="tick">
+        <input
+          type="checkbox"
+          [checked]="unusedOnly()"
+          (change)="unusedOnly.set($any($event.target).checked)"
+        />
+        <span>Chỉ ý chưa làm</span>
+      </label>
+    </div>
+
+    <details #addBox>
+      <summary>Thêm ý tưởng của bạn</summary>
+      <form class="grid2" (submit)="save($event, addBox)">
+        <label>
+          Câu mở đầu
+          <input
+            required
+            maxlength="160"
+            [value]="form().hook"
+            (input)="setField('hook', $any($event.target).value)"
+          />
+        </label>
+        <label>
+          Con vật
+          <input
+            required
+            maxlength="80"
+            [value]="form().animal"
+            (input)="setField('animal', $any($event.target).value)"
+          />
+        </label>
+        <label>
+          Điều bạn biết về nó
+          <textarea
+            maxlength="2000"
+            [value]="form().fact"
+            (input)="setField('fact', $any($event.target).value)"
+          ></textarea>
+        </label>
+        <label>
+          Link nguồn, mỗi dòng một link
+          <textarea
+            inputmode="url"
+            [value]="form().sources"
+            (input)="setField('sources', $any($event.target).value)"
+          ></textarea>
+        </label>
+        <label>
+          Nhóm
+          <select (change)="setField('group', $any($event.target).value)">
+            @for (g of groups; track g.id) {
+              <option [value]="g.id" [selected]="form().group === g.id">{{ g.name }}</option>
+            }
+          </select>
+        </label>
+        <div style="align-self: end"><button type="submit" class="pri">Lưu ý tưởng</button></div>
+      </form>
+    </details>
+
+    <details>
+      <summary>Nhờ Claude tìm ý tưởng mới</summary>
+      <p class="mute">
+        Claude tìm trên web kèm link nguồn. Bạn cần mở nguồn kiểm tra lại.
+        @if (assistant.hasKey()) {
+          Mỗi lần dùng tính tiền theo khóa API của bạn.
+        }
+      </p>
+      <div class="row" style="margin-top: 10px; flex-wrap: nowrap">
+        <input
+          maxlength="200"
+          aria-label="Chủ đề"
+          placeholder="Ví dụ: động vật đêm ở Việt Nam"
+          [value]="topic()"
+          (input)="topic.set($any($event.target).value)"
+        />
+        <button type="button" class="pri" style="flex: none" (click)="findNew()">Tìm 5 ý</button>
+      </div>
+    </details>
+
+    <p class="mute small" style="margin-top: 12px" aria-live="polite">
+      {{ found().length }} ý tưởng
+    </p>
+    <div class="grid2">
+      @for (idea of found(); track idea.id) {
+        <app-idea-card
+          [idea]="idea"
+          [used]="store.usedIdeaIds().has(idea.id)"
+          [hasScript]="store.scriptIds().has(idea.id)"
+          (make)="actions.createAndOpen(idea.id)"
+          (check)="store.checkIdea(idea.id)"
+          (remove)="remove(idea)"
+        />
+      } @empty {
+        <p class="empty">Không có ý tưởng nào khớp. Thử bỏ bớt bộ lọc.</p>
+      }
+    </div>
+  </section>
+</div>

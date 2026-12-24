@@ -1,0 +1,18 @@
+namespace XuongKenh.Api.Domain;
+
+/// <summary>Các mã phân loại dùng chung giữa database, API và giao diện.</summary>
+public static class Catalog
+{
+    public static readonly string[] Groups = ["viet-nam", "bien", "thu", "chim", "con-trung", "bo-sat-luong-cu"];
+
+    public static readonly string[] Formats = ["su-that", "hieu-lam", "hanh-vi", "so-sanh", "bao-ton"];
+
+    public const string DefaultGroup = "thu";
+    public const string DefaultFormat = "su-that";
+}
+
+public enum IdeaOrigin { Seed, Me, Claude }
+
+public enum VideoStage { Idea, Writing, Production, Ready, Posted }
+
+public enum Platform { YouTube, TikTok }

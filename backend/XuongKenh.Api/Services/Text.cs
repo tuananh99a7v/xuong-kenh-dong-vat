@@ -1,0 +1,25 @@
+using System.Text.RegularExpressions;
+
+namespace XuongKenh.Api.Services;
+
+public static partial class Text
+{
+    /// <summary>Chỉ nhận địa chỉ http hoặc https, trả về chuỗi rỗng nếu không hợp lệ.</summary>
+    public static string HttpUrl(string? value) =>
+        Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            ? uri.AbsoluteUri
+            : "";
+
+    public static string Clip(string? value, int max)
+    {
+        var text = value?.Trim() ?? "";
+        return text.Length <= max ? text : text[..max].TrimEnd();
+    }
+
+    /// <summary>Tách câu, không cắt giữa số như 13.560 km.</summary>
+    public static string[] Sentences(string? value) =>
+        SentenceEnd().Split(value?.Trim() ?? "").Where(x => x.Length > 0).ToArray();
+
+    [GeneratedRegex(@"(?<=[.!?])\s+")]
+    private static partial Regex SentenceEnd();
+}

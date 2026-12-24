@@ -1,0 +1,218 @@
+<section class="hero">
+  <div class="wrap">
+    <div class="say">
+      @if (!store.loaded()) {
+        <h1>Xưởng kênh động vật</h1>
+        <p>Đang mở kế hoạch của bạn.</p>
+      } @else if (next(); as n) {
+        <p class="small" style="margin: 0; font-weight: 600">Làm tiếp · {{ n.day }}</p>
+        <h1>{{ n.video.title }}</h1>
+        <p>{{ n.todo }}.</p>
+        <div class="row">
+          <a class="btn pri" [routerLink]="['/video', n.video.id]">Mở video</a>
+          <button type="button" class="ghost" (click)="actions.setStage(n.video, n.stage)">
+            Xong khâu này
+          </button>
+        </div>
+      } @else if (store.videos().length) {
+        <h1>Hết việc rồi</h1>
+        <p>Mọi video đều đã đăng. Chọn thêm ý tưởng cho tuần tới nhé.</p>
+        <div class="row"><a class="btn pri" routerLink="/y-tuong">Chọn ý tưởng</a></div>
+      } @else {
+        <h1>{{ store.scripts().length }} video đầu tiên đã có kịch bản</h1>
+        <p>Chọn ngày đăng, app xếp lịch giúp bạn. Bạn chỉ còn đọc lại, thêm ý của mình rồi quay.</p>
+        <div class="row">
+          <button type="button" class="pri" (click)="openAuto()">
+            Xếp lịch {{ store.scripts().length }} video
+          </button>
+          <a class="btn ghost" routerLink="/y-tuong">Tự chọn ý tưởng</a>
+        </div>
+      }
+    </div>
+    <app-hero-art />
+  </div>
+</section>
+
+@if (store.loaded()) {
+  <div class="wrap">
+    @if (store.videos().length) {
+      <section class="sec">
+        <div class="row">
+          <h2>Kế hoạch đăng</h2>
+          <span class="push row">
+            <button type="button" [class.on]="!byStage()" (click)="byStage.set(false)">
+              Theo ngày
+            </button>
+            <button type="button" [class.on]="byStage()" (click)="byStage.set(true)">
+              Theo khâu
+            </button>
+          </span>
+        </div>
+        @if (byStage()) {
+          <div class="cols kan">
+            @for (column of columns(); track column.id) {
+              <div>
+                <h3>
+                  {{ column.name }} <span class="mute">{{ column.videos.length }}</span>
+                </h3>
+                <div class="list">
+                  @for (video of column.videos; track video.id) {
+                    <app-video-card [video]="video" />
+                  } @empty {
+                    <p class="mute small">Chưa có video</p>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="list">
+            @for (video of inDateOrder(); track video.id) {
+              <app-video-card [video]="video" />
+            }
+          </div>
+        }
+        <div class="row" style="margin-top: 14px">
+          <button type="button" (click)="actions.createAndOpen()">Thêm video trống</button>
+        </div>
+      </section>
+    }
+
+    <section class="sec">
+      <details #auto [open]="!store.videos().length">
+        <summary>Xếp lịch tự động</summary>
+        <p class="mute">
+          Chọn thứ muốn đăng. App lấp lần lượt các video chưa có ngày{{
+            store.scripts().length ? ' và kịch bản viết sẵn bên dưới' : ''
+          }}.
+        </p>
+        <div class="row" style="margin-top: 10px" role="group" aria-label="Thứ đăng video">
+          @for (w of weekdays; track w.day) {
+            <button
+              type="button"
+              [class.on]="store.settings().postDays.includes(w.day)"
+              [attr.aria-pressed]="store.settings().postDays.includes(w.day)"
+              (click)="toggleDay(w.day)"
+            >
+              {{ w.name }}
+            </button>
+          }
+        </div>
+        <div class="grid2">
+          <label>
+            Bắt đầu từ ngày
+            <input
+              type="date"
+              [min]="today"
+              [value]="from()"
+              (change)="from.set($any($event.target).value)"
+            />
+          </label>
+        </div>
+        @if (store.scripts().length) {
+          <label class="tick">
+            <input
+              type="checkbox"
+              [checked]="withScripts()"
+              (change)="withScripts.set($any($event.target).checked)"
+            />
+            <span>Thêm cả {{ store.scripts().length }} kịch bản viết sẵn chưa dùng</span>
+          </label>
+        }
+        <button type="button" class="pri" style="margin-top: 8px" (click)="schedule()">
+          Xếp lịch
+        </button>
+      </details>
+    </section>
+
+    @if (store.scripts().length) {
+      <section class="sec">
+        <h2>Kịch bản viết sẵn</h2>
+        <p class="mute">
+          Lời đọc lấy từ nguồn đã kiểm chứng ngày 24/12/2026. Mỗi bài 30 đến 45 giây.
+        </p>
+        <div class="list">
+          @for (script of store.scripts(); track script.ideaId) {
+            <article class="card vid">
+              <app-animal-icon [group]="script.group" />
+              <h3>{{ script.title }}</h3>
+              <div class="meta">Khoảng {{ seconds(script) }} giây · {{ script.footageNote }}</div>
+              <button type="button" class="do" (click)="addScript(script.ideaId)">Thêm</button>
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    <section class="sec">
+      <details>
+        <summary>Thiết lập kênh</summary>
+        @let s = store.settings();
+        <div class="grid2">
+          <label>
+            Tên kênh
+            <input
+              maxlength="60"
+              placeholder="Chưa đặt"
+              [value]="s.name"
+              (input)="store.editSettings({ name: $any($event.target).value })"
+            />
+          </label>
+          <label>
+            Giờ đăng quen thuộc
+            <input
+              type="time"
+              [value]="s.postTime.slice(0, 5)"
+              (change)="
+                $any($event.target).value &&
+                  store.editSettings({ postTime: $any($event.target).value + ':00' })
+              "
+            />
+          </label>
+          <label>
+            Góc nhìn riêng của kênh
+            <textarea
+              maxlength="1000"
+              placeholder="Ví dụ: kể chuyện động vật Việt Nam, giọng vui, không lộ mặt"
+              [value]="s.angle"
+              (input)="store.editSettings({ angle: $any($event.target).value })"
+            ></textarea>
+          </label>
+          <label>
+            Tốc độ đọc (tiếng mỗi giây)
+            <input
+              #pace
+              type="number"
+              step="0.1"
+              min="1.5"
+              max="7"
+              [value]="s.pace"
+              (change)="setPace(pace)"
+            />
+            <span class="mute small"
+              >Đọc thử một lần trong máy nhắc chữ, app sẽ tự đo giúp bạn.</span
+            >
+          </label>
+        </div>
+        <div class="row" style="margin-top: 12px">
+          <button type="button" (click)="suggestNames()">Nhờ Claude gợi ý tên kênh</button>
+          <button type="button" (click)="copyPlan()">Chép toàn bộ kế hoạch</button>
+        </div>
+        @if (names().length) {
+          <p class="mute small" style="margin-top: 10px">
+            Bấm để dùng thử. Tìm tên đó trên TikTok và YouTube trước khi chốt, vì có thể đã có người
+            dùng.
+          </p>
+          <div class="list">
+            @for (n of names(); track $index) {
+              <button type="button" class="choice" (click)="useName(n.name)">
+                <b>{{ n.name }}</b>
+                <span>{{ n.intro }}</span>
+              </button>
+            }
+          </div>
+        }
+      </details>
+    </section>
+  </div>
+}

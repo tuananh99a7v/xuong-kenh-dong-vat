@@ -1,0 +1,140 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using XuongKenh.Api.Data;
+using XuongKenh.Api.Domain;
+using XuongKenh.Api.Services;
+
+namespace XuongKenh.Api.Endpoints;
+
+public static class VideoEndpoints
+{
+    public static void MapVideos(this RouteGroupBuilder api)
+    {
+        var group = api.MapGroup("/videos");
+
+        group.MapGet("/", async (AppDbContext db, CancellationToken ct) =>
+        {
+            var videos = await db.Videos.AsNoTracking().Include(x => x.Posts).ToListAsync(ct);
+            return videos.OrderBy(x => x.PublishDate ?? DateOnly.MaxValue).ThenBy(x => x.CreatedAt).ThenBy(x => x.Id).Select(VideoDto.From);
+        });
+
+        group.MapGet("/{id:guid}", async Task<Results<Ok<VideoDto>, NotFound>> (Guid id, AppDbContext db, CancellationToken ct) =>
+            await db.Videos.AsNoTracking().Include(x => x.Posts).FirstOrDefaultAsync(x => x.Id == id, ct) is { } video
+                ? TypedResults.Ok(VideoDto.From(video))
+                : TypedResults.NotFound());
+
+        group.MapPost("/", async Task<Results<Created<VideoDto>, NotFound>> (CreateVideoRequest request, AppDbContext db, VideoFactory factory, CancellationToken ct) =>
+        {
+            Video video;
+            if (string.IsNullOrEmpty(request.IdeaId))
+            {
+                video = factory.Blank();
+            }
+            else if (await db.Scripts.AsNoTracking().Include(x => x.Idea).FirstOrDefaultAsync(x => x.IdeaId == request.IdeaId, ct) is { } script)
+            {
+                video = factory.FromScript(script);
+            }
+            else if (await db.Ideas.AsNoTracking().FirstOrDefaultAsync(x => x.Id == request.IdeaId, ct) is { } idea)
+            {
+                video = factory.FromIdea(idea);
+            }
+            else
+            {
+                return TypedResults.NotFound();
+            }
+
+            db.Videos.Add(video);
+            await db.SaveChangesAsync(ct);
+            return TypedResults.Created($"/api/videos/{video.Id}", VideoDto.From(video));
+        });
+
+        // Trả về 409 kèm bản mới nhất khi video đã được sửa ở máy khác.
+        group.MapPut("/{id:guid}", async Task<Results<Ok<VideoDto>, NotFound, Conflict<VideoDto>>> (
+            Guid id, UpdateVideoRequest request, AppDbContext db, TimeProvider clock, CancellationToken ct) =>
+        {
+            var video = await db.Videos.Include(x => x.Posts).FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (video is null) return TypedResults.NotFound();
+            if (video.Version != request.Version) return TypedResults.Conflict(VideoDto.From(video));
+
+            Apply(video, request, clock.GetUtcNow());
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                db.ChangeTracker.Clear();
+                var current = await db.Videos.AsNoTracking().Include(x => x.Posts).FirstOrDefaultAsync(x => x.Id == id, ct);
+                return current is null ? TypedResults.NotFound() : TypedResults.Conflict(VideoDto.From(current));
+            }
+            return TypedResults.Ok(VideoDto.From(video));
+        });
+
+        group.MapDelete("/{id:guid}", async Task<Results<NoContent, NotFound>> (Guid id, AppDbContext db, TimeProvider clock, CancellationToken ct) =>
+        {
+            var now = clock.GetUtcNow();
+            var count = await db.Videos.Where(x => x.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.DeletedAt, now), ct);
+            return count == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
+        });
+
+        group.MapPost("/{id:guid}/restore", async Task<Results<Ok<VideoDto>, NotFound>> (Guid id, AppDbContext db, CancellationToken ct) =>
+        {
+            await db.Videos.IgnoreQueryFilters().Where(x => x.Id == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.DeletedAt, (DateTimeOffset?)null), ct);
+            var video = await db.Videos.AsNoTracking().Include(x => x.Posts).FirstOrDefaultAsync(x => x.Id == id, ct);
+            return video is null ? TypedResults.NotFound() : TypedResults.Ok(VideoDto.From(video));
+        });
+
+        api.MapPost("/schedule", (ScheduleRequest request, ScheduleService schedule, CancellationToken ct) => schedule.FillAsync(request, ct));
+
+        api.MapPost("/schedule/undo", async (ScheduleResult result, ScheduleService schedule, CancellationToken ct) =>
+        {
+            await schedule.UndoAsync(result, ct);
+            return TypedResults.NoContent();
+        });
+    }
+
+    private static void Apply(Video video, UpdateVideoRequest request, DateTimeOffset now)
+    {
+        video.Title = request.Title.Trim();
+        video.Stage = request.Stage;
+        video.PublishDate = request.PublishDate;
+        video.Scenes = request.Scenes;
+        video.Caption = request.Caption;
+        video.Tags = request.Tags;
+        video.Facts = request.Facts;
+        video.Sources = [.. request.Sources
+            .Select(x => new SourceRef { Name = Text.Clip(x.Name, 300), Url = Text.HttpUrl(x.Url) })
+            .Where(x => x.Url.Length > 0)];
+        video.AiDraft = request.AiDraft;
+        video.Credits = request.Credits;
+        video.DoneChecks = [.. request.DoneChecks.Distinct()];
+        video.UpdatedAt = now;
+
+        foreach (var platform in Enum.GetValues<Platform>())
+        {
+            var input = request.Posts.LastOrDefault(x => x.Platform == platform);
+            var post = video.Posts.FirstOrDefault(x => x.Platform == platform);
+            if (post is null)
+            {
+                post = new VideoPost { VideoId = video.Id, Platform = platform };
+                Fill(post, input);
+                if (!post.IsEmpty) video.Posts.Add(post);
+            }
+            else
+            {
+                Fill(post, input);
+                if (post.IsEmpty) video.Posts.Remove(post);
+            }
+        }
+    }
+
+    private static void Fill(VideoPost post, PostDto? input)
+    {
+        post.Url = input?.Url?.Trim() ?? "";
+        post.Views = input?.Views;
+        post.Retention = input?.Retention;
+        post.Likes = input?.Likes;
+        post.NewFollowers = input?.NewFollowers;
+    }
+}

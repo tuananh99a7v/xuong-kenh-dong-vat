@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="XuongKenh.Api/XuongKenh.Api.csproj" />
+  <Project Path="XuongKenh.Tests/XuongKenh.Tests.csproj" />
+</Solution>

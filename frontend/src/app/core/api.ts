@@ -1,0 +1,69 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import {
+  AiPrompt,
+  AiRequest,
+  AiResult,
+  ChannelSettings,
+  Idea,
+  NewIdea,
+  ScheduleResult,
+  Script,
+  Stats,
+  Video,
+} from './models';
+
+@Injectable({ providedIn: 'root' })
+export class Api {
+  private readonly http = inject(HttpClient);
+
+  ideas = () => this.http.get<Idea[]>('/api/ideas');
+  addIdea = (idea: NewIdea) => this.http.post<Idea>('/api/ideas', idea);
+  checkIdea = (id: string) => this.http.post<Idea>(`/api/ideas/${id}/check`, null);
+  deleteIdea = (id: string) => this.http.delete<void>(`/api/ideas/${id}`);
+  restoreIdea = (id: string) => this.http.post<Idea>(`/api/ideas/${id}/restore`, null);
+
+  scripts = () => this.http.get<Script[]>('/api/scripts');
+  scriptIds = () => this.http.get<string[]>('/api/scripts/ids');
+
+  videos = () => this.http.get<Video[]>('/api/videos');
+  createVideo = (ideaId?: string) =>
+    this.http.post<Video>('/api/videos', { ideaId: ideaId ?? null });
+  deleteVideo = (id: string) => this.http.delete<void>(`/api/videos/${id}`);
+  restoreVideo = (id: string) => this.http.post<Video>(`/api/videos/${id}/restore`, null);
+
+  /** keepalive giúp lần lưu cuối vẫn tới nơi khi đóng tab. */
+  updateVideo = (v: Video, keepalive = false) =>
+    this.http.put<Video>(
+      `/api/videos/${v.id}`,
+      {
+        version: v.version,
+        title: v.title,
+        stage: v.stage,
+        publishDate: v.publishDate,
+        scenes: v.scenes,
+        caption: v.caption,
+        tags: v.tags,
+        facts: v.facts,
+        sources: v.sources,
+        aiDraft: v.aiDraft,
+        credits: v.credits,
+        doneChecks: v.doneChecks,
+        posts: v.posts,
+      },
+      { keepalive },
+    );
+
+  schedule = (from: string, includeScripts: boolean) =>
+    this.http.post<ScheduleResult>('/api/schedule', { from, includeScripts });
+  undoSchedule = (result: ScheduleResult) => this.http.post<void>('/api/schedule/undo', result);
+
+  settings = () => this.http.get<ChannelSettings>('/api/settings');
+  saveSettings = (settings: ChannelSettings) =>
+    this.http.put<ChannelSettings>('/api/settings', settings);
+  stats = () => this.http.get<Stats>('/api/stats');
+
+  aiStatus = () => this.http.get<{ enabled: boolean; model: string }>('/api/ai/status');
+  aiPrompt = (request: AiRequest) => this.http.post<AiPrompt>('/api/ai/prompt', request);
+  aiRun = (request: AiRequest) => this.http.post<AiResult>('/api/ai/run', request);
+}

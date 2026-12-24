@@ -1,0 +1,84 @@
+using System.ComponentModel.DataAnnotations;
+using XuongKenh.Api.Domain;
+
+namespace XuongKenh.Api.Endpoints;
+
+public record IdeaDto(string Id, string Group, string Format, string Animal, string EnglishName, string ScientificName,
+    string Hook, string Fact, string Caution, string Angle, List<string> Keywords, List<SourceRef> Sources,
+    IdeaOrigin Origin, bool IsChecked, bool IsBreaking, DateTimeOffset CreatedAt)
+{
+    public static IdeaDto From(Idea x) => new(x.Id, x.Group, x.Format, x.Animal, x.EnglishName, x.ScientificName, x.Hook, x.Fact,
+        x.Caution, x.Angle, x.Keywords, x.Sources, x.Origin, x.IsChecked, x.IsBreaking, x.CreatedAt);
+}
+
+public record CreateIdeaRequest(
+    [Required, StringLength(160)] string Hook,
+    [Required, StringLength(80)] string Animal,
+    [StringLength(2000)] string? Fact,
+    [Required, AllowedValues("viet-nam", "bien", "thu", "chim", "con-trung", "bo-sat-luong-cu")] string Group,
+    [MaxLength(10)] List<string>? SourceUrls);
+
+public record ScriptDto(string IdeaId, string Group, string Title, string FootageNote, List<Scene> Scenes)
+{
+    public static ScriptDto From(ScriptTemplate x) => new(x.IdeaId, x.Idea.Group, x.Title, x.FootageNote, x.Scenes);
+}
+
+public record PostDto(
+    Platform Platform,
+    [StringLength(500)] string? Url,
+    [Range(0, long.MaxValue)] long? Views,
+    [Range(0, 100)] double? Retention,
+    [Range(0, long.MaxValue)] long? Likes,
+    [Range(0, long.MaxValue)] long? NewFollowers);
+
+public record VideoDto(Guid Id, uint Version, string? IdeaId, string Title, string Group, string Format, VideoStage Stage,
+    DateOnly? PublishDate, List<Scene> Scenes, string Caption, string Tags, string Facts, string Caution, string PersonalPrompt,
+    List<SourceRef> Sources, bool SourcesUnchecked, bool AiDraft, List<FootageCredit> Credits, List<string> DoneChecks,
+    List<PostDto> Posts, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
+{
+    public static VideoDto From(Video x) => new(x.Id, x.Version, x.IdeaId, x.Title, x.Group, x.Format, x.Stage, x.PublishDate,
+        x.Scenes, x.Caption, x.Tags, x.Facts, x.Caution, x.PersonalPrompt, x.Sources, x.SourcesUnchecked, x.AiDraft, x.Credits,
+        x.DoneChecks,
+        [.. x.Posts.OrderBy(p => p.Platform).Select(p => new PostDto(p.Platform, p.Url, p.Views, p.Retention, p.Likes, p.NewFollowers))],
+        x.CreatedAt, x.UpdatedAt);
+}
+
+/// <param name="IdeaId">Bỏ trống để tạo video trống. Ý có kịch bản viết sẵn thì dùng luôn kịch bản đó.</param>
+public record CreateVideoRequest([StringLength(60)] string? IdeaId);
+
+/// <summary>Sửa toàn bộ phần người dùng nhập được của một video.</summary>
+public record UpdateVideoRequest(
+    uint Version,
+    [Required(AllowEmptyStrings = true), StringLength(200)] string Title,
+    VideoStage Stage,
+    DateOnly? PublishDate,
+    [Required, MaxLength(60)] List<Scene> Scenes,
+    [Required(AllowEmptyStrings = true), StringLength(5000)] string Caption,
+    [Required(AllowEmptyStrings = true), StringLength(500)] string Tags,
+    [Required(AllowEmptyStrings = true), StringLength(20000)] string Facts,
+    [Required, MaxLength(20)] List<SourceRef> Sources,
+    bool AiDraft,
+    [Required, MaxLength(100)] List<FootageCredit> Credits,
+    [Required, MaxLength(20)] List<string> DoneChecks,
+    [Required, MaxLength(2)] List<PostDto> Posts);
+
+/// <param name="From">Ngày bắt đầu theo giờ máy của người dùng.</param>
+public record ScheduleRequest(DateOnly From, bool IncludeScripts);
+
+public record ScheduleResult(List<Guid> Created, List<Guid> Scheduled);
+
+public record SettingsDto(
+    [Required(AllowEmptyStrings = true), StringLength(60)] string Name,
+    [Required(AllowEmptyStrings = true), StringLength(1000)] string Angle,
+    [Required, MaxLength(7)] List<int> PostDays,
+    TimeOnly PostTime,
+    [Range(1.5, 7)] double Pace)
+{
+    public static SettingsDto From(ChannelSettings x) => new(x.Name, x.Angle, x.PostDays, x.PostTime, x.Pace);
+}
+
+public record StatRow(string Key, double AverageViews, int Videos);
+
+public record BestVideo(Guid Id, string Title, long Views);
+
+public record StatsDto(int VideosWithViews, BestVideo? Best, List<StatRow> ByGroup, List<StatRow> ByFormat, List<StatRow> ByPlatform);

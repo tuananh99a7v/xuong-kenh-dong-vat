@@ -1,0 +1,42 @@
+name: xuong-kenh
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: xuong_kenh
+      POSTGRES_USER: xuong_kenh
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-xuong_kenh_dev}
+    ports:
+      # Chỉ mở cho chính máy này, để chạy API bằng dotnet run hoặc xem bằng DBeaver.
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xuong_kenh -d xuong_kenh"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: "Host=db;Database=xuong_kenh;Username=xuong_kenh;Password=${POSTGRES_PASSWORD:-xuong_kenh_dev}"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-}
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:80"
+
+volumes:
+  db-data:
