@@ -16,3 +16,5 @@ public enum IdeaOrigin { Seed, Me, Claude }
 public enum VideoStage { Idea, Writing, Production, Ready, Posted }
 
 public enum Platform { YouTube, TikTok }
+
+public enum JobStatus { Queued, Running, Done, Failed, Canceled }

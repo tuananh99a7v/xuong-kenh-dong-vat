@@ -78,6 +78,12 @@ public record ChannelDto(
     public static ChannelDto From(Channel x) => new(x.Id, x.Name, x.Angle, x.PostDays, x.PostTime, x.Pace);
 }
 
+public record JobDto(Guid Id, string Type, JobStatus Status, Guid? VideoId, int Progress, string Message, string Error,
+    DateTimeOffset CreatedAt, DateTimeOffset? FinishedAt)
+{
+    public static JobDto From(Job x) => new(x.Id, x.Type, x.Status, x.VideoId, x.Progress, x.Message, x.Error, x.CreatedAt, x.FinishedAt);
+}
+
 public record StatRow(string Key, double AverageViews, int Videos);
 
 public record BestVideo(Guid Id, string Title, long Views);

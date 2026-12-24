@@ -121,6 +121,20 @@ export interface Channel {
   pace: number;
 }
 
+export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'canceled';
+
+export interface Job {
+  id: string;
+  type: string;
+  status: JobStatus;
+  videoId: string | null;
+  progress: number;
+  message: string;
+  error: string;
+  createdAt: string;
+  finishedAt: string | null;
+}
+
 export interface ScheduleResult {
   created: string[];
   scheduled: string[];

@@ -88,6 +88,43 @@ public class VideoPost
     public bool IsEmpty => Url == "" && Views is null && Retention is null && Likes is null && NewFollowers is null;
 }
 
+/// <summary>Một việc chạy ở tiến trình worker, xem tiến độ và hủy được từ giao diện.</summary>
+public class Job
+{
+    public Guid Id { get; set; }
+    public string Type { get; set; } = "";
+    public JobStatus Status { get; set; }
+    /// <summary>JSON riêng cho từng loại việc.</summary>
+    public string Payload { get; set; } = "{}";
+    public string? Result { get; set; }
+    public Guid? VideoId { get; set; }
+    /// <summary>Có giá trị thì bấm hai lần không tạo hai việc giống nhau.</summary>
+    public string? DedupeKey { get; set; }
+    public int Priority { get; set; }
+    public int Attempts { get; set; }
+    public int MaxAttempts { get; set; } = 3;
+    public DateTimeOffset RunAt { get; set; }
+    public int Progress { get; set; }
+    public string Message { get; set; } = "";
+    /// <summary>Câu cho người dùng đọc. Chi tiết kỹ thuật nằm trong log.</summary>
+    public string Error { get; set; } = "";
+    public bool CancelRequested { get; set; }
+    public string? LockedBy { get; set; }
+    public DateTimeOffset? LockedUntil { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? StartedAt { get; set; }
+    public DateTimeOffset? FinishedAt { get; set; }
+}
+
+/// <summary>Việc chạy mỗi ngày theo giờ Việt Nam: dọn dẹp, kéo số liệu...</summary>
+public class RecurringJob
+{
+    public string Type { get; set; } = "";
+    public TimeOnly TimeOfDay { get; set; }
+    public bool IsEnabled { get; set; } = true;
+    public DateTimeOffset NextRunAt { get; set; }
+}
+
 /// <summary>Một kênh TikTok/YouTube. Hiện chỉ dùng kênh đầu tiên, màn quản lý nhiều kênh ở prompt 21.</summary>
 public class Channel
 {

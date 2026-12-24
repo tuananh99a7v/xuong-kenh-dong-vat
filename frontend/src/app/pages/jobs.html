@@ -1,0 +1,36 @@
+<div class="wrap">
+  <section class="sec">
+    <h2>Việc đang chạy</h2>
+    @if (jobs.list().length) {
+      <div class="list">
+        @for (job of jobs.list(); track job.id) {
+          <article class="card vid">
+            <div class="row">
+              <b>{{ typeName(job.type) }}</b>
+              <span class="push mute small">{{ statusName(job.status) }}</span>
+            </div>
+            @if (job.status === 'queued' || job.status === 'running') {
+              <div class="meter" style="margin-top: 8px">
+                <i [style.width.%]="job.progress"></i>
+              </div>
+              <p class="mute small" style="margin-top: 6px">{{ job.message || 'Đang chuẩn bị…' }}</p>
+            }
+            @if (job.status === 'failed' && job.error) {
+              <p class="small" style="margin-top: 6px">{{ job.error }}</p>
+            }
+            <div class="row" style="margin-top: 10px">
+              @if (job.status === 'queued' || job.status === 'running') {
+                <button type="button" class="ghost" (click)="cancel(job)">Hủy</button>
+              }
+              @if (job.status === 'failed' || job.status === 'canceled') {
+                <button type="button" (click)="retry(job)">Chạy lại</button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <p class="mute">Chưa có việc nào.</p>
+    }
+  </section>
+</div>

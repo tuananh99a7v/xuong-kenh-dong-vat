@@ -29,5 +29,10 @@ export const routes: Routes = [
     title: `Soạn video | ${APP}`,
     loadComponent: () => import('./pages/video-editor').then((m) => m.VideoEditor),
   },
+  {
+    path: 'viec',
+    title: `Việc đang chạy | ${APP}`,
+    loadComponent: () => import('./pages/jobs').then((m) => m.JobsPage),
+  },
   { path: '**', redirectTo: 'ke-hoach' },
 ];

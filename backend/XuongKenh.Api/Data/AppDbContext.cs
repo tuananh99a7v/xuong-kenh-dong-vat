@@ -10,6 +10,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Video> Videos => Set<Video>();
     public DbSet<VideoPost> VideoPosts => Set<VideoPost>();
     public DbSet<Channel> Channels => Set<Channel>();
+    public DbSet<Job> Jobs => Set<Job>();
+    public DbSet<RecurringJob> RecurringJobs => Set<RecurringJob>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -74,6 +76,31 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasQueryFilter(x => x.ArchivedAt == null);
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Name).HasMaxLength(60);
+        });
+
+        model.Entity<Job>(e =>
+        {
+            e.ToTable("jobs", t => t.HasCheckConstraint("ck_jobs_progress", "progress BETWEEN 0 AND 100"));
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Type).HasMaxLength(40);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(12);
+            e.Property(x => x.Payload).HasColumnType("jsonb");
+            e.Property(x => x.Result).HasColumnType("jsonb");
+            e.Property(x => x.DedupeKey).HasMaxLength(200);
+            e.Property(x => x.Message).HasMaxLength(200);
+            e.Property(x => x.LockedBy).HasMaxLength(80);
+            e.HasOne<Video>().WithMany().HasForeignKey(x => x.VideoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.Priority, x.RunAt }).IsDescending(true, false).HasFilter("status = 'Queued'").HasDatabaseName("ix_jobs_waiting");
+            e.HasIndex(x => x.LockedUntil).HasFilter("status = 'Running'").HasDatabaseName("ix_jobs_running");
+            e.HasIndex(x => x.VideoId);
+            e.HasIndex(x => x.DedupeKey).IsUnique().HasFilter("status IN ('Queued', 'Running')").HasDatabaseName("ux_jobs_dedupe");
+        });
+
+        model.Entity<RecurringJob>(e =>
+        {
+            e.ToTable("recurring_jobs");
+            e.HasKey(x => x.Type);
+            e.Property(x => x.Type).HasMaxLength(40).ValueGeneratedNever();
         });
 
         UseSnakeCaseColumns(model);

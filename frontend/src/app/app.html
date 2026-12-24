@@ -19,6 +19,11 @@
         </a>
       }
     </nav>
+    @if (jobs.active().length) {
+      <a routerLink="/viec" class="row" style="gap: 6px" aria-label="Việc đang chạy">
+        <span class="dot"></span>{{ jobs.active().length }} việc
+      </a>
+    }
     <button id="save" type="button" aria-live="polite" [class.bad]="bad()" (click)="store.retry()">
       {{ saveText() }}
     </button>

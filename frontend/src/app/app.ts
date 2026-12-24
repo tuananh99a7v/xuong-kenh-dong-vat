@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Assistant } from './core/assistant';
+import { Jobs } from './core/jobs';
 import { Store } from './core/store';
 import { Toast } from './core/toast';
 import { CopyDialog, PasteDialog } from './shared/dialogs';
@@ -28,6 +29,7 @@ const SAVE_TEXT = {
 export class App {
   protected readonly store = inject(Store);
   protected readonly toast = inject(Toast);
+  protected readonly jobs = inject(Jobs);
   protected readonly saveText = computed(() => SAVE_TEXT[this.store.saveState()]);
   protected readonly bad = computed(() => ['offline', 'failed'].includes(this.store.saveState()));
 

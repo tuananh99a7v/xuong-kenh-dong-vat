@@ -742,3 +742,24 @@ app-source-list {
   display: block;
   margin-top: 10px;
 }
+
+/* tiến độ việc nền */
+.meter {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--pri);
+  border-radius: inherit;
+}
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--pri);
+  display: inline-block;
+}

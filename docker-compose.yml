@@ -26,9 +26,24 @@ services:
       db:
         condition: service_healthy
     environment:
+      APP_ROLE: api
       ConnectionStrings__Default: "Host=db;Database=xuong_kenh;Username=xuong_kenh;Password=${POSTGRES_PASSWORD:-xuong_kenh_dev}"
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-}
+
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ROLE: worker
+      ConnectionStrings__Default: "Host=db;Database=xuong_kenh;Username=xuong_kenh;Password=${POSTGRES_PASSWORD:-xuong_kenh_dev}"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-}
+    # Việc đang dựng video cần thời gian để tự dừng sạch trước khi container bị giết.
+    stop_grace_period: 40s
 
   web:
     build: ./frontend

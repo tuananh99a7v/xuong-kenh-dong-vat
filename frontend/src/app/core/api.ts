@@ -6,6 +6,7 @@ import {
   AiResult,
   Channel,
   Idea,
+  Job,
   NewIdea,
   ScheduleResult,
   Script,
@@ -62,6 +63,11 @@ export class Api {
   saveChannel = (channel: Channel) =>
     this.http.put<Channel>(`/api/channels/${channel.id}`, channel);
   stats = () => this.http.get<Stats>('/api/stats');
+
+  jobs = (active?: boolean) =>
+    this.http.get<Job[]>('/api/jobs', active ? { params: { active } } : {});
+  cancelJob = (id: string) => this.http.post<void>(`/api/jobs/${id}/cancel`, null);
+  retryJob = (id: string) => this.http.post<Job>(`/api/jobs/${id}/retry`, null);
 
   aiStatus = () => this.http.get<{ enabled: boolean; model: string }>('/api/ai/status');
   aiPrompt = (request: AiRequest) => this.http.post<AiPrompt>('/api/ai/prompt', request);

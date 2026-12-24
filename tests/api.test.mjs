@@ -24,7 +24,17 @@ const noId = s => { const { id, ...rest } = s; return rest; };
 const channelId = (await get('/channels'))[0].id;
 
 test('máy chủ và database sẵn sàng', async () => {
-  assert.equal((await get('/health')).status, 'ok');
+  const health = await get('/health');
+  assert.equal(health.status, 'ok');
+  assert.equal(health.role, 'api');
+});
+
+test('việc nền: danh sách đọc được, việc không có trả 404', async () => {
+  assert.ok(Array.isArray(await get('/jobs')));
+  const missing = '00000000-0000-0000-0000-000000000000';
+  assert.equal((await call('GET', `/jobs/${missing}`)).status, 404);
+  assert.equal((await call('POST', `/jobs/${missing}/cancel`)).status, 404);
+  assert.equal((await call('POST', `/jobs/${missing}/retry`)).status, 404);
 });
 
 test('dữ liệu mẫu đủ 62 ý tưởng, ý nào cũng có nguồn', async () => {

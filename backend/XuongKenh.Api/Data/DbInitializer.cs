@@ -1,10 +1,11 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using XuongKenh.Api.Domain;
+using XuongKenh.Api.Jobs;
 
 namespace XuongKenh.Api.Data;
 
-/// <summary>Chạy migration, nạp dữ liệu mẫu còn thiếu và dọn những gì đã xóa quá 30 ngày.</summary>
+/// <summary>Chạy migration và nạp dữ liệu mẫu còn thiếu.</summary>
 public static class DbInitializer
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -38,14 +39,15 @@ public static class DbInitializer
         db.Scripts.AddRange(newScripts);
 
         if (!await db.Channels.IgnoreQueryFilters().AnyAsync(ct)) db.Channels.Add(new Channel { Id = Guid.CreateVersion7(now), CreatedAt = now });
+
+        if (!await db.RecurringJobs.AnyAsync(x => x.Type == "Cleanup", ct))
+        {
+            var time = new TimeOnly(3, 30);
+            db.RecurringJobs.Add(new RecurringJob { Type = "Cleanup", TimeOfDay = time, NextRunAt = RecurringScheduler.NextRun(time, now) });
+        }
         await db.SaveChangesAsync(ct);
 
-        var limit = now.AddDays(-30);
-        var purgedVideos = await db.Videos.IgnoreQueryFilters().Where(x => x.DeletedAt < limit).ExecuteDeleteAsync(ct);
-        var purgedIdeas = await db.Ideas.IgnoreQueryFilters().Where(x => x.DeletedAt < limit).ExecuteDeleteAsync(ct);
-
-        logger.LogInformation("Database sẵn sàng: thêm {Ideas} ý tưởng, {Scripts} kịch bản, dọn {Videos} video và {Old} ý đã xóa",
-            newIdeas.Count, newScripts.Count, purgedVideos, purgedIdeas);
+        logger.LogInformation("Database sẵn sàng: thêm {Ideas} ý tưởng, {Scripts} kịch bản", newIdeas.Count, newScripts.Count);
     }
 
     private static List<T> Read<T>(string file)
