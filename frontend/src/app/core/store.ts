@@ -15,6 +15,8 @@ const DEFAULT_CHANNEL: Channel = {
   postDays: [2, 4, 0],
   postTime: '19:00:00',
   pace: 3.5,
+  ttsVoice: '',
+  ttsRate: 1,
 };
 
 type SaveState = 'loading' | 'offline' | 'saving' | 'failed' | 'saved';

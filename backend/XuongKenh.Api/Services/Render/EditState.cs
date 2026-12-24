@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using XuongKenh.Api.Data;
 using XuongKenh.Api.Domain;
 
@@ -14,7 +15,17 @@ public static class EditState
         if (settings is not null) return settings;
         settings = new EditSettings { VideoId = videoId };
         db.EditSettings.Add(settings);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Hai cảnh của cùng video mở màn Dựng/lưu clip cùng lúc đều thấy chưa có dòng edit_settings và
+            // cùng tạo mới: dòng kia đã thắng, bỏ dòng mình vừa thêm rồi đọc lại dòng đã có.
+            db.EditSettings.Remove(settings);
+            settings = await db.EditSettings.FirstAsync(x => x.VideoId == videoId, ct);
+        }
         return settings;
     }
 

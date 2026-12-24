@@ -82,6 +82,9 @@
               Đọc trên máy nhắc chữ
             </button>
             <button type="button" (click)="openRecorder()">Thu giọng</button>
+            <button type="button" [disabled]="readingWithTts()" (click)="readMissingWithTts()">
+              {{ readingWithTts() ? 'Đang gửi...' : 'Đọc các cảnh còn thiếu' }}
+            </button>
             <button type="button" (click)="clipboard.copy(narration(), 'lời đọc')">
               Chép lời đọc
             </button>

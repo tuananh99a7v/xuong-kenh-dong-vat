@@ -4,6 +4,59 @@
     <p class="mute">Luật của các kho cảnh và nền tảng, đọc trước khi dùng cảnh đi mượn hoặc đăng kiếm tiền.</p>
   </section>
 
+  <section class="sec stackv">
+    <h2>Giọng máy (Azure Speech)</h2>
+    @if (voices(); as list) {
+      @if (list.length === 0) {
+        <p class="mute">
+          Chưa có khóa Azure Speech. Điền <code>AZURE_SPEECH_KEY</code> và <code>AZURE_SPEECH_REGION</code> vào
+          <code>.env</code> rồi khởi động lại.
+        </p>
+      } @else {
+        <div class="grid2">
+          <label>
+            Giọng
+            <select [value]="store.channel().ttsVoice" (change)="setVoice($any($event.target).value)">
+              <option value="" [selected]="!store.channel().ttsVoice">Chưa chọn</option>
+              @for (v of list; track v.shortName) {
+                <option [value]="v.shortName" [selected]="v.shortName === store.channel().ttsVoice">
+                  {{ v.displayName }} ({{ v.gender }})
+                </option>
+              }
+            </select>
+          </label>
+          <label>
+            Tốc độ ({{ store.channel().ttsRate }}x)
+            <input
+              type="range"
+              min="0.5"
+              max="2"
+              step="0.1"
+              [value]="store.channel().ttsRate"
+              (input)="setRate($any($event.target).valueAsNumber)"
+            />
+          </label>
+        </div>
+        <label>
+          Câu thử
+          <input [value]="previewText()" (input)="previewText.set($any($event.target).value)" maxlength="200" />
+        </label>
+        <div class="row">
+          <button type="button" [disabled]="previewing()" (click)="preview()">
+            {{ previewing() ? 'Đang đọc...' : 'Nghe thử' }}
+          </button>
+          @if (usage(); as u) {
+            <span class="mute small push">
+              Đã dùng {{ u.characters | number }} / {{ u.freeTierLimit | number }} ký tự trong tháng
+            </span>
+          }
+        </div>
+      }
+    } @else {
+      <p class="mute">Đang tải...</p>
+    }
+  </section>
+
   <section class="sec">
     <h2>Kho cảnh và điều khoản</h2>
     <div class="grid2">

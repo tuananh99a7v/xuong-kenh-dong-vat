@@ -121,6 +121,21 @@ export interface Channel {
   postTime: string;
   /** Số tiếng đọc được trong một giây. */
   pace: number;
+  /** Tên giọng máy, rỗng là chưa chọn. */
+  ttsVoice: string;
+  ttsRate: number;
+}
+
+export interface TtsVoiceInfo {
+  shortName: string;
+  displayName: string;
+  locale: string;
+  gender: string;
+}
+
+export interface TtsUsage {
+  characters: number;
+  freeTierLimit: number;
 }
 
 export type MediaKind = 'video' | 'image' | 'audio' | 'render';

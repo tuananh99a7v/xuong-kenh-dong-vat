@@ -22,6 +22,8 @@ public static class ChannelEndpoints
             channel.PostDays = [.. request.PostDays.Where(x => x is >= 0 and <= 6).Distinct()];
             channel.PostTime = request.PostTime;
             channel.Pace = request.Pace;
+            channel.TtsVoice = request.TtsVoice.Trim();
+            channel.TtsRate = request.TtsRate;
             await db.SaveChangesAsync(ct);
             return TypedResults.Ok(ChannelDto.From(channel));
         });

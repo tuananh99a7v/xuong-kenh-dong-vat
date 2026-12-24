@@ -18,6 +18,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<EditSettings> EditSettings => Set<EditSettings>();
     public DbSet<Render> Renders => Set<Render>();
     public DbSet<FootageSearch> FootageSearches => Set<FootageSearch>();
+    public DbSet<TtsUsage> TtsUsages => Set<TtsUsage>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -78,10 +79,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         model.Entity<Channel>(e =>
         {
-            e.ToTable("channels");
+            e.ToTable("channels", t => t.HasCheckConstraint("ck_channels_tts_rate", "tts_rate BETWEEN 0.5 AND 2"));
             e.HasQueryFilter(x => x.ArchivedAt == null);
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Name).HasMaxLength(60);
+            e.Property(x => x.TtsVoice).HasMaxLength(80);
+            e.Property(x => x.TtsRate).HasDefaultValue(1);
+        });
+
+        model.Entity<TtsUsage>(e =>
+        {
+            e.ToTable("tts_usage");
+            e.HasKey(x => new { x.Provider, x.Month });
+            e.Property(x => x.Provider).HasMaxLength(20);
         });
 
         model.Entity<Job>(e =>

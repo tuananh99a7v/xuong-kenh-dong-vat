@@ -22,6 +22,8 @@ import {
   Script,
   SceneVoice,
   Stats,
+  TtsUsage,
+  TtsVoiceInfo,
   Video,
   VoiceTake,
 } from './models';
@@ -123,6 +125,13 @@ export class Api {
     });
   importFootage = (provider: string, externalId: string) =>
     this.http.post<Media>('/api/footage/import', { provider, externalId });
+
+  ttsVoices = () => this.http.get<TtsVoiceInfo[]>('/api/tts/voices');
+  ttsUsage = () => this.http.get<TtsUsage>('/api/tts/usage');
+  ttsPreview = (text: string, voice: string, rate: number) =>
+    this.http.post('/api/tts/preview', { text, voice, rate }, { responseType: 'blob' });
+  ttsForVideo = (videoId: string, sceneIds?: string[], voice?: string, rate?: number) =>
+    this.http.post<{ count: number }>(`/api/videos/${videoId}/voice/tts`, { sceneIds: sceneIds ?? null, voice, rate });
 
   aiStatus = () => this.http.get<{ enabled: boolean; model: string }>('/api/ai/status');
   aiPrompt = (request: AiRequest) => this.http.post<AiPrompt>('/api/ai/prompt', request);

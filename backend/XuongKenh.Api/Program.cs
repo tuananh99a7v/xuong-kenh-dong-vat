@@ -11,6 +11,7 @@ using XuongKenh.Api.Services;
 using XuongKenh.Api.Services.Ai;
 using XuongKenh.Api.Services.Footage;
 using XuongKenh.Api.Services.Media;
+using XuongKenh.Api.Services.Voice;
 
 // Refit 18 mặc định cần JsonSerializerContext an toàn cho AOT; app này không cắt gọt/AOT nên dùng lại
 // cách cũ (phản chiếu) cho đơn giản, khỏi viết JsonSerializerContext cho từng kiểu của ba kho cảnh.
@@ -70,17 +71,35 @@ services.AddScoped<IFootageProvider, PixabayProvider>();
 services.AddScoped<IFootageProvider, CommonsProvider>();
 services.AddScoped<FootageProviderRegistry>();
 
+services.AddMemoryCache();
+services.AddOptions<AzureTtsOptions>().Configure(options =>
+{
+    if (builder.Configuration["AZURE_SPEECH_KEY"] is { Length: > 0 } key) options.ApiKey = key;
+    if (builder.Configuration["AZURE_SPEECH_REGION"] is { Length: > 0 } region) options.Region = region;
+    if (builder.Configuration["Tts:AzureBaseUrl"] is { Length: > 0 } url) options.BaseUrl = url;
+});
+services.AddHttpClient("AzureTts", (sp, client) =>
+{
+    var options = sp.GetRequiredService<IOptions<AzureTtsOptions>>().Value;
+    client.BaseAddress = new Uri(string.IsNullOrEmpty(options.Region) && string.IsNullOrEmpty(options.BaseUrl)
+        ? "https://unconfigured.invalid" : options.ResolvedBaseUrl);
+    if (options.ApiKey.Length > 0) client.DefaultRequestHeaders.Add("Ocp-Apim-Subscription-Key", options.ApiKey);
+});
+services.AddScoped<ITtsProvider, AzureTtsProvider>();
+
 services.AddScoped<JobQueue>();
 services.AddScoped<EchoHandler>();
 services.AddScoped<CleanupHandler>();
 services.AddScoped<ProcessMediaHandler>();
 services.AddScoped<RenderVideoHandler>();
 services.AddScoped<ImportFootageHandler>();
+services.AddScoped<SynthesizeVoiceHandler>();
 List<JobHandlerInfo> jobHandlers = [
     JobHandlers.Describe<CleanupHandler>(JobLane.Light),
     JobHandlers.Describe<ProcessMediaHandler>(JobLane.Light),
     JobHandlers.Describe<RenderVideoHandler>(JobLane.Heavy),
     JobHandlers.Describe<ImportFootageHandler>(JobLane.Light),
+    JobHandlers.Describe<SynthesizeVoiceHandler>(JobLane.Light),
 ];
 if (builder.Environment.IsDevelopment()) jobHandlers.Add(JobHandlers.Describe<EchoHandler>(JobLane.Light));
 services.AddSingleton(new JobHandlerRegistry(jobHandlers));
@@ -140,6 +159,7 @@ if (runsApi)
     api.MapEdit();
     api.MapRenders();
     api.MapFootage();
+    api.MapTts();
 
     if (app.Environment.IsDevelopment())
         api.MapPost("/dev/echo", async (EchoHandler.Params request, JobQueue queue, CancellationToken ct) =>

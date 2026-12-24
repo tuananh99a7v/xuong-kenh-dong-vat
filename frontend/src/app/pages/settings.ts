@@ -1,4 +1,10 @@
-import { Component } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { Api } from '../core/api';
+import { TtsUsage, TtsVoiceInfo } from '../core/models';
+import { Store } from '../core/store';
+import { Toast } from '../core/toast';
 
 /** Điều khoản đọc ngày 24/12/2026. */
 const LIBRARIES = [
@@ -56,8 +62,67 @@ const LIBRARIES = [
 
 @Component({
   selector: 'app-settings',
+  imports: [DecimalPipe],
   templateUrl: './settings.html',
 })
-export class Settings {
+export class Settings implements OnInit {
+  protected readonly store = inject(Store);
+  private readonly api = inject(Api);
+  private readonly toast = inject(Toast);
   protected readonly libraries = LIBRARIES;
+
+  protected readonly voices = signal<TtsVoiceInfo[] | null>(null);
+  protected readonly usage = signal<TtsUsage | null>(null);
+  protected readonly previewText = signal('Xin chào, đây là thử giọng đọc.');
+  protected readonly previewing = signal(false);
+  private previewUrl: string | null = null;
+
+  ngOnInit() {
+    void this.loadVoices();
+    void this.loadUsage();
+  }
+
+  private async loadVoices() {
+    try {
+      this.voices.set(await firstValueFrom(this.api.ttsVoices()));
+    } catch {
+      this.toast.show('Chưa lấy được danh sách giọng, bạn thử lại nhé');
+    }
+  }
+
+  private async loadUsage() {
+    try {
+      this.usage.set(await firstValueFrom(this.api.ttsUsage()));
+    } catch {
+      // Không hiện số ký tự thì thôi, không cần báo lỗi ồn ào.
+    }
+  }
+
+  protected setVoice(voice: string) {
+    this.store.editChannel({ ttsVoice: voice });
+  }
+
+  protected setRate(rate: number) {
+    this.store.editChannel({ ttsRate: rate });
+  }
+
+  protected async preview() {
+    const voice = this.store.channel().ttsVoice;
+    if (!voice) {
+      this.toast.show('Chọn giọng trước đã nhé');
+      return;
+    }
+    this.previewing.set(true);
+    try {
+      const blob = await firstValueFrom(this.api.ttsPreview(this.previewText(), voice, this.store.channel().ttsRate));
+      if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+      this.previewUrl = URL.createObjectURL(blob);
+      await new Audio(this.previewUrl).play();
+      void this.loadUsage();
+    } catch {
+      this.toast.show('Chưa nghe thử được, kiểm tra khóa Azure trong .env nhé');
+    } finally {
+      this.previewing.set(false);
+    }
+  }
 }

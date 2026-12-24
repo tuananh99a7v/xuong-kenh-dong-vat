@@ -75,9 +75,11 @@ public record ChannelDto(
     [Required(AllowEmptyStrings = true), StringLength(1000)] string Angle,
     [Required, MaxLength(7)] List<int> PostDays,
     TimeOnly PostTime,
-    [Range(1.5, 7)] double Pace)
+    [Range(1.5, 7)] double Pace,
+    [StringLength(80)] string TtsVoice,
+    [Range(0.5, 2)] double TtsRate)
 {
-    public static ChannelDto From(Channel x) => new(x.Id, x.Name, x.Angle, x.PostDays, x.PostTime, x.Pace);
+    public static ChannelDto From(Channel x) => new(x.Id, x.Name, x.Angle, x.PostDays, x.PostTime, x.Pace, x.TtsVoice, x.TtsRate);
 }
 
 /// <param name="Kind">Loại người dùng khai, dùng để so với ruột tệp thật đọc bằng ffprobe.</param>
@@ -157,6 +159,14 @@ public record FootageResult(string Provider, string ExternalId, string Title, st
 }
 
 public record ImportFootageRequest([Required] string Provider, [Required] string ExternalId);
+
+public record TtsUsageDto(long Characters, long FreeTierLimit);
+
+/// <param name="Text">Chỉ đọc 200 ký tự đầu, phần sau bị cắt lặng lẽ (endpoint tự cắt, không trả lỗi).</param>
+public record TtsPreviewRequest([Required, StringLength(2000)] string Text, [Required] string Voice, [Range(0.5, 2)] double Rate);
+
+/// <param name="SceneIds">Để trống thì chỉ đọc cảnh chưa có giọng. Chỉ rõ cảnh mới đọc đè, nhưng không bao giờ thay giọng người thật.</param>
+public record TtsEnqueueRequest(List<Guid>? SceneIds, string? Voice, double? Rate);
 
 public record StatRow(string Key, double AverageViews, int Videos);
 

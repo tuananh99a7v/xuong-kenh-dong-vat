@@ -61,9 +61,24 @@ namespace XuongKenh.Api.Data.Migrations
                         .HasColumnType("time without time zone")
                         .HasColumnName("post_time");
 
+                    b.Property<double>("TtsRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("double precision")
+                        .HasDefaultValue(1.0)
+                        .HasColumnName("tts_rate");
+
+                    b.Property<string>("TtsVoice")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("tts_voice");
+
                     b.HasKey("Id");
 
-                    b.ToTable("channels", (string)null);
+                    b.ToTable("channels", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_channels_tts_rate", "tts_rate BETWEEN 0.5 AND 2");
+                        });
                 });
 
             modelBuilder.Entity("XuongKenh.Api.Domain.EditSettings", b =>
@@ -695,6 +710,26 @@ namespace XuongKenh.Api.Data.Migrations
                     b.HasKey("IdeaId");
 
                     b.ToTable("script_templates", (string)null);
+                });
+
+            modelBuilder.Entity("XuongKenh.Api.Domain.TtsUsage", b =>
+                {
+                    b.Property<string>("Provider")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("provider");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<long>("Characters")
+                        .HasColumnType("bigint")
+                        .HasColumnName("characters");
+
+                    b.HasKey("Provider", "Month");
+
+                    b.ToTable("tts_usage", (string)null);
                 });
 
             modelBuilder.Entity("XuongKenh.Api.Domain.Video", b =>

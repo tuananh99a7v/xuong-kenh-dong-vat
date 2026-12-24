@@ -242,6 +242,18 @@ public class Channel
     public TimeOnly PostTime { get; set; } = new(19, 0);
     /// <summary>Tốc độ đọc, tính bằng tiếng mỗi giây.</summary>
     public double Pace { get; set; } = 3.5;
+    /// <summary>Tên giọng máy, rỗng là chưa chọn.</summary>
+    public string TtsVoice { get; set; } = "";
+    public double TtsRate { get; set; } = 1;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ArchivedAt { get; set; }
+}
+
+/// <summary>Số ký tự đã gửi cho giọng máy trong một tháng, để biết còn trong gói miễn phí hay không.</summary>
+public class TtsUsage
+{
+    public string Provider { get; set; } = "";
+    /// <summary>Ngày đầu tháng.</summary>
+    public DateOnly Month { get; set; }
+    public long Characters { get; set; }
 }

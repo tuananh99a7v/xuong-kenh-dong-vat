@@ -9,6 +9,8 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { Api } from '../core/api';
 import { Assistant } from '../core/assistant';
 import { CHECKS, LICENSES, PLATFORMS, STAGES, stageIndex } from '../core/catalog';
 import { Clipboard } from '../core/clipboard';
@@ -46,6 +48,7 @@ export class VideoEditor {
   protected readonly actions = inject(VideoActions);
   protected readonly clipboard = inject(Clipboard);
   protected readonly voiceTakes = inject(VoiceTakes);
+  private readonly api = inject(Api);
   private readonly assistant = inject(Assistant);
   private readonly toast = inject(Toast);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -239,6 +242,27 @@ export class VideoEditor {
   protected openRecorder() {
     if (this.narration()) this.recording.set(true);
     else this.toast.show('Chưa có lời đọc');
+  }
+
+  protected readonly readingWithTts = signal(false);
+
+  /** Đọc các cảnh chưa có giọng bằng giọng máy, không thay giọng người thật đã thu. */
+  protected async readMissingWithTts() {
+    const video = this.video();
+    if (!video) return;
+    if (!this.store.channel().ttsVoice) {
+      this.toast.show('Chưa chọn giọng máy, vào Thiết lập chọn giọng trước nhé');
+      return;
+    }
+    this.readingWithTts.set(true);
+    try {
+      const result = await firstValueFrom(this.api.ttsForVideo(video.id));
+      this.toast.show(result.count > 0 ? `Đang đọc ${result.count} cảnh bằng giọng máy` : 'Mọi cảnh đã có giọng rồi');
+    } catch {
+      this.toast.show('Chưa gửi đọc được, bạn thử lại nhé');
+    } finally {
+      this.readingWithTts.set(false);
+    }
   }
 
   protected closeRecorder() {

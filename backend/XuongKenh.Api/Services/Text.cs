@@ -34,4 +34,12 @@ public static partial class Text
 
     [GeneratedRegex(@"(?<=[.!?])\s+")]
     private static partial Regex SentenceEnd();
+
+    /// <summary>Giọng máy đọc "13.560" thành "mười ba chấm năm trăm sáu mươi"; bỏ dấu chấm hàng nghìn
+    /// trước khi gửi đi để đọc đúng "mười ba nghìn năm trăm sáu mươi". Chỉ dùng cho câu gửi TTS,
+    /// lời hiển thị và phụ đề vẫn giữ nguyên dấu chấm.</summary>
+    public static string StripThousandsSeparators(string text) => ThousandsSeparator().Replace(text, "");
+
+    [GeneratedRegex(@"(?<=\d)\.(?=\d{3}(\D|$))")]
+    private static partial Regex ThousandsSeparator();
 }
