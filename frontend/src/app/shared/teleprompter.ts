@@ -14,43 +14,32 @@ import { Scene } from '../core/models';
 import { countSyllables } from '../core/script-text';
 import { Store } from '../core/store';
 import { Toast } from '../core/toast';
+import { VoiceTakes } from '../core/voice-takes';
+import { VoiceRecorder } from './voice-recorder';
 
 const SIZE_KEY = 'xuong-kenh-co-chu';
 const MIN_PACE = 1.5;
 const MAX_PACE = 7;
+const COUNTDOWN_SECONDS = 3;
 
-/** Máy nhắc chữ: chữ tự cuộn theo tốc độ đọc, đọc xong thì đo lại tốc độ thật. */
+type RecordPhase = 'countdown' | 'recording' | 'review';
+
+/** Máy nhắc chữ: đọc liên tục tự cuộn, hoặc thu giọng từng cảnh (mode="record"). */
 @Component({
   selector: 'app-teleprompter',
   host: { '(document:keydown)': 'onKey($event)' },
-  template: `
-    <div class="tele" role="dialog" aria-modal="true" aria-label="Máy nhắc chữ">
-      <div #box class="txt" tabindex="0" [style.font-size.px]="size()" (click)="toggle()">
-        @for (line of lines(); track $index) {
-          <p>{{ line }}</p>
-        }
-      </div>
-      <div class="ctl">
-        <button type="button" class="pri" (click)="toggle()">
-          {{ running() ? 'Tạm dừng' : 'Chạy' }}
-        </button>
-        <output>{{ clock() }}</output>
-        <button type="button" (click)="changePace(-0.3)">Chậm hơn</button>
-        <button type="button" (click)="changePace(0.3)">Nhanh hơn</button>
-        <button type="button" aria-label="Chữ nhỏ hơn" (click)="changeSize(-4)">A-</button>
-        <button type="button" aria-label="Chữ to hơn" (click)="changeSize(4)">A+</button>
-        <button type="button" (click)="finish()">Đọc xong</button>
-        <button type="button" (click)="closed.emit()">Đóng</button>
-      </div>
-    </div>
-  `,
+  templateUrl: './teleprompter.html',
 })
 export class Teleprompter implements OnInit, OnDestroy {
   private readonly store = inject(Store);
   private readonly toast = inject(Toast);
-  private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
+  private readonly box = viewChild<ElementRef<HTMLElement>>('box');
+  protected readonly recorder = inject(VoiceRecorder);
+  private readonly voiceTakes = inject(VoiceTakes);
 
   readonly scenes = input.required<Scene[]>();
+  readonly mode = input<'read' | 'record'>('read');
+  readonly videoId = input<string>();
   readonly closed = output();
 
   protected readonly lines = computed(() =>
@@ -71,28 +60,129 @@ export class Teleprompter implements OnInit, OnDestroy {
   private position = 0;
   private last = 0;
   private frame = 0;
+  private wakeLock: { release: () => Promise<void> } | null = null;
+
+  /* ---------- chế độ thu ---------- */
+
+  protected readonly toRecord = computed(() => this.scenes().filter((x) => x.narration.trim().length > 0));
+  protected readonly sceneIndex = signal(0);
+  protected readonly currentScene = computed(() => this.toRecord()[this.sceneIndex()] as Scene | undefined);
+  protected readonly phase = signal<RecordPhase>('countdown');
+  protected readonly countdown = signal(COUNTDOWN_SECONDS);
+  protected readonly sending = signal(false);
+  private recordedBlob?: Blob;
+  protected readonly recordedUrl = signal<string | null>(null);
+  private countdownTimer?: ReturnType<typeof setTimeout>;
 
   ngOnInit() {
     document.body.style.overflow = 'hidden';
+    if (this.mode() === 'record') this.startScene();
+    void (navigator as { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock
+      ?.request('screen')
+      .then((lock) => (this.wakeLock = lock))
+      .catch(() => {});
   }
 
   ngOnDestroy() {
     cancelAnimationFrame(this.frame);
+    clearTimeout(this.countdownTimer);
     document.body.style.overflow = '';
+    this.recorder.cancel();
+    if (this.recordedUrl()) URL.revokeObjectURL(this.recordedUrl()!);
+    void this.wakeLock?.release();
   }
 
   protected onKey(event: KeyboardEvent) {
     if (event.key === 'Escape') this.closed.emit();
-    if (event.key === ' ' && !(event.target as HTMLElement).closest?.('button')) {
+    if (this.mode() === 'read' && event.key === ' ' && !(event.target as HTMLElement).closest?.('button')) {
       event.preventDefault();
       this.toggle();
     }
   }
 
+  private startScene() {
+    clearTimeout(this.countdownTimer);
+    this.phase.set('countdown');
+    this.countdown.set(COUNTDOWN_SECONDS);
+    const tick = () => {
+      if (this.countdown() <= 1) {
+        void this.beginRecording();
+        return;
+      }
+      this.countdown.update((x) => x - 1);
+      this.countdownTimer = setTimeout(tick, 1000);
+    };
+    this.countdownTimer = setTimeout(tick, 1000);
+  }
+
+  private async beginRecording() {
+    try {
+      await this.recorder.start();
+      this.phase.set('recording');
+    } catch {
+      this.toast.show('Không mở được micro, bạn kiểm tra quyền truy cập nhé');
+    }
+  }
+
+  protected async stopRecording() {
+    this.recordedBlob = await this.recorder.stop();
+    if (this.recordedUrl()) URL.revokeObjectURL(this.recordedUrl()!);
+    this.recordedUrl.set(URL.createObjectURL(this.recordedBlob));
+    this.phase.set('review');
+  }
+
+  protected retryScene() {
+    if (this.recordedUrl()) URL.revokeObjectURL(this.recordedUrl()!);
+    this.recordedUrl.set(null);
+    this.recordedBlob = undefined;
+    this.startScene();
+  }
+
+  protected async nextScene() {
+    const scene = this.currentScene();
+    const videoId = this.videoId();
+    if (scene && videoId && this.recordedBlob) {
+      this.sending.set(true);
+      const extension = this.recordedBlob.type.includes('mp4') ? 'mp4' : 'webm';
+      await this.voiceTakes.upload(videoId, scene.id, this.recordedBlob, `giong.${extension}`, scene.narration, 'recording');
+      this.sending.set(false);
+    }
+    if (this.recordedUrl()) URL.revokeObjectURL(this.recordedUrl()!);
+    this.recordedUrl.set(null);
+    this.recordedBlob = undefined;
+
+    if (this.sceneIndex() + 1 >= this.toRecord().length) {
+      this.toast.show('Đã thu xong mọi cảnh');
+      this.closed.emit();
+      return;
+    }
+    this.sceneIndex.update((x) => x + 1);
+    this.startScene();
+  }
+
+  protected async uploadInstead(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    const scene = this.currentScene();
+    const videoId = this.videoId();
+    input.value = '';
+    if (!file || !scene || !videoId) return;
+    this.sending.set(true);
+    await this.voiceTakes.upload(videoId, scene.id, file, file.name, scene.narration, 'upload');
+    this.sending.set(false);
+    if (this.sceneIndex() + 1 >= this.toRecord().length) {
+      this.closed.emit();
+      return;
+    }
+    this.sceneIndex.update((x) => x + 1);
+    this.startScene();
+  }
+
+  /* ---------- chế độ đọc ---------- */
+
   protected toggle() {
     this.running.update((x) => !x);
     this.last = 0;
-    this.position = this.box().nativeElement.scrollTop;
+    this.position = this.box()?.nativeElement.scrollTop ?? 0;
     if (this.running()) this.frame = requestAnimationFrame(this.tick);
   }
 
@@ -127,14 +217,15 @@ export class Teleprompter implements OnInit, OnDestroy {
     this.last = now;
     this.elapsed.update((x) => x + seconds);
     this.position += (this.textHeight() / (this.syllables() / this.pace)) * seconds;
-    this.box().nativeElement.scrollTop = this.position;
+    const el = this.box()?.nativeElement;
+    if (el) el.scrollTop = this.position;
     this.frame = requestAnimationFrame(this.tick);
   };
 
   private textHeight() {
-    const lines = this.box().nativeElement.querySelectorAll('p');
+    const lines = this.box()?.nativeElement.querySelectorAll('p') ?? [];
     const end = lines[lines.length - 1];
-    return end.offsetTop + end.offsetHeight - lines[0].offsetTop;
+    return end ? end.offsetTop + end.offsetHeight - lines[0].offsetTop : 0;
   }
 }
 

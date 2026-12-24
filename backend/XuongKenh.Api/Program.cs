@@ -91,6 +91,7 @@ if (runsApi)
     api.MapAi();
     api.MapJobs();
     api.MapMedia();
+    api.MapVoice();
 
     if (app.Environment.IsDevelopment())
         api.MapPost("/dev/echo", async (EchoHandler.Params request, JobQueue queue, CancellationToken ct) =>

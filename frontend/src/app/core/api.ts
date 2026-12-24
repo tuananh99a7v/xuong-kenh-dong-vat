@@ -13,8 +13,10 @@ import {
   NewIdea,
   ScheduleResult,
   Script,
+  SceneVoice,
   Stats,
   Video,
+  VoiceTake,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -83,6 +85,17 @@ export class Api {
   patchMedia = (id: string, patch: MediaPatch) => this.http.patch<Media>(`/api/media/${id}`, patch);
   deleteMedia = (id: string) => this.http.delete<void>(`/api/media/${id}`);
   restoreMedia = (id: string) => this.http.post<Media>(`/api/media/${id}/restore`, null);
+
+  sceneVoice = (videoId: string) => this.http.get<SceneVoice[]>(`/api/videos/${videoId}/voice`);
+  uploadVoice = (videoId: string, sceneId: string, file: Blob, fileName: string, narration: string, origin: 'recording' | 'upload') => {
+    const body = new FormData();
+    body.append('file', file, fileName);
+    body.append('narration', narration);
+    body.append('origin', origin);
+    return this.http.post<Media>(`/api/videos/${videoId}/scenes/${sceneId}/voice`, body);
+  };
+  selectVoice = (takeId: string) => this.http.post<VoiceTake>(`/api/voice/${takeId}/select`, null);
+  deleteVoice = (takeId: string) => this.http.delete<void>(`/api/voice/${takeId}`);
 
   aiStatus = () => this.http.get<{ enabled: boolean; model: string }>('/api/ai/status');
   aiPrompt = (request: AiRequest) => this.http.post<AiPrompt>('/api/ai/prompt', request);

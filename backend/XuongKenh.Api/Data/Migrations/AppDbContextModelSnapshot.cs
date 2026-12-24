@@ -715,6 +715,58 @@ namespace XuongKenh.Api.Data.Migrations
                     b.ToTable("video_posts", (string)null);
                 });
 
+            modelBuilder.Entity("XuongKenh.Api.Domain.VoiceTake", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asset_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsSelected")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_selected");
+
+                    b.Property<string>("NarrationHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("narration_hash")
+                        .IsFixedLength();
+
+                    b.Property<Guid>("SceneId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("scene_id");
+
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("video_id");
+
+                    b.Property<string>("VoiceName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("voice_name");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetId");
+
+                    b.HasIndex(new[] { "VideoId", "SceneId" }, "ix_voice_takes_video_id_scene_id");
+
+                    b.HasIndex(new[] { "VideoId", "SceneId" }, "ux_voice_selected")
+                        .IsUnique()
+                        .HasFilter("is_selected");
+
+                    b.ToTable("voice_takes", (string)null);
+                });
+
             modelBuilder.Entity("XuongKenh.Api.Domain.Job", b =>
                 {
                     b.HasOne("XuongKenh.Api.Domain.Video", null)
@@ -757,6 +809,23 @@ namespace XuongKenh.Api.Data.Migrations
                         .HasForeignKey("VideoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("XuongKenh.Api.Domain.VoiceTake", b =>
+                {
+                    b.HasOne("XuongKenh.Api.Domain.MediaAsset", "Asset")
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("XuongKenh.Api.Domain.Video", null)
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Asset");
                 });
 
             modelBuilder.Entity("XuongKenh.Api.Domain.Video", b =>

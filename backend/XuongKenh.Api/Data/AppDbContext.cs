@@ -13,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Job> Jobs => Set<Job>();
     public DbSet<RecurringJob> RecurringJobs => Set<RecurringJob>();
     public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
+    public DbSet<VoiceTake> VoiceTakes => Set<VoiceTake>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -126,6 +127,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.ExternalId).HasMaxLength(120);
             e.HasIndex(x => new { x.Kind, x.CreatedAt }).IsDescending(false, true);
             e.HasIndex(x => new { x.Origin, x.ExternalId }).IsUnique().HasFilter("external_id IS NOT NULL AND deleted_at IS NULL").HasDatabaseName("ux_media_external");
+        });
+
+        model.Entity<VoiceTake>(e =>
+        {
+            e.ToTable("voice_takes");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.NarrationHash).HasMaxLength(64).IsFixedLength();
+            e.Property(x => x.VoiceName).HasMaxLength(80);
+            e.HasOne(x => x.Asset).WithMany().HasForeignKey(x => x.AssetId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Video>().WithMany().HasForeignKey(x => x.VideoId).OnDelete(DeleteBehavior.Cascade);
+            // Hai chỉ mục khác nhau trên cùng cột nên phải đặt tên ngay trong HasIndex, không thì EF gộp làm một.
+            e.HasIndex(x => new { x.VideoId, x.SceneId }, "ix_voice_takes_video_id_scene_id");
+            e.HasIndex(x => x.AssetId);
+            e.HasIndex(x => new { x.VideoId, x.SceneId }, "ux_voice_selected").IsUnique().HasFilter("is_selected");
         });
 
         UseSnakeCaseColumns(model);

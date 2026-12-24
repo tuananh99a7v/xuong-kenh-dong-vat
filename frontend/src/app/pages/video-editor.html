@@ -66,12 +66,18 @@
         <section class="sec" id="kich-ban">
           <div class="row">
             <h2>Kịch bản</h2>
-            <span class="push mute">{{ length() }}</span>
+            <span class="push mute">
+              {{ length() }}
+              @if (totalVoiceSeconds(); as s) {
+                · {{ s }} giây giọng thật
+              }
+            </span>
           </div>
           <div class="row" style="margin-top: 12px">
             <button type="button" class="pri" (click)="openPrompter()">
               Đọc trên máy nhắc chữ
             </button>
+            <button type="button" (click)="openRecorder()">Thu giọng</button>
             <button type="button" (click)="clipboard.copy(narration(), 'lời đọc')">
               Chép lời đọc
             </button>
@@ -146,6 +152,16 @@
                     (input)="setScene(n, 'narration', $any($event.target).value)"
                   ></textarea>
                 </label>
+                @if (s.narration.trim()) {
+                  <p class="mute small">
+                    Giọng: {{ voiceStatus(s.id) }}
+                    @if (selectedTake(s.id); as take) {
+                      <button type="button" class="ghost" style="margin-left: 6px" (click)="removeTake(take.id)">
+                        Xóa
+                      </button>
+                    }
+                  </p>
+                }
                 <label>
                   Chữ trên màn hình
                   <input
@@ -323,6 +339,9 @@
   </div>
   @if (prompting()) {
     <app-teleprompter [scenes]="v.scenes" (closed)="prompting.set(false)" />
+  }
+  @if (recording()) {
+    <app-teleprompter [scenes]="v.scenes" mode="record" [videoId]="v.id" (closed)="closeRecorder()" />
   }
 } @else if (store.loaded()) {
   <div class="wrap sec stackv">

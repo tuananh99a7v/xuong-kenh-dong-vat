@@ -1,6 +1,7 @@
 import {
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   input,
@@ -26,6 +27,7 @@ import {
 import { Store } from '../core/store';
 import { Toast } from '../core/toast';
 import { VideoActions } from '../core/video-actions';
+import { VoiceTakes } from '../core/voice-takes';
 import { FootageLinks } from '../shared/footage-links';
 import { SourceList } from '../shared/source-list';
 import { Teleprompter } from '../shared/teleprompter';
@@ -43,6 +45,7 @@ export class VideoEditor {
   protected readonly store = inject(Store);
   protected readonly actions = inject(VideoActions);
   protected readonly clipboard = inject(Clipboard);
+  protected readonly voiceTakes = inject(VoiceTakes);
   private readonly assistant = inject(Assistant);
   private readonly toast = inject(Toast);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -50,6 +53,11 @@ export class VideoEditor {
   /** Lấy từ địa chỉ /video/:id. */
   readonly id = input.required<string>();
   protected readonly video = computed(() => this.store.video(this.id()));
+  protected readonly sceneVoices = computed(() => this.voiceTakes.forVideo(this.id())());
+
+  constructor() {
+    effect(() => void this.voiceTakes.load(this.id()));
+  }
 
   protected readonly stages = STAGES;
   protected readonly checks = CHECKS;
@@ -222,5 +230,50 @@ export class VideoEditor {
   protected openPrompter() {
     if (this.narration()) this.prompting.set(true);
     else this.toast.show('Chưa có lời đọc');
+  }
+
+  /* ---------- giọng đọc ---------- */
+
+  protected readonly recording = signal(false);
+
+  protected openRecorder() {
+    if (this.narration()) this.recording.set(true);
+    else this.toast.show('Chưa có lời đọc');
+  }
+
+  protected closeRecorder() {
+    this.recording.set(false);
+    void this.voiceTakes.load(this.id());
+  }
+
+  protected selectedTake(sceneId: string) {
+    return this.sceneVoices()
+      .find((x) => x.sceneId === sceneId)
+      ?.takes.find((x) => x.isSelected);
+  }
+
+  protected voiceStatus(sceneId: string): string {
+    const take = this.selectedTake(sceneId);
+    if (!take) return 'Chưa có giọng';
+    if (take.status === 'processing') return 'Đang xử lý…';
+    if (take.status === 'failed') return 'Giọng lỗi, thu lại nhé';
+    const seconds = `${((take.durationMs ?? 0) / 1000).toFixed(1)} giây`;
+    return take.isStale ? `${seconds}, lời đã đổi` : seconds;
+  }
+
+  protected readonly totalVoiceSeconds = computed(() => {
+    const scenes = (this.video()?.scenes ?? []).filter((s) => s.narration.trim().length > 0);
+    if (!scenes.length) return null;
+    let total = 0;
+    for (const scene of scenes) {
+      const take = this.selectedTake(scene.id);
+      if (!take || take.status !== 'ready' || take.durationMs == null) return null;
+      total += take.durationMs;
+    }
+    return Math.round(total / 1000);
+  });
+
+  protected removeTake(takeId: string) {
+    void this.voiceTakes.remove(this.id(), takeId);
   }
 }

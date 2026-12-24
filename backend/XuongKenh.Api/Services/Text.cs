@@ -1,9 +1,21 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace XuongKenh.Api.Services;
 
 public static partial class Text
 {
+    /// <summary>SHA-256 của lời đọc sau khi bỏ khoảng trắng thừa, dùng để biết bản thu có còn khớp lời hiện tại không.</summary>
+    public static string NarrationHash(string narration)
+    {
+        var normalized = ExtraSpace().Replace(narration.Trim(), " ");
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(normalized)));
+    }
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex ExtraSpace();
+
     /// <summary>Chỉ nhận địa chỉ http hoặc https, trả về chuỗi rỗng nếu không hợp lệ.</summary>
     public static string HttpUrl(string? value) =>
         Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)

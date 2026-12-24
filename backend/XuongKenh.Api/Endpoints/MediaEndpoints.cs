@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -101,106 +100,23 @@ public static class MediaEndpoints
         if (!request.HasFormContentType) return Results.BadRequest();
         var form = await request.ReadFormAsync(new FormOptions { MultipartBodyLengthLimit = MaxBytes + 2_000_000 }, ct);
         var file = form.Files["file"];
-        if (file is null || file.Length == 0) return Results.BadRequest();
+        if (file is null) return Results.BadRequest();
         if (!Enum.TryParse<MediaKind>(form["kind"], ignoreCase: true, out var kind)) return Results.BadRequest();
 
-        var originalExt = Path.GetExtension(file.FileName).TrimStart('.').ToLowerInvariant();
-        if (originalExt == "svg" || string.Equals(file.ContentType, "image/svg+xml", StringComparison.OrdinalIgnoreCase))
-            return Results.Problem("Không nhận tệp SVG", statusCode: StatusCodes.Status400BadRequest);
+        var (asset, error) = await MediaUpload.SaveAsync(file, kind, MediaOrigin.Upload, store, clock, ct);
+        if (error is not null) return error;
+        var media = asset!;
+        media.Title = string.IsNullOrWhiteSpace(form["title"]) ? media.Title : form["title"].ToString().Trim();
+        media.Author = form["author"].ToString().Trim();
+        media.AuthorUrl = form["authorUrl"].ToString().Trim();
+        media.License = form["license"].ToString().Trim();
+        media.LicenseUrl = form["licenseUrl"].ToString().Trim();
+        media.SourceUrl = form["sourceUrl"].ToString().Trim();
 
-        var now = clock.GetUtcNow();
-        var id = Guid.CreateVersion7(now);
-        var tempPath = Path.Combine(store.TempDirectory, $"{id:N}.tmp");
-
-        long bytes = 0;
-        string sha256Hex;
-        await using (var input = file.OpenReadStream())
-        await using (var output = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
-        {
-            using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            var buffer = new byte[81920];
-            int read;
-            while ((read = await input.ReadAsync(buffer, ct)) > 0)
-            {
-                bytes += read;
-                if (bytes > MaxBytes)
-                {
-                    output.Close();
-                    File.Delete(tempPath);
-                    return Results.Problem("Tệp quá 500 MB", statusCode: StatusCodes.Status413PayloadTooLarge);
-                }
-                sha.AppendData(buffer, 0, read);
-                await output.WriteAsync(buffer.AsMemory(0, read), ct);
-            }
-            sha256Hex = Convert.ToHexStringLower(sha.GetHashAndReset());
-        }
-
-        ProbeResult probe;
-        try
-        {
-            probe = await Ffmpeg.ProbeAsync(tempPath, ct);
-        }
-        catch (MediaException ex)
-        {
-            File.Delete(tempPath);
-            return Results.Problem(ex.Message, statusCode: StatusCodes.Status422UnprocessableEntity);
-        }
-        if (probe.Kind is null || probe.Kind != kind)
-        {
-            File.Delete(tempPath);
-            return Results.Problem("Tệp không đúng định dạng đã chọn, bạn kiểm tra lại nhé", statusCode: StatusCodes.Status422UnprocessableEntity);
-        }
-
-        var extension = ExtensionFor(kind, originalExt);
-        var relativePath = store.RelativePath(id, "", extension);
-        var finalPath = store.Resolve(relativePath);
-        Directory.CreateDirectory(Path.GetDirectoryName(finalPath)!);
-        File.Move(tempPath, finalPath);
-
-        var media = new MediaAsset
-        {
-            Id = id,
-            Kind = kind,
-            Origin = MediaOrigin.Upload,
-            Status = MediaStatus.Processing,
-            Title = string.IsNullOrWhiteSpace(form["title"]) ? file.FileName : form["title"].ToString().Trim(),
-            FilePath = relativePath,
-            ContentType = file.ContentType,
-            Bytes = bytes,
-            Sha256 = sha256Hex,
-            Width = probe.Width,
-            Height = probe.Height,
-            DurationMs = probe.DurationMs,
-            Author = form["author"].ToString().Trim(),
-            AuthorUrl = form["authorUrl"].ToString().Trim(),
-            License = form["license"].ToString().Trim(),
-            LicenseUrl = form["licenseUrl"].ToString().Trim(),
-            SourceUrl = form["sourceUrl"].ToString().Trim(),
-            CreatedAt = now,
-        };
         db.MediaAssets.Add(media);
         await db.SaveChangesAsync(ct);
         await queue.EnqueueAsync(ProcessMediaHandler.Type, new ProcessMediaPayload(media.Id), ct: ct);
 
         return Results.Accepted(value: MediaDto.From(media));
-    }
-
-    private static string ExtensionFor(MediaKind kind, string originalExt)
-    {
-        var allowed = kind switch
-        {
-            MediaKind.Video => (string[])["mp4", "webm", "mov", "mkv"],
-            MediaKind.Image => ["jpg", "jpeg", "png", "webp"],
-            MediaKind.Audio => ["mp3", "wav", "m4a", "ogg", "webm"],
-            _ => [],
-        };
-        if (allowed.Contains(originalExt)) return originalExt;
-        return kind switch
-        {
-            MediaKind.Video => "mp4",
-            MediaKind.Image => "jpg",
-            MediaKind.Audio => "wav",
-            _ => "bin",
-        };
     }
 }

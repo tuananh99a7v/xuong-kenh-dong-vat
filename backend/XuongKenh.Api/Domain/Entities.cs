@@ -155,6 +155,22 @@ public class MediaAsset
     public DateTimeOffset? DeletedAt { get; set; }
 }
 
+/// <summary>Một lần thu giọng cho một cảnh. Mỗi cảnh thu được nhiều lần, đang dùng một lần.</summary>
+public class VoiceTake
+{
+    public Guid Id { get; set; }
+    public Guid VideoId { get; set; }
+    /// <summary>Mã cảnh trong videos.scenes, không có khóa ngoại vì nằm trong jsonb.</summary>
+    public Guid SceneId { get; set; }
+    public Guid AssetId { get; set; }
+    public MediaAsset? Asset { get; set; }
+    /// <summary>Lời đọc đổi thì biết bản thu đã cũ.</summary>
+    public string NarrationHash { get; set; } = "";
+    public string VoiceName { get; set; } = "";
+    public bool IsSelected { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
 /// <summary>Một kênh TikTok/YouTube. Hiện chỉ dùng kênh đầu tiên, màn quản lý nhiều kênh ở prompt 21.</summary>
 public class Channel
 {

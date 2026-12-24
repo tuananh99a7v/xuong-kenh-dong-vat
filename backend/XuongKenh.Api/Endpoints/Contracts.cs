@@ -102,6 +102,11 @@ public record MediaDto(Guid Id, MediaKind Kind, MediaOrigin Origin, MediaStatus 
         x.DurationMs, x.Author, x.AuthorUrl, x.License, x.LicenseUrl, x.SourceUrl, x.Error, x.CreatedAt);
 }
 
+public record VoiceTakeDto(Guid Id, Guid AssetId, MediaOrigin Origin, MediaStatus Status, int? DurationMs, bool IsSelected, bool IsStale, DateTimeOffset CreatedAt);
+
+/// <param name="IsStale">Lời đọc đã đổi sau khi thu.</param>
+public record SceneVoiceDto(Guid SceneId, List<VoiceTakeDto> Takes);
+
 public record JobDto(Guid Id, string Type, JobStatus Status, Guid? VideoId, int Progress, string Message, string Error,
     DateTimeOffset CreatedAt, DateTimeOffset? FinishedAt)
 {

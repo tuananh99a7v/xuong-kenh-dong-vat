@@ -152,6 +152,23 @@ export interface MediaPatch {
   licenseUrl?: string;
 }
 
+export interface VoiceTake {
+  id: string;
+  assetId: string;
+  origin: MediaOrigin;
+  status: MediaStatus;
+  durationMs: number | null;
+  isSelected: boolean;
+  isStale: boolean;
+  createdAt: string;
+}
+
+/** isStale: lời đọc đã đổi sau khi thu. */
+export interface SceneVoice {
+  sceneId: string;
+  takes: VoiceTake[];
+}
+
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'canceled';
 
 export interface Job {
