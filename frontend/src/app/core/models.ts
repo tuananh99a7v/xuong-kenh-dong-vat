@@ -84,6 +84,8 @@ export interface Video {
   sourcesUnchecked: boolean;
   aiDraft: boolean;
   credits: FootageCredit[];
+  /** Tính từ tác giả và giấy phép của clip đang dùng, chỉ đọc. */
+  clipCredits: FootageCredit[];
   doneChecks: string[];
   posts: VideoPost[];
   createdAt: string;
@@ -150,6 +152,40 @@ export interface MediaPatch {
   authorUrl?: string;
   license?: string;
   licenseUrl?: string;
+}
+
+export type ClipFit = 'cover' | 'blur';
+
+export interface Clip {
+  assetId: string;
+  inMs: number;
+  durationMs: number | null;
+  fit: ClipFit;
+  focusX: number;
+  speciesOk: boolean;
+}
+
+export interface EditSettings {
+  pauseMs: number;
+  showSubtitles: boolean;
+  showOnScreenText: boolean;
+  musicAssetId: string | null;
+  musicDb: number;
+}
+
+export interface EditScene {
+  sceneId: string;
+  voiceMs: number;
+  frames: number;
+  clips: Clip[];
+  problems: string[];
+}
+
+export interface Edit {
+  settings: EditSettings;
+  scenes: EditScene[];
+  totalMs: number;
+  canRender: boolean;
 }
 
 export interface VoiceTake {

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using XuongKenh.Api.Domain;
+using XuongKenh.Api.Services.Render;
 
 namespace XuongKenh.Api.Endpoints;
 
@@ -33,11 +34,12 @@ public record PostDto(
 
 public record VideoDto(Guid Id, uint Version, Guid ChannelId, string? IdeaId, string Title, string Group, string Format, VideoStage Stage,
     DateOnly? PublishDate, List<Scene> Scenes, string Caption, string Tags, string Facts, string Caution, string PersonalPrompt,
-    List<SourceRef> Sources, bool SourcesUnchecked, bool AiDraft, List<FootageCredit> Credits, List<string> DoneChecks,
-    List<PostDto> Posts, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
+    List<SourceRef> Sources, bool SourcesUnchecked, bool AiDraft, List<FootageCredit> Credits, List<FootageCredit> ClipCredits,
+    List<string> DoneChecks, List<PostDto> Posts, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
 {
-    public static VideoDto From(Video x) => new(x.Id, x.Version, x.ChannelId, x.IdeaId, x.Title, x.Group, x.Format, x.Stage, x.PublishDate,
-        x.Scenes, x.Caption, x.Tags, x.Facts, x.Caution, x.PersonalPrompt, x.Sources, x.SourcesUnchecked, x.AiDraft, x.Credits,
+    /// <param name="clipCredits">Tính từ tác giả và giấy phép của clip đang dùng, đọc bằng ClipCreditsLoader.</param>
+    public static VideoDto From(Video x, List<FootageCredit> clipCredits) => new(x.Id, x.Version, x.ChannelId, x.IdeaId, x.Title, x.Group, x.Format, x.Stage, x.PublishDate,
+        x.Scenes, x.Caption, x.Tags, x.Facts, x.Caution, x.PersonalPrompt, x.Sources, x.SourcesUnchecked, x.AiDraft, x.Credits, clipCredits,
         x.DoneChecks,
         [.. x.Posts.OrderBy(p => p.Platform).Select(p => new PostDto(p.Platform, p.Url, p.Views, p.Retention, p.Likes, p.NewFollowers))],
         x.CreatedAt, x.UpdatedAt);
@@ -101,6 +103,28 @@ public record MediaDto(Guid Id, MediaKind Kind, MediaOrigin Origin, MediaStatus 
     public static MediaDto From(MediaAsset x) => new(x.Id, x.Kind, x.Origin, x.Status, x.Title, x.Bytes, x.Width, x.Height,
         x.DurationMs, x.Author, x.AuthorUrl, x.License, x.LicenseUrl, x.SourceUrl, x.Error, x.CreatedAt);
 }
+
+public record ClipDto(
+    Guid AssetId,
+    [Range(0, int.MaxValue)] int InMs,
+    [Range(1, int.MaxValue)] int? DurationMs,
+    ClipFit Fit,
+    [Range(0, 1)] double FocusX,
+    bool SpeciesOk);
+
+public record EditSettingsDto(
+    [Range(0, 3000)] int PauseMs,
+    bool ShowSubtitles,
+    bool ShowOnScreenText,
+    Guid? MusicAssetId,
+    [Range(-40, 0)] double MusicDb)
+{
+    public static EditSettingsDto From(EditSettings x) => new(x.PauseMs, x.ShowSubtitles, x.ShowOnScreenText, x.MusicAssetId, x.MusicDb);
+}
+
+public record EditSceneDto(Guid SceneId, int VoiceMs, int Frames, List<ClipDto> Clips, List<string> Problems);
+
+public record EditDto(EditSettingsDto Settings, List<EditSceneDto> Scenes, int TotalMs, bool CanRender);
 
 public record VoiceTakeDto(Guid Id, Guid AssetId, MediaOrigin Origin, MediaStatus Status, int? DurationMs, bool IsSelected, bool IsStale, DateTimeOffset CreatedAt);
 

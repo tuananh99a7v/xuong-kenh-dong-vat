@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using XuongKenh.Api.Data;
 using XuongKenh.Api.Domain;
 using XuongKenh.Api.Services;
+using XuongKenh.Api.Services.Media;
 
 namespace XuongKenh.Api.Endpoints;
 
@@ -16,12 +17,14 @@ public static class VideoEndpoints
         {
             var videos = await db.Videos.AsNoTracking().Include(x => x.Posts)
                 .Where(x => channelId == null || x.ChannelId == channelId).ToListAsync(ct);
-            return videos.OrderBy(x => x.PublishDate ?? DateOnly.MaxValue).ThenBy(x => x.CreatedAt).ThenBy(x => x.Id).Select(VideoDto.From);
+            var credits = await ClipCredits.LoadAsync(db, [.. videos.Select(x => x.Id)], ct);
+            return videos.OrderBy(x => x.PublishDate ?? DateOnly.MaxValue).ThenBy(x => x.CreatedAt).ThenBy(x => x.Id)
+                .Select(x => VideoDto.From(x, credits.GetValueOrDefault(x.Id, [])));
         });
 
         group.MapGet("/{id:guid}", async Task<Results<Ok<VideoDto>, NotFound>> (Guid id, AppDbContext db, CancellationToken ct) =>
             await db.Videos.AsNoTracking().Include(x => x.Posts).FirstOrDefaultAsync(x => x.Id == id, ct) is { } video
-                ? TypedResults.Ok(VideoDto.From(video))
+                ? TypedResults.Ok(VideoDto.From(video, await ClipCredits.LoadOneAsync(db, id, ct)))
                 : TypedResults.NotFound());
 
         group.MapPost("/", async Task<Results<Created<VideoDto>, NotFound>> (CreateVideoRequest request, AppDbContext db, VideoFactory factory, CancellationToken ct) =>
@@ -46,7 +49,7 @@ public static class VideoEndpoints
 
             db.Videos.Add(video);
             await db.SaveChangesAsync(ct);
-            return TypedResults.Created($"/api/videos/{video.Id}", VideoDto.From(video));
+            return TypedResults.Created($"/api/videos/{video.Id}", VideoDto.From(video, []));
         });
 
         // Trả về 409 kèm bản mới nhất khi video đã được sửa ở máy khác.
@@ -55,7 +58,8 @@ public static class VideoEndpoints
         {
             var video = await db.Videos.Include(x => x.Posts).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (video is null) return TypedResults.NotFound();
-            if (video.Version != request.Version) return TypedResults.Conflict(VideoDto.From(video));
+            var clipCredits = await ClipCredits.LoadOneAsync(db, id, ct);
+            if (video.Version != request.Version) return TypedResults.Conflict(VideoDto.From(video, clipCredits));
 
             if (ResolveSceneIds(request.Scenes) is not { } scenes)
                 return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["scenes"] = ["Hai cảnh trong video đang trùng mã, bạn tải lại trang rồi thử lại nhé"] });
@@ -69,9 +73,9 @@ public static class VideoEndpoints
             {
                 db.ChangeTracker.Clear();
                 var current = await db.Videos.AsNoTracking().Include(x => x.Posts).FirstOrDefaultAsync(x => x.Id == id, ct);
-                return current is null ? TypedResults.NotFound() : TypedResults.Conflict(VideoDto.From(current));
+                return current is null ? TypedResults.NotFound() : TypedResults.Conflict(VideoDto.From(current, clipCredits));
             }
-            return TypedResults.Ok(VideoDto.From(video));
+            return TypedResults.Ok(VideoDto.From(video, clipCredits));
         });
 
         group.MapDelete("/{id:guid}", async Task<Results<NoContent, NotFound>> (Guid id, AppDbContext db, TimeProvider clock, CancellationToken ct) =>
@@ -86,7 +90,7 @@ public static class VideoEndpoints
             await db.Videos.IgnoreQueryFilters().Where(x => x.Id == id)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.DeletedAt, (DateTimeOffset?)null), ct);
             var video = await db.Videos.AsNoTracking().Include(x => x.Posts).FirstOrDefaultAsync(x => x.Id == id, ct);
-            return video is null ? TypedResults.NotFound() : TypedResults.Ok(VideoDto.From(video));
+            return video is null ? TypedResults.NotFound() : TypedResults.Ok(VideoDto.From(video, await ClipCredits.LoadOneAsync(db, id, ct)));
         });
 
         api.MapPost("/schedule", (ScheduleRequest request, ScheduleService schedule, CancellationToken ct) => schedule.FillAsync(request, ct));

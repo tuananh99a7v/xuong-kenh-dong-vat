@@ -1,7 +1,11 @@
 @if (video(); as v) {
   <div class="wrap">
     <section class="sec stackv">
-      <a routerLink="/ke-hoach">Về kế hoạch</a>
+      <div class="row">
+        <a routerLink="/ke-hoach">Về kế hoạch</a>
+        <span class="push"></span>
+        <a class="btn" [routerLink]="['/video', v.id, 'dung']">Dựng</a>
+      </div>
       <label>
         Tên video
         <input
@@ -244,6 +248,16 @@
           <button type="button" style="margin-top: 12px" (click)="addCredit()">
             Thêm nguồn cảnh
           </button>
+          @if (v.clipCredits.length) {
+            <p class="mute small" style="margin-top: 14px">
+              Tự thêm từ clip đang dùng trong Dựng, không cần nhập tay:
+            </p>
+            <ul class="mute small">
+              @for (c of v.clipCredits; track c.link) {
+                <li>{{ c.author }}, {{ c.license }}, {{ c.link }}</li>
+              }
+            </ul>
+          }
         </section>
       </div>
 

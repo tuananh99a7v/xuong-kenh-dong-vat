@@ -66,6 +66,44 @@ namespace XuongKenh.Api.Data.Migrations
                     b.ToTable("channels", (string)null);
                 });
 
+            modelBuilder.Entity("XuongKenh.Api.Domain.EditSettings", b =>
+                {
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("video_id");
+
+                    b.Property<Guid?>("MusicAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("music_asset_id");
+
+                    b.Property<double>("MusicDb")
+                        .HasColumnType("double precision")
+                        .HasColumnName("music_db");
+
+                    b.Property<int>("PauseMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("pause_ms");
+
+                    b.Property<bool>("ShowOnScreenText")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_on_screen_text");
+
+                    b.Property<bool>("ShowSubtitles")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_subtitles");
+
+                    b.HasKey("VideoId");
+
+                    b.HasIndex("MusicAssetId");
+
+                    b.ToTable("edit_settings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_edit_settings_music_db", "music_db BETWEEN -40 AND 0");
+
+                            t.HasCheckConstraint("ck_edit_settings_pause_ms", "pause_ms BETWEEN 0 AND 3000");
+                        });
+                });
+
             modelBuilder.Entity("XuongKenh.Api.Domain.Idea", b =>
                 {
                     b.Property<string>("Id")
@@ -448,6 +486,66 @@ namespace XuongKenh.Api.Data.Migrations
                     b.ToTable("recurring_jobs", (string)null);
                 });
 
+            modelBuilder.Entity("XuongKenh.Api.Domain.SceneClip", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asset_id");
+
+                    b.Property<int?>("DurationMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_ms");
+
+                    b.Property<string>("Fit")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("fit");
+
+                    b.Property<double>("FocusX")
+                        .HasColumnType("double precision")
+                        .HasColumnName("focus_x");
+
+                    b.Property<int>("InMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("in_ms");
+
+                    b.Property<Guid>("SceneId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("scene_id");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<bool>("SpeciesOk")
+                        .HasColumnType("boolean")
+                        .HasColumnName("species_ok");
+
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("video_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetId");
+
+                    b.HasIndex("VideoId", "SceneId", "SortOrder");
+
+                    b.ToTable("scene_clips", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_scene_clips_duration_ms", "duration_ms > 0");
+
+                            t.HasCheckConstraint("ck_scene_clips_focus_x", "focus_x BETWEEN 0 AND 1");
+
+                            t.HasCheckConstraint("ck_scene_clips_in_ms", "in_ms >= 0");
+                        });
+                });
+
             modelBuilder.Entity("XuongKenh.Api.Domain.ScriptTemplate", b =>
                 {
                     b.Property<string>("IdeaId")
@@ -767,12 +865,43 @@ namespace XuongKenh.Api.Data.Migrations
                     b.ToTable("voice_takes", (string)null);
                 });
 
+            modelBuilder.Entity("XuongKenh.Api.Domain.EditSettings", b =>
+                {
+                    b.HasOne("XuongKenh.Api.Domain.MediaAsset", null)
+                        .WithMany()
+                        .HasForeignKey("MusicAssetId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("XuongKenh.Api.Domain.Video", null)
+                        .WithOne()
+                        .HasForeignKey("XuongKenh.Api.Domain.EditSettings", "VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("XuongKenh.Api.Domain.Job", b =>
                 {
                     b.HasOne("XuongKenh.Api.Domain.Video", null)
                         .WithMany()
                         .HasForeignKey("VideoId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("XuongKenh.Api.Domain.SceneClip", b =>
+                {
+                    b.HasOne("XuongKenh.Api.Domain.MediaAsset", "Asset")
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("XuongKenh.Api.Domain.Video", null)
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Asset");
                 });
 
             modelBuilder.Entity("XuongKenh.Api.Domain.ScriptTemplate", b =>

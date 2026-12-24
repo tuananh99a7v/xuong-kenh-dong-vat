@@ -10,6 +10,15 @@
     </div>
   </section>
 
+  @if (pickingClip()) {
+    <section class="sec">
+      <div class="warn">
+        <b>Đang chọn clip cho một cảnh</b>Bấm "Dùng cho cảnh này" ở tệp bạn muốn, hoặc
+        <a [routerLink]="['/video', forVideo(), 'dung']">quay lại màn Dựng</a>.
+      </div>
+    </section>
+  }
+
   @if (tab() === 'minh') {
     <section class="sec">
       <div
@@ -79,7 +88,11 @@
                   <span>{{ durationText(m.durationMs) }}</span>
                 }
                 <span class="push"></span>
-                <button type="button" class="ghost" (click)="remove(m)">Xóa</button>
+                @if (pickingClip()) {
+                  <button type="button" class="pri" (click)="useForClip(m)">Dùng cho cảnh này</button>
+                } @else {
+                  <button type="button" class="ghost" (click)="remove(m)">Xóa</button>
+                }
               </div>
             </article>
           } @empty {

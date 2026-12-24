@@ -1,3 +1,5 @@
+using XuongKenh.Api.Services.Render;
+
 namespace XuongKenh.Api.Domain;
 
 public class Idea
@@ -169,6 +171,35 @@ public class VoiceTake
     public string VoiceName { get; set; } = "";
     public bool IsSelected { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>Một clip gắn vào một cảnh. Nhiều clip một cảnh, trống duration_ms thì lấp hết phần còn lại.</summary>
+public class SceneClip
+{
+    public Guid Id { get; set; }
+    public Guid VideoId { get; set; }
+    public Guid SceneId { get; set; }
+    public int SortOrder { get; set; }
+    public Guid AssetId { get; set; }
+    public MediaAsset? Asset { get; set; }
+    public int InMs { get; set; }
+    public int? DurationMs { get; set; }
+    public ClipFit Fit { get; set; }
+    /// <summary>Vị trí giữ lại khi cắt cảnh ngang thành dọc, 0 là mép trái, 1 là mép phải.</summary>
+    public double FocusX { get; set; } = 0.5;
+    /// <summary>Bạn đã nhìn và xác nhận đúng loài. Nút "Đúng loài" ở prompt 16.</summary>
+    public bool SpeciesOk { get; set; }
+}
+
+/// <summary>Thiết lập dựng của một video, tạo khi mở màn Dựng lần đầu.</summary>
+public class EditSettings
+{
+    public Guid VideoId { get; set; }
+    public int PauseMs { get; set; } = 250;
+    public bool ShowSubtitles { get; set; } = true;
+    public bool ShowOnScreenText { get; set; } = true;
+    public Guid? MusicAssetId { get; set; }
+    public double MusicDb { get; set; } = -20;
 }
 
 /// <summary>Một kênh TikTok/YouTube. Hiện chỉ dùng kênh đầu tiên, màn quản lý nhiều kênh ở prompt 21.</summary>

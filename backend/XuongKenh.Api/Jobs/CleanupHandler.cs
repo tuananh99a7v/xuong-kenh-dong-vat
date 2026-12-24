@@ -34,6 +34,17 @@ public class CleanupHandler(AppDbContext db, IMediaStore store, TimeProvider clo
         }
         await db.SaveChangesAsync(ct);
 
+        job.Report(60, "Dọn giọng và clip trỏ tới cảnh không còn");
+        var staleLimit = now.AddDays(-7);
+        var untouchedVideos = await db.Videos.AsNoTracking().Where(x => x.UpdatedAt < staleLimit).Select(x => new { x.Id, x.Scenes }).ToListAsync(ct);
+        var purgedOrphans = 0;
+        foreach (var video in untouchedVideos)
+        {
+            var validSceneIds = video.Scenes.Select(x => x.Id).ToHashSet();
+            purgedOrphans += await db.VoiceTakes.Where(x => x.VideoId == video.Id && !validSceneIds.Contains(x.SceneId)).ExecuteDeleteAsync(ct);
+            purgedOrphans += await db.SceneClips.Where(x => x.VideoId == video.Id && !validSceneIds.Contains(x.SceneId)).ExecuteDeleteAsync(ct);
+        }
+
         job.Report(70, "Dọn thư mục tạm quá 1 ngày");
         var purgedTemp = 0;
         var tempLimit = now.AddDays(-1);
@@ -50,6 +61,6 @@ public class CleanupHandler(AppDbContext db, IMediaStore store, TimeProvider clo
             .ExecuteDeleteAsync(ct);
 
         job.Report(100, "Xong");
-        return new { purgedVideos, purgedIdeas, purgedMedia, purgedTemp, purgedJobs };
+        return new { purgedVideos, purgedIdeas, purgedMedia, purgedOrphans, purgedTemp, purgedJobs };
     }
 }

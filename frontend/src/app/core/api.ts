@@ -5,6 +5,9 @@ import {
   AiRequest,
   AiResult,
   Channel,
+  Clip,
+  Edit,
+  EditSettings,
   Idea,
   Job,
   Media,
@@ -85,6 +88,13 @@ export class Api {
   patchMedia = (id: string, patch: MediaPatch) => this.http.patch<Media>(`/api/media/${id}`, patch);
   deleteMedia = (id: string) => this.http.delete<void>(`/api/media/${id}`);
   restoreMedia = (id: string) => this.http.post<Media>(`/api/media/${id}/restore`, null);
+
+  edit = (videoId: string) => this.http.get<Edit>(`/api/videos/${videoId}/edit`);
+  saveEditSettings = (videoId: string, settings: EditSettings) =>
+    this.http.put<Edit>(`/api/videos/${videoId}/edit/settings`, settings);
+  saveSceneClips = (videoId: string, sceneId: string, clips: Clip[]) =>
+    this.http.put<Edit>(`/api/videos/${videoId}/scenes/${sceneId}/clips`, clips);
+  subtitlesUrl = (videoId: string) => `/api/videos/${videoId}/subtitles.srt`;
 
   sceneVoice = (videoId: string) => this.http.get<SceneVoice[]>(`/api/videos/${videoId}/voice`);
   uploadVoice = (videoId: string, sceneId: string, file: Blob, fileName: string, narration: string, origin: 'recording' | 'upload') => {

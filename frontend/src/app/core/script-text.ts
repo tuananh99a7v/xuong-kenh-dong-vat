@@ -33,9 +33,21 @@ const creditLine = (c: FootageCredit) =>
         .filter(Boolean)
         .join(', ');
 
+/** Sổ nguồn cảnh nhập tay gộp với phần tự thêm từ clip đang dùng, bỏ dòng trùng link. */
+export function allCredits(video: Video): FootageCredit[] {
+  const seen = new Set<string>();
+  const merged: FootageCredit[] = [];
+  for (const c of [...video.credits, ...video.clipCredits]) {
+    if (!c.link || seen.has(c.link)) continue;
+    seen.add(c.link);
+    merged.push(c);
+  }
+  return merged;
+}
+
 /** Mô tả để đăng, kèm thẻ và phần ghi công nguồn cảnh. */
 export function captionOf(video: Video): string {
-  const credits = video.credits.map(creditLine).filter(Boolean);
+  const credits = allCredits(video).map(creditLine).filter(Boolean);
   return [video.caption, video.tags, credits.length ? 'Nguồn cảnh:\n' + credits.join('\n') : '']
     .filter(Boolean)
     .join('\n\n');

@@ -14,6 +14,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<RecurringJob> RecurringJobs => Set<RecurringJob>();
     public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
     public DbSet<VoiceTake> VoiceTakes => Set<VoiceTake>();
+    public DbSet<SceneClip> SceneClips => Set<SceneClip>();
+    public DbSet<EditSettings> EditSettings => Set<EditSettings>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -141,6 +143,35 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.VideoId, x.SceneId }, "ix_voice_takes_video_id_scene_id");
             e.HasIndex(x => x.AssetId);
             e.HasIndex(x => new { x.VideoId, x.SceneId }, "ux_voice_selected").IsUnique().HasFilter("is_selected");
+        });
+
+        model.Entity<SceneClip>(e =>
+        {
+            e.ToTable("scene_clips", t =>
+            {
+                t.HasCheckConstraint("ck_scene_clips_in_ms", "in_ms >= 0");
+                t.HasCheckConstraint("ck_scene_clips_duration_ms", "duration_ms > 0");
+                t.HasCheckConstraint("ck_scene_clips_focus_x", "focus_x BETWEEN 0 AND 1");
+            });
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Fit).HasConversion<string>().HasMaxLength(10);
+            e.HasOne(x => x.Asset).WithMany().HasForeignKey(x => x.AssetId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Video>().WithMany().HasForeignKey(x => x.VideoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.VideoId, x.SceneId, x.SortOrder });
+            e.HasIndex(x => x.AssetId);
+        });
+
+        model.Entity<EditSettings>(e =>
+        {
+            e.ToTable("edit_settings", t =>
+            {
+                t.HasCheckConstraint("ck_edit_settings_pause_ms", "pause_ms BETWEEN 0 AND 3000");
+                t.HasCheckConstraint("ck_edit_settings_music_db", "music_db BETWEEN -40 AND 0");
+            });
+            e.HasKey(x => x.VideoId);
+            e.Property(x => x.VideoId).ValueGeneratedNever();
+            e.HasOne<Video>().WithOne().HasForeignKey<EditSettings>(x => x.VideoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<MediaAsset>().WithMany().HasForeignKey(x => x.MusicAssetId).OnDelete(DeleteBehavior.SetNull);
         });
 
         UseSnakeCaseColumns(model);

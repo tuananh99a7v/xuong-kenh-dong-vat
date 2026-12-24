@@ -1,4 +1,8 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { Api } from '../core/api';
 import { LICENSES } from '../core/catalog';
 import { MediaLibrary } from '../core/media';
 import { Media, MediaKind, MediaPatch } from '../core/models';
@@ -65,21 +69,49 @@ const LIBRARIES = [
 
 @Component({
   selector: 'app-footage',
-  imports: [FootageLinks],
+  imports: [FootageLinks, RouterLink],
   templateUrl: './footage.html',
 })
 export class Footage implements OnInit {
   protected readonly store = inject(Store);
   protected readonly library = inject(MediaLibrary);
+  private readonly api = inject(Api);
   private readonly toast = inject(Toast);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   protected readonly licenses = LICENSES;
   protected readonly libraries = LIBRARIES;
   protected readonly query = signal('');
   protected readonly tab = signal<'minh' | 'mang'>('minh');
   protected readonly dragOver = signal(false);
 
+  private readonly queryParams = toSignal(this.route.queryParamMap);
+  /** Có khi mở từ màn Dựng để chọn clip cho một cảnh. */
+  protected readonly forVideo = computed(() => this.queryParams()?.get('forVideo'));
+  protected readonly forScene = computed(() => this.queryParams()?.get('forScene'));
+  protected readonly pickingClip = computed(() => !!this.forVideo() && !!this.forScene());
+
   ngOnInit() {
     void this.library.load();
+  }
+
+  protected async useForClip(media: Media) {
+    const videoId = this.forVideo();
+    const sceneId = this.forScene();
+    if (!videoId || !sceneId) return;
+    try {
+      const edit = await firstValueFrom(this.api.edit(videoId));
+      const scene = edit.scenes.find((x) => x.sceneId === sceneId);
+      const clips = scene?.clips ?? [];
+      // Clip để trống độ dài phải đứng cuối; gán độ dài cụ thể cho clip cũ để không vi phạm thứ tự.
+      const fixed = clips.map((c) => (c.durationMs === null ? { ...c, durationMs: 2000 } : c));
+      const added = [...fixed, { assetId: media.id, inMs: 0, durationMs: 2000, fit: 'cover' as const, focusX: 0.5, speciesOk: false }];
+      await firstValueFrom(this.api.saveSceneClips(videoId, sceneId, added));
+      this.toast.show('Đã thêm clip cho cảnh');
+      await this.router.navigate(['/video', videoId, 'dung']);
+    } catch {
+      this.toast.show('Chưa thêm được, bạn thử lại nhé');
+    }
   }
 
   protected onFileInput(input: HTMLInputElement) {

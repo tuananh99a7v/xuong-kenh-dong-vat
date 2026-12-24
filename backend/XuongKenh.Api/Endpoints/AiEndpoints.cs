@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using XuongKenh.Api.Data;
 using XuongKenh.Api.Domain;
 using XuongKenh.Api.Services.Ai;
+using XuongKenh.Api.Services.Media;
 
 namespace XuongKenh.Api.Endpoints;
 
@@ -58,7 +59,7 @@ public static class AiEndpoints
                     video.AiDraft = true;
                     video.UpdatedAt = clock.GetUtcNow();
                     await db.SaveChangesAsync(ct);
-                    return new AiResult(Video: VideoDto.From(video));
+                    return new AiResult(Video: VideoDto.From(video, await ClipCredits.LoadOneAsync(db, video.Id, ct)));
 
                 case AiTask.Hooks:
                     var hooks = AiAnswers.Hooks(answer);

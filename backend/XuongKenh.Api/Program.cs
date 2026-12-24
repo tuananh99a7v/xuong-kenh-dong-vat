@@ -92,6 +92,7 @@ if (runsApi)
     api.MapJobs();
     api.MapMedia();
     api.MapVoice();
+    api.MapEdit();
 
     if (app.Environment.IsDevelopment())
         api.MapPost("/dev/echo", async (EchoHandler.Params request, JobQueue queue, CancellationToken ct) =>
