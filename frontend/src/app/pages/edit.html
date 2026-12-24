@@ -117,7 +117,7 @@
                 class="btn"
                 style="margin-top: 12px; display: inline-flex"
                 [routerLink]="['/kho-canh']"
-                [queryParams]="{ forVideo: v.id, forScene: sceneId }"
+                [queryParams]="{ forVideo: v.id, forScene: sceneId, keyword: sceneKeyword(sceneId) }"
               >
                 Thêm từ kho
               </a>

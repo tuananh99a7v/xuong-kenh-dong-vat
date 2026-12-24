@@ -43,4 +43,21 @@ describe('script-text', () => {
     expect(creditWarning({ link: 'x', author: 'An', license: 'CC BY-SA' })).toBe('');
     expect(creditWarning({ link: '', author: '', license: 'Pexels' })).toBe('');
   });
+
+  it('Pexels và Pixabay chỉ ghi công khi có tên tác giả, CC BY-SA luôn ghi dù thiếu tác giả', () => {
+    const video = {
+      caption: 'Mô tả',
+      tags: '#dongvat',
+      credits: [
+        { link: 'https://p.example', author: '', license: 'Pexels' },
+        { link: 'https://q.example', author: 'Chi', license: 'Pixabay' },
+        { link: 'https://r.example', author: '', license: 'CC BY-SA' },
+      ],
+      clipCredits: [],
+    } as unknown as Video;
+    const caption = captionOf(video);
+    expect(caption).not.toContain('p.example');
+    expect(caption).toContain('Chi, Pixabay, https://q.example');
+    expect(caption).toContain('CC BY-SA, đã cắt và chỉnh, https://r.example');
+  });
 });

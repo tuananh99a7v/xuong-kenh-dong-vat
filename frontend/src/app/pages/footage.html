@@ -106,26 +106,71 @@
   @if (tab() === 'mang') {
     <section class="sec">
       <h1>Tìm cảnh quay được phép dùng</h1>
-      <input
-        type="search"
-        list="animals"
-        style="margin-top: 16px"
-        aria-label="Tên con vật"
-        placeholder="Cá heo, hoặc tên tiếng Anh"
-        [value]="query()"
-        (input)="query.set($any($event.target).value)"
-      />
+      <div class="row" style="margin-top: 16px">
+        <input
+          type="search"
+          list="animals"
+          style="flex: 1 1 auto"
+          aria-label="Từ khóa tiếng Anh"
+          placeholder="octopus swimming"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+          (keyup.enter)="search()"
+        />
+        <select aria-label="Chọn kho" [value]="provider()" (change)="provider.set($any($event.target).value)">
+          @for (p of providers(); track p.provider) {
+            <option [value]="p.provider" [disabled]="!p.enabled">{{ p.provider }}{{ p.enabled ? '' : ' (chưa có khóa)' }}</option>
+          }
+        </select>
+        <select aria-label="Chọn hướng" [value]="orientation()" (change)="orientation.set($any($event.target).value)">
+          <option value="">Dọc hoặc ngang</option>
+          <option value="portrait">Dọc</option>
+          <option value="landscape">Ngang</option>
+        </select>
+        <button type="button" class="pri" [disabled]="searching() || !query().trim()" (click)="search()">
+          {{ searching() ? 'Đang tìm...' : 'Tìm' }}
+        </button>
+      </div>
       <datalist id="animals">
         @for (idea of store.ideas(); track idea.id) {
           <option [value]="idea.animal"></option>
         }
       </datalist>
-      <div style="margin-top: 12px">
+
+      @if (results(); as items) {
+        <div class="grid2" style="margin-top: 16px">
+          @for (item of items; track item.externalId) {
+            <article class="card stackv">
+              <img [src]="item.thumbUrl" alt="" style="border-radius: 10px; width: 100%; aspect-ratio: 16/9; object-fit: cover" />
+              <p style="margin-top: 6px">
+                <b>{{ item.provider }}</b
+                >, {{ item.author || 'không rõ tác giả' }}, {{ item.license }}
+              </p>
+              <p class="mute small">
+                {{ item.width }}×{{ item.height }}
+                @if (item.durationMs) {
+                  · {{ durationText(item.durationMs) }}
+                }
+                · <a [href]="item.sourceUrl" target="_blank" rel="noopener">Trang gốc</a>
+              </p>
+              @if (item.alreadyInLibrary) {
+                <p class="mute small">Đã có trong kho của bạn.</p>
+              } @else {
+                <button type="button" [disabled]="importingIds().has(item.externalId)" (click)="importResult(item)">
+                  {{ importingIds().has(item.externalId) ? 'Đang lấy về...' : pickingClip() ? ('Dùng cho cảnh này') : 'Lấy về' }}
+                </button>
+              }
+            </article>
+          } @empty {
+            <p class="mute">Không thấy cảnh nào khớp, thử từ khóa khác.</p>
+          }
+        </div>
+      }
+
+      <div style="margin-top: 20px">
         @for (k of keywords(); track k) {
           <p style="margin-top: 10px; font-weight: 600">{{ k }}</p>
           <app-footage-links [keyword]="k" />
-        } @empty {
-          <p class="mute">Gõ tên con vật, app mở đúng trang tìm kiếm của từng kho.</p>
         }
         @if (needsEnglish()) {
           <p class="mute small" style="margin-top: 8px">
@@ -138,110 +183,9 @@
         Pexels ra khỉ đuôi sóc lùn và khỉ lùn tarsier. Đặt cảnh cạnh ảnh của vườn thú hoặc bảo tàng
         trước khi dùng.
       </div>
-    </section>
-
-    <section class="sec">
-      <h2>Kho cảnh và điều khoản</h2>
-      <div class="grid2">
-        @for (l of libraries; track l.url) {
-          <article class="card">
-            <h3>
-              <a [href]="l.url" target="_blank" rel="noopener">{{ l.name }}</a>
-            </h3>
-            <p style="margin-top: 6px">{{ l.allowed }}</p>
-            <p class="mute" style="margin-top: 6px">{{ l.limits }}</p>
-          </article>
-        }
-      </div>
-    </section>
-
-    <section class="sec">
-      <h2>Kiếm tiền và luật của nền tảng</h2>
-      <p class="mute">Đọc ngày 24/12/2026. Mở link kiểm tra lại khi kênh gần đủ điều kiện.</p>
-      <div class="grid2">
-        <article class="card stackv">
-          <h3>YouTube trả tiền ở Việt Nam</h3>
-          <p>
-            Mức đầu: 500 người đăng ký, 3 video trong 90 ngày, cùng 3 triệu lượt xem Shorts trong 90
-            ngày hoặc 3.000 giờ xem trong 12 tháng.
-          </p>
-          <p>
-            Để có tiền quảng cáo: 1.000 người đăng ký, cùng 10 triệu lượt xem Shorts trong 90 ngày
-            hoặc 4.000 giờ xem trong 12 tháng.
-          </p>
-          <p>
-            <a
-              href="https://support.google.com/youtube/answer/13429240?hl=en"
-              target="_blank"
-              rel="noopener"
-              >Mức đầu</a
-            >,
-            <a
-              href="https://support.google.com/youtube/answer/72851?hl=en"
-              target="_blank"
-              rel="noopener"
-              >mức có quảng cáo</a
-            >
-          </p>
-        </article>
-        <article class="card stackv">
-          <h3>TikTok: thưởng nhà sáng tạo có vẻ chưa mở cho Việt Nam</h3>
-          <p>
-            Một trang hướng dẫn dẫn lại TikTok ghi 8 nước tham gia, không có Việt Nam. Mình không mở
-            được trang của chính TikTok, nên bạn kiểm tra lại trong ứng dụng.
-          </p>
-          <p>Nên quay dọc một lần rồi đăng cả TikTok lẫn YouTube Shorts.</p>
-          <p>
-            <a
-              href="https://www.clip-short.com/guides/tiktok-creator-rewards-program"
-              target="_blank"
-              rel="noopener"
-              >Trang đã đọc</a
-            >
-          </p>
-        </article>
-        <article class="card stackv">
-          <h3>Ghép cảnh có sẵn dễ bị từ chối kiếm tiền</h3>
-          <p>
-            YouTube không trả tiền cho kênh chỉ ghép cảnh của người khác, đọc nguyên văn bài viết của
-            người khác, hoặc làm hàng loạt theo một khuôn, kể cả khi bạn được phép dùng cảnh.
-          </p>
-          <p>
-            Cảnh có sẵn vẫn dùng được khi có lời kể, góc nhìn và cách dựng của riêng bạn. Vì vậy mỗi
-            kịch bản ở đây đều chừa chỗ cho một câu của bạn.
-          </p>
-          <p>
-            <a
-              href="https://support.google.com/youtube/answer/1311392?hl=en"
-              target="_blank"
-              rel="noopener"
-              >Chính sách kiếm tiền của YouTube</a
-            >
-          </p>
-        </article>
-        <article class="card stackv">
-          <h3>Cảnh làm bằng AI</h3>
-          <p>
-            YouTube bắt khai báo cảnh AI trông như thật, ví dụ một cảnh chưa từng xảy ra. Dùng AI để
-            lên ý, viết kịch bản hay làm hoạt hình rõ là hoạt hình thì không cần.
-          </p>
-          <p>TikTok cũng yêu cầu gắn nhãn nội dung AI trông như thật.</p>
-          <p>
-            <a
-              href="https://support.google.com/youtube/answer/14328491?hl=en"
-              target="_blank"
-              rel="noopener"
-              >YouTube</a
-            >,
-            <a
-              href="https://newsroom.tiktok.com/more-ways-to-spot-shape-and-understand-ai-content?lang=en"
-              target="_blank"
-              rel="noopener"
-              >TikTok</a
-            >
-          </p>
-        </article>
-      </div>
+      <p class="mute small" style="margin-top: 12px">
+        <a routerLink="/thiet-lap">Xem luật của từng kho cảnh và nền tảng</a>
+      </p>
     </section>
   }
 </div>

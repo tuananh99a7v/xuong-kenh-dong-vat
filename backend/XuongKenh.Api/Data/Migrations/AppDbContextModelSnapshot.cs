@@ -104,6 +104,28 @@ namespace XuongKenh.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("XuongKenh.Api.Domain.FootageSearch", b =>
+                {
+                    b.Property<string>("CacheKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("cache_key")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("FetchedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fetched_at");
+
+                    b.Property<string>("Response")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("response");
+
+                    b.HasKey("CacheKey");
+
+                    b.ToTable("footage_searches", (string)null);
+                });
+
             modelBuilder.Entity("XuongKenh.Api.Domain.Idea", b =>
                 {
                     b.Property<string>("Id")

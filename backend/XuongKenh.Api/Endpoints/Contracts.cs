@@ -146,6 +146,18 @@ public record RenderIssue(Guid SceneId, List<string> Problems);
 
 public record CreateRenderRequest(RenderProfile Profile);
 
+public record FootageProviderStatus(string Provider, bool Enabled);
+
+public record FootageResult(string Provider, string ExternalId, string Title, string Author, string AuthorUrl, string License, string LicenseUrl,
+    string SourceUrl, string PreviewUrl, string ThumbUrl, int Width, int Height, int? DurationMs, bool IsImage, bool AlreadyInLibrary)
+{
+    public static FootageResult From(string provider, Services.Footage.FootageItem x, bool alreadyInLibrary) => new(
+        provider, x.ExternalId, x.Title, x.Author, x.AuthorUrl, x.License, x.LicenseUrl, x.SourceUrl, x.PreviewUrl, x.ThumbUrl,
+        x.Width, x.Height, x.DurationMs, x.IsImage, alreadyInLibrary);
+}
+
+public record ImportFootageRequest([Required] string Provider, [Required] string ExternalId);
+
 public record StatRow(string Key, double AverageViews, int Videos);
 
 public record BestVideo(Guid Id, string Title, long Views);

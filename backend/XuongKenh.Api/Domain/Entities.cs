@@ -222,6 +222,14 @@ public class Render
     public DateTimeOffset CreatedAt { get; set; }
 }
 
+/// <summary>Nhớ kết quả tìm cảnh 24 giờ, để đỡ tốn lượt và dùng khi kho báo hết lượt (429).</summary>
+public class FootageSearch
+{
+    public string CacheKey { get; set; } = "";
+    public string Response { get; set; } = "[]";
+    public DateTimeOffset FetchedAt { get; set; }
+}
+
 /// <summary>Một kênh TikTok/YouTube. Hiện chỉ dùng kênh đầu tiên, màn quản lý nhiều kênh ở prompt 21.</summary>
 public class Channel
 {

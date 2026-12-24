@@ -2,12 +2,19 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Refit;
 using XuongKenh.Api.Data;
 using XuongKenh.Api.Endpoints;
 using XuongKenh.Api.Jobs;
 using XuongKenh.Api.Services;
 using XuongKenh.Api.Services.Ai;
+using XuongKenh.Api.Services.Footage;
 using XuongKenh.Api.Services.Media;
+
+// Refit 18 mặc định cần JsonSerializerContext an toàn cho AOT; app này không cắt gọt/AOT nên dùng lại
+// cách cũ (phản chiếu) cho đơn giản, khỏi viết JsonSerializerContext cho từng kiểu của ba kho cảnh.
+Refit.ReflectionSupport.EnsureRegistered();
 
 var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;
@@ -32,15 +39,48 @@ services.AddSingleton<IClaudeClient, ClaudeClient>();
 
 services.AddSingleton<IMediaStore, MediaStore>();
 
+services.AddOptions<FootageOptions>().Configure(options =>
+{
+    if (builder.Configuration["PEXELS_API_KEY"] is { Length: > 0 } pexelsKey) options.PexelsApiKey = pexelsKey;
+    if (builder.Configuration["PIXABAY_API_KEY"] is { Length: > 0 } pixabayKey) options.PixabayApiKey = pixabayKey;
+    if (builder.Configuration["Footage:PexelsBaseUrl"] is { Length: > 0 } pexelsUrl) options.PexelsBaseUrl = pexelsUrl;
+    if (builder.Configuration["Footage:PixabayBaseUrl"] is { Length: > 0 } pixabayUrl) options.PixabayBaseUrl = pixabayUrl;
+    if (builder.Configuration["Footage:CommonsBaseUrl"] is { Length: > 0 } commonsUrl) options.CommonsBaseUrl = commonsUrl;
+});
+// Refit 18 đổi DI sang bản dùng source generator (AddRefitGeneratedClient); dùng lại cách cũ
+// RestService.For<T> cho đơn giản, không cần cấu hình generator cho ba interface nội bộ này.
+services.AddHttpClient("Pexels", (sp, client) =>
+    client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<FootageOptions>>().Value.PexelsBaseUrl));
+services.AddHttpClient("Pixabay", (sp, client) =>
+    client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<FootageOptions>>().Value.PixabayBaseUrl));
+services.AddHttpClient("Commons", (sp, client) =>
+{
+    var options = sp.GetRequiredService<IOptions<FootageOptions>>().Value;
+    client.BaseAddress = new Uri(options.CommonsBaseUrl);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
+});
+services.AddScoped<IPexelsApi>(sp => RestService.ForGenerated<IPexelsApi>(sp.GetRequiredService<IHttpClientFactory>().CreateClient("Pexels")));
+services.AddScoped<IPixabayApi>(sp => RestService.ForGenerated<IPixabayApi>(sp.GetRequiredService<IHttpClientFactory>().CreateClient("Pixabay")));
+services.AddScoped<ICommonsApi>(sp => RestService.ForGenerated<ICommonsApi>(sp.GetRequiredService<IHttpClientFactory>().CreateClient("Commons")));
+// Tải tệp thật về (không qua Refit): dùng chung một HttpClient có User-Agent, đặt tên để ImportFootageHandler lấy ra.
+services.AddHttpClient("Footage", (sp, client) =>
+    client.DefaultRequestHeaders.UserAgent.ParseAdd(sp.GetRequiredService<IOptions<FootageOptions>>().Value.UserAgent));
+services.AddScoped<IFootageProvider, PexelsProvider>();
+services.AddScoped<IFootageProvider, PixabayProvider>();
+services.AddScoped<IFootageProvider, CommonsProvider>();
+services.AddScoped<FootageProviderRegistry>();
+
 services.AddScoped<JobQueue>();
 services.AddScoped<EchoHandler>();
 services.AddScoped<CleanupHandler>();
 services.AddScoped<ProcessMediaHandler>();
 services.AddScoped<RenderVideoHandler>();
+services.AddScoped<ImportFootageHandler>();
 List<JobHandlerInfo> jobHandlers = [
     JobHandlers.Describe<CleanupHandler>(JobLane.Light),
     JobHandlers.Describe<ProcessMediaHandler>(JobLane.Light),
     JobHandlers.Describe<RenderVideoHandler>(JobLane.Heavy),
+    JobHandlers.Describe<ImportFootageHandler>(JobLane.Light),
 ];
 if (builder.Environment.IsDevelopment()) jobHandlers.Add(JobHandlers.Describe<EchoHandler>(JobLane.Light));
 services.AddSingleton(new JobHandlerRegistry(jobHandlers));
@@ -99,6 +139,7 @@ if (runsApi)
     api.MapVoice();
     api.MapEdit();
     api.MapRenders();
+    api.MapFootage();
 
     if (app.Environment.IsDevelopment())
         api.MapPost("/dev/echo", async (EchoHandler.Params request, JobQueue queue, CancellationToken ct) =>

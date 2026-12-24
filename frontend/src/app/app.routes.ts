@@ -39,5 +39,10 @@ export const routes: Routes = [
     title: `Việc đang chạy | ${APP}`,
     loadComponent: () => import('./pages/jobs').then((m) => m.JobsPage),
   },
+  {
+    path: 'thiet-lap',
+    title: `Thiết lập | ${APP}`,
+    loadComponent: () => import('./pages/settings').then((m) => m.Settings),
+  },
   { path: '**', redirectTo: 'ke-hoach' },
 ];

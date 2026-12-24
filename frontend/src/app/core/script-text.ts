@@ -26,8 +26,9 @@ export const onScreenTextOf = (scenes: Scene[]) =>
     .filter(Boolean)
     .join('\n');
 
+// CC BY và CC BY-SA bắt buộc ghi công; Pexels và Pixabay không bắt buộc nên chỉ ghi khi có tên tác giả.
 const creditLine = (c: FootageCredit) =>
-  c.license === 'Tự quay, tự vẽ'
+  c.license === 'Tự quay, tự vẽ' || ((c.license === 'Pexels' || c.license === 'Pixabay') && !c.author)
     ? ''
     : [c.author, c.license, c.license.startsWith('CC') ? 'đã cắt và chỉnh' : '', c.link]
         .filter(Boolean)

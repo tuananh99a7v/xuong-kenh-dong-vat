@@ -8,6 +8,8 @@ import {
   Clip,
   Edit,
   EditSettings,
+  FootageProviderStatus,
+  FootageResult,
   Idea,
   Job,
   Media,
@@ -113,6 +115,14 @@ export class Api {
   };
   selectVoice = (takeId: string) => this.http.post<VoiceTake>(`/api/voice/${takeId}/select`, null);
   deleteVoice = (takeId: string) => this.http.delete<void>(`/api/voice/${takeId}`);
+
+  footageProviders = () => this.http.get<FootageProviderStatus[]>('/api/footage/providers');
+  footageSearch = (provider: string, q: string, orientation: string | null, page = 1) =>
+    this.http.get<FootageResult[]>('/api/footage/search', {
+      params: { provider, q, page, ...(orientation ? { orientation } : {}) },
+    });
+  importFootage = (provider: string, externalId: string) =>
+    this.http.post<Media>('/api/footage/import', { provider, externalId });
 
   aiStatus = () => this.http.get<{ enabled: boolean; model: string }>('/api/ai/status');
   aiPrompt = (request: AiRequest) => this.http.post<AiPrompt>('/api/ai/prompt', request);

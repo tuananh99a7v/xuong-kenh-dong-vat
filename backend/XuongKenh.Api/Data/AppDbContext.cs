@@ -17,6 +17,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<SceneClip> SceneClips => Set<SceneClip>();
     public DbSet<EditSettings> EditSettings => Set<EditSettings>();
     public DbSet<Render> Renders => Set<Render>();
+    public DbSet<FootageSearch> FootageSearches => Set<FootageSearch>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -186,6 +187,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne<Job>().WithMany().HasForeignKey(x => x.JobId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(x => x.Asset).WithMany().HasForeignKey(x => x.AssetId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => new { x.VideoId, x.CreatedAt }).IsDescending(false, true);
+        });
+
+        model.Entity<FootageSearch>(e =>
+        {
+            e.ToTable("footage_searches");
+            e.HasKey(x => x.CacheKey);
+            e.Property(x => x.CacheKey).HasMaxLength(64).IsFixedLength().ValueGeneratedNever();
+            e.Property(x => x.Response).HasColumnType("jsonb");
         });
 
         UseSnakeCaseColumns(model);

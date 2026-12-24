@@ -1,71 +1,18 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
 import { LICENSES } from '../core/catalog';
 import { MediaLibrary } from '../core/media';
-import { Media, MediaKind, MediaPatch } from '../core/models';
+import { FootageProviderStatus, FootageResult, Media, MediaKind, MediaPatch } from '../core/models';
 import { fold } from '../core/script-text';
 import { Store } from '../core/store';
 import { Toast } from '../core/toast';
 import { FootageLinks } from '../shared/footage-links';
 
 const KIND_BY_MIME: Record<string, MediaKind> = { video: 'video', image: 'image', audio: 'audio' };
-
-/** Điều khoản đọc ngày 24/12/2026. */
-const LIBRARIES = [
-  {
-    name: 'Pexels',
-    url: 'https://www.pexels.com/license/',
-    allowed: 'Ảnh và video miễn phí, sửa được, không bắt buộc ghi công.',
-    limits: 'Không bán lại bản gốc, không đưa lên kho ảnh khác.',
-  },
-  {
-    name: 'Pixabay',
-    url: 'https://pixabay.com/service/license-summary/',
-    allowed: 'Miễn phí, sửa được, không bắt buộc ghi công.',
-    limits:
-      'Không phát lại nguyên cảnh, không dùng gây hiểu lầm. Cảnh có nhãn AI nằm lẫn trong kết quả.',
-  },
-  {
-    name: 'Mixkit',
-    url: 'https://mixkit.co/license/modal/videoFree/',
-    allowed: 'Ghi rõ cho dùng trên YouTube và mạng xã hội, không bắt buộc ghi công.',
-    limits: 'Kiểm tra giấy phép ở trang của từng cảnh.',
-  },
-  {
-    name: 'Coverr',
-    url: 'https://coverr.co/license',
-    allowed: 'Miễn phí cả khi kiếm tiền, không bắt buộc ghi công.',
-    limits: 'Có cảnh gắn nhãn AI. Không đăng ký Content ID cho cảnh này.',
-  },
-  {
-    name: 'Công viên Yosemite (NPS)',
-    url: 'https://www.nps.gov/yose/learn/photosmultimedia/b-roll.htm',
-    allowed: 'Cảnh trên trang này thuộc phạm vi công cộng, dùng cho mọi mục đích.',
-    limits: 'Chỉ có thiên nhiên và thú Bắc Mỹ. Trang khác của NPS thì đọc lại điều khoản.',
-  },
-  {
-    name: 'NOAA Ocean Exploration',
-    url: 'https://oceanexplorer.noaa.gov/backmatter/faqs.html',
-    allowed: 'Phần lớn thuộc phạm vi công cộng, hợp với biển sâu.',
-    limits: 'Ghi công theo dòng đi kèm. Vài ảnh có bản quyền riêng.',
-  },
-  {
-    name: 'Cục Cá và Động vật hoang dã Mỹ',
-    url: 'https://www.fws.gov/library/collections/b-roll-videos',
-    allowed: 'Mời tải về dùng, xin ghi công USFWS.',
-    limits: 'Vài video có nhạc bản quyền, nên bỏ tiếng gốc.',
-  },
-  {
-    name: 'Wikimedia Commons',
-    url: 'https://creativecommons.org/licenses/by-sa/4.0/',
-    allowed: 'Có nhiều loài hiếm mà kho khác không có.',
-    limits:
-      'Mỗi tệp một giấy phép. CC BY và CC BY-SA phải ghi tác giả, link, giấy phép và nói rõ bạn đã sửa. CC BY-SA còn buộc bản dựng dùng lại giấy phép đó.',
-  },
-];
 
 @Component({
   selector: 'app-footage',
@@ -80,7 +27,6 @@ export class Footage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly licenses = LICENSES;
-  protected readonly libraries = LIBRARIES;
   protected readonly query = signal('');
   protected readonly tab = signal<'minh' | 'mang'>('minh');
   protected readonly dragOver = signal(false);
@@ -91,8 +37,78 @@ export class Footage implements OnInit {
   protected readonly forScene = computed(() => this.queryParams()?.get('forScene'));
   protected readonly pickingClip = computed(() => !!this.forVideo() && !!this.forScene());
 
+  /* ---------- tìm cảnh trong kho ngoài ---------- */
+
+  protected readonly providers = signal<FootageProviderStatus[]>([]);
+  protected readonly provider = signal<string>('Pexels');
+  protected readonly orientation = signal<'' | 'landscape' | 'portrait'>('portrait');
+  protected readonly results = signal<FootageResult[] | null>(null);
+  protected readonly searching = signal(false);
+  protected readonly importingIds = signal<ReadonlySet<string>>(new Set());
+
+  constructor() {
+    // Từ khóa điền sẵn từ keyword của cảnh khi đi từ màn Dựng, và mở thẳng thẻ "Tìm trên mạng".
+    effect(() => {
+      const keyword = this.queryParams()?.get('keyword');
+      if (keyword) {
+        this.query.set(keyword);
+        this.tab.set('mang');
+      }
+    });
+  }
+
   ngOnInit() {
     void this.library.load();
+    void this.loadProviders();
+  }
+
+  private async loadProviders() {
+    try {
+      const list = await firstValueFrom(this.api.footageProviders());
+      this.providers.set(list);
+      const current = list.find((x) => x.provider === this.provider());
+      if (!current?.enabled) this.provider.set(list.find((x) => x.enabled)?.provider ?? this.provider());
+    } catch {
+      // Màn vẫn dùng được không có danh sách kho, chỉ là không biết kho nào đã có khóa.
+    }
+  }
+
+  protected async search() {
+    const q = this.query().trim();
+    if (!q) return;
+    this.searching.set(true);
+    this.results.set(null);
+    try {
+      const results = await firstValueFrom(this.api.footageSearch(this.provider(), q, this.orientation() || null));
+      this.results.set(results);
+    } catch (e) {
+      const detail = e instanceof HttpErrorResponse ? (e.error?.detail as string | undefined) : undefined;
+      this.toast.show(detail ?? 'Chưa tìm được, bạn thử lại nhé');
+      this.results.set([]);
+    } finally {
+      this.searching.set(false);
+    }
+  }
+
+  protected async importResult(item: FootageResult) {
+    this.importingIds.update((s) => new Set(s).add(item.externalId));
+    try {
+      const media = await firstValueFrom(this.api.importFootage(item.provider, item.externalId));
+      void this.library.load();
+      if (this.pickingClip()) {
+        await this.useForClip(media);
+      } else {
+        this.toast.show('Đã lấy về, xem ở thẻ "Của tôi"');
+      }
+    } catch {
+      this.toast.show('Chưa lấy về được, bạn thử lại nhé');
+    } finally {
+      this.importingIds.update((s) => {
+        const next = new Set(s);
+        next.delete(item.externalId);
+        return next;
+      });
+    }
   }
 
   protected async useForClip(media: Media) {

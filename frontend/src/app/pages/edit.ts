@@ -103,6 +103,10 @@ export class EditPage {
     return this.video()?.scenes.find((x) => x.id === sceneId)?.onScreenText ?? '';
   }
 
+  protected sceneKeyword(sceneId: string) {
+    return this.video()?.scenes.find((x) => x.id === sceneId)?.keyword ?? '';
+  }
+
   protected media(assetId: string) {
     return this.library.items().find((x) => x.id === assetId);
   }

@@ -249,6 +249,29 @@ export interface Stats {
   byPlatform: StatRow[];
 }
 
+export interface FootageProviderStatus {
+  provider: string;
+  enabled: boolean;
+}
+
+export interface FootageResult {
+  provider: string;
+  externalId: string;
+  title: string;
+  author: string;
+  authorUrl: string;
+  license: string;
+  licenseUrl: string;
+  sourceUrl: string;
+  previewUrl: string;
+  thumbUrl: string;
+  width: number;
+  height: number;
+  durationMs: number | null;
+  isImage: boolean;
+  alreadyInLibrary: boolean;
+}
+
 export type AiTask = 'script' | 'hooks' | 'ideas' | 'names';
 
 export interface AiRequest {

@@ -41,6 +41,8 @@ services:
       ConnectionStrings__Default: "Host=db;Database=xuong_kenh;Username=xuong_kenh;Password=${POSTGRES_PASSWORD:-xuong_kenh_dev}"
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-}
+      PEXELS_API_KEY: ${PEXELS_API_KEY:-}
+      PIXABAY_API_KEY: ${PIXABAY_API_KEY:-}
     volumes:
       - ./du-lieu:/du-lieu
 
@@ -58,6 +60,8 @@ services:
       ConnectionStrings__Default: "Host=db;Database=xuong_kenh;Username=xuong_kenh;Password=${POSTGRES_PASSWORD:-xuong_kenh_dev}"
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-}
+      PEXELS_API_KEY: ${PEXELS_API_KEY:-}
+      PIXABAY_API_KEY: ${PIXABAY_API_KEY:-}
     volumes:
       - ./du-lieu:/du-lieu
     # Việc đang dựng video cần thời gian để tự dừng sạch trước khi container bị giết.
