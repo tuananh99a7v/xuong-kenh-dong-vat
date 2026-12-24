@@ -1,6 +1,6 @@
 <div class="top">
   <div class="wrap">
-    <div class="brand">{{ store.settings().name || 'Xưởng kênh động vật' }}</div>
+    <div class="brand">{{ store.channel().name || 'Xưởng kênh động vật' }}</div>
     <nav class="nav" aria-label="Các phần">
       @for (tab of tabs; track tab.path) {
         <a [routerLink]="tab.path" routerLinkActive ariaCurrentWhenActive="page">

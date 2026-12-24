@@ -14,7 +14,7 @@ public static class AiPrompts
 
     public static bool NeedsWeb(Video video) => video.Facts.Trim().Length < MinFactLength;
 
-    public static AiPrompt Script(ChannelSettings channel, Video video)
+    public static AiPrompt Script(Channel channel, Video video)
     {
         var web = NeedsWeb(video);
         var text = new StringBuilder(Voice(channel)).AppendLine()
@@ -29,7 +29,7 @@ public static class AiPrompts
         return new AiPrompt(text.Append('}').ToString(), web);
     }
 
-    public static AiPrompt Hooks(ChannelSettings channel, Video video)
+    public static AiPrompt Hooks(Channel channel, Video video)
     {
         var facts = video.Facts.Trim().Length > 0 ? video.Facts : string.Join("\n", video.Scenes.Select(x => x.Narration));
         return new AiPrompt($"""
@@ -42,7 +42,7 @@ public static class AiPrompts
             """, false);
     }
 
-    public static AiPrompt Ideas(ChannelSettings channel, string? topic, IEnumerable<string> known)
+    public static AiPrompt Ideas(Channel channel, string? topic, IEnumerable<string> known)
     {
         var about = string.IsNullOrWhiteSpace(topic) ? "" : $", chủ đề: \"{Text.Clip(topic, 200)}\"";
         return new AiPrompt($$"""
@@ -53,12 +53,12 @@ public static class AiPrompts
             """, true);
     }
 
-    public static AiPrompt Names(ChannelSettings channel) => new($$"""
+    public static AiPrompt Names(Channel channel) => new($$"""
         {{Voice(channel)}}
         Gợi ý 8 tên kênh tiếng Việt ngắn (2 đến 4 từ), dễ nhớ, dễ đọc, không trùng tên thương hiệu nổi tiếng, mỗi tên kèm một dòng giới thiệu kênh dưới 80 ký tự. Chỉ trả về JSON là một mảng [{"name":"","intro":""}].
         """, false);
 
-    private static string Voice(ChannelSettings channel) =>
+    private static string Voice(Channel channel) =>
         $"Kênh video ngắn tiếng Việt về thế giới động vật{(channel.Name.Length > 0 ? $" tên \"{channel.Name}\"" : "")}."
         + (channel.Angle.Length > 0 ? $" Góc nhìn của kênh: {channel.Angle}." : "");
 }

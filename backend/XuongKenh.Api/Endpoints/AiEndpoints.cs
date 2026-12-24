@@ -10,7 +10,7 @@ namespace XuongKenh.Api.Endpoints;
 public enum AiTask { Script, Hooks, Ideas, Names }
 
 /// <param name="Answer">Câu trả lời bạn tự chép từ ứng dụng Claude. Có thì không gọi API nữa.</param>
-public record AiRequest(AiTask Task, Guid? VideoId, [StringLength(200)] string? Topic, [StringLength(60000)] string? Answer);
+public record AiRequest(AiTask Task, Guid ChannelId, Guid? VideoId, [StringLength(200)] string? Topic, [StringLength(60000)] string? Answer);
 
 public record AiStatus(bool Enabled, string Model);
 
@@ -89,7 +89,8 @@ public static class AiEndpoints
 
     private static async Task<AiPrompt> BuildAsync(AiRequest request, Video? video, AppDbContext db, CancellationToken ct)
     {
-        var channel = await db.Settings.AsNoTracking().SingleAsync(ct);
+        var channel = await db.Channels.AsNoTracking().FirstOrDefaultAsync(x => x.Id == request.ChannelId, ct)
+            ?? throw new ClaudeException(StatusCodes.Status404NotFound, "Không thấy kênh này");
         return request.Task switch
         {
             AiTask.Script => AiPrompts.Script(channel, video!),

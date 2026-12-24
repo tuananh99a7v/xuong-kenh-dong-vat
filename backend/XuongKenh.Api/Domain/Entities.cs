@@ -43,6 +43,7 @@ public class ScriptTemplate
 public class Video
 {
     public Guid Id { get; set; }
+    public Guid ChannelId { get; set; }
     public string? IdeaId { get; set; }
     public Idea? Idea { get; set; }
     public string Title { get; set; } = "";
@@ -87,12 +88,10 @@ public class VideoPost
     public bool IsEmpty => Url == "" && Views is null && Retention is null && Likes is null && NewFollowers is null;
 }
 
-/// <summary>Thiết lập kênh, chỉ có một dòng.</summary>
-public class ChannelSettings
+/// <summary>Một kênh TikTok/YouTube. Hiện chỉ dùng kênh đầu tiên, màn quản lý nhiều kênh ở prompt 21.</summary>
+public class Channel
 {
-    public const int SingletonId = 1;
-
-    public int Id { get; set; } = SingletonId;
+    public Guid Id { get; set; }
     public string Name { get; set; } = "";
     /// <summary>Góc nhìn riêng của kênh.</summary>
     public string Angle { get; set; } = "";
@@ -101,4 +100,6 @@ public class ChannelSettings
     public TimeOnly PostTime { get; set; } = new(19, 0);
     /// <summary>Tốc độ đọc, tính bằng tiếng mỗi giây.</summary>
     public double Pace { get; set; } = 3.5;
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? ArchivedAt { get; set; }
 }

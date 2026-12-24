@@ -19,6 +19,9 @@ const update = v => ({
   version: v.version, title: v.title, stage: v.stage, publishDate: v.publishDate, scenes: v.scenes, caption: v.caption, tags: v.tags,
   facts: v.facts, sources: v.sources, aiDraft: v.aiDraft, credits: v.credits, doneChecks: v.doneChecks, posts: v.posts,
 });
+const noId = s => { const { id, ...rest } = s; return rest; };
+
+const channelId = (await get('/channels'))[0].id;
 
 test('máy chủ và database sẵn sàng', async () => {
   assert.equal((await get('/health')).status, 'ok');
@@ -32,25 +35,36 @@ test('dữ liệu mẫu đủ 62 ý tưởng, ý nào cũng có nguồn', async 
 });
 
 test('ý có kịch bản sẵn thì dùng kịch bản đó, ý chưa có thì chia dữ kiện thành cảnh', async () => {
-  const script = await call('POST', '/videos', { ideaId: 'bach-tuoc-ba-tim' });
-  const outline = await call('POST', '/videos', { ideaId: 'bar-tailed-godwit-record' });
+  const script = await call('POST', '/videos', { channelId, ideaId: 'bach-tuoc-ba-tim' });
+  const again = await call('POST', '/videos', { channelId, ideaId: 'bach-tuoc-ba-tim' });
+  const outline = await call('POST', '/videos', { channelId, ideaId: 'bar-tailed-godwit-record' });
   try {
     assert.equal(script.status, 201);
+    assert.equal(script.body.channelId, channelId);
     assert.equal(script.body.title, 'Bạch tuộc có ba trái tim');
     assert.equal(script.body.scenes.length, 7);
     assert.equal(script.body.stage, 'writing');
+    assert.ok(script.body.scenes.every(s => s.id), 'mọi cảnh phải có mã');
+    assert.equal(new Set(script.body.scenes.map(s => s.id)).size, script.body.scenes.length, 'mã cảnh không trùng trong một video');
     assert.ok(!(await get('/scripts')).some(x => x.ideaId === 'bach-tuoc-ba-tim'), 'kịch bản đã dùng phải ra khỏi danh sách');
+
+    // Cùng một kịch bản nhưng tạo hai lần thì mã cảnh khác nhau.
+    assert.equal(again.body.scenes.map(x => x.narration).join('|'), script.body.scenes.map(x => x.narration).join('|'));
+    const sharedIds = script.body.scenes.map(x => x.id).filter(id => again.body.scenes.some(x => x.id === id));
+    assert.equal(sharedIds.length, 0);
+
     assert.ok(outline.body.scenes.some(x => x.narration === 'Quãng đường khoảng 13.560 km, hết 11 ngày và một giờ.'), 'không được cắt giữa số');
     assert.equal(outline.body.scenes.map(x => x.narration).slice(1, -1).join(' '), outline.body.facts);
-    assert.equal((await call('POST', '/videos', { ideaId: 'khong-co' })).status, 404);
+    assert.equal((await call('POST', '/videos', { channelId, ideaId: 'khong-co' })).status, 404);
   } finally {
     await call('DELETE', `/videos/${script.body.id}`);
+    await call('DELETE', `/videos/${again.body.id}`);
     await call('DELETE', `/videos/${outline.body.id}`);
   }
 });
 
 test('sửa video, chặn ghi đè khi bản đã cũ, xóa rồi lấy lại', async () => {
-  const { body: video } = await call('POST', '/videos', {});
+  const { body: video } = await call('POST', '/videos', { channelId });
   const path = `/videos/${video.id}`;
   try {
     const change = {
@@ -67,7 +81,9 @@ test('sửa video, chặn ghi đè khi bản đã cũ, xóa rồi lấy lại', 
     const again = await get(path);
     assert.equal(again.title, 'Thử <b>nghiệm</b> 🐙');
     assert.equal(again.publishDate, '2027-01-05');
-    assert.deepEqual(again.scenes, change.scenes);
+    assert.deepEqual(again.scenes.map(noId), change.scenes);
+    assert.ok(again.scenes.every(s => s.id), 'máy chủ phải sinh mã cho cảnh chưa có mã');
+    assert.equal(new Set(again.scenes.map(s => s.id)).size, again.scenes.length);
     assert.deepEqual(again.sources, [{ name: 'Tốt', url: 'https://example.org/a' }]);
     assert.deepEqual(again.doneChecks, ['loai', 'ai']);
     assert.equal(again.posts.length, 2);
@@ -81,11 +97,12 @@ test('sửa video, chặn ghi đè khi bản đã cũ, xóa rồi lấy lại', 
     assert.equal(stale.status, 409);
     assert.equal(stale.body.version, again.version);
 
-    // Chỉ đổi số liệu cũng phải đổi version, và xóa hết số liệu thì bỏ dòng đó.
+    // Chỉ đổi số liệu cũng phải đổi version, và xóa hết số liệu thì bỏ dòng đó. Mã cảnh không được đổi.
     const posts = await call('PUT', path, { ...update(again), posts: [{ platform: 'youTube', url: '', views: 9 }] });
     assert.equal(posts.status, 200);
     assert.notEqual(posts.body.version, again.version);
     assert.deepEqual(posts.body.posts.map(x => [x.platform, x.views]), [['youTube', 9]]);
+    assert.deepEqual(posts.body.scenes.map(s => s.id), again.scenes.map(s => s.id));
 
     assert.equal((await call('DELETE', path)).status, 204);
     assert.equal((await call('GET', path)).status, 404);
@@ -98,12 +115,16 @@ test('sửa video, chặn ghi đè khi bản đã cũ, xóa rồi lấy lại', 
 });
 
 test('dữ liệu sai bị từ chối', async () => {
-  const { body: video } = await call('POST', '/videos', {});
+  const { body: video } = await call('POST', '/videos', { channelId });
   try {
     const path = `/videos/${video.id}`;
     assert.equal((await call('PUT', path, { ...update(video), stage: 'bay' })).status, 400);
     assert.equal((await call('PUT', path, { ...update(video), scenes: null })).status, 400);
     assert.equal((await call('PUT', path, { ...update(video), posts: [{ platform: 'tikTok', views: -1 }] })).status, 400);
+    const dupId = video.scenes[0].id;
+    assert.equal((await call('PUT', path, {
+      ...update(video), scenes: [{ ...video.scenes[0] }, { ...video.scenes[0], id: dupId, narration: 'Khác' }],
+    })).status, 400, 'hai cảnh trùng mã phải bị từ chối');
     assert.equal((await call('POST', '/ideas', { hook: '', animal: 'Mèo', group: 'thu' })).status, 400);
     assert.equal((await call('POST', '/ideas', { hook: 'a', animal: 'Mèo', group: 'khac' })).status, 400);
   } finally {
@@ -123,18 +144,18 @@ test('thêm ý tưởng của mình, xóa rồi lấy lại; kho có sẵn khôn
 });
 
 test('xếp lịch theo thứ đã chọn, tránh ngày đã có video, hoàn tác được', async () => {
-  const settings = await get('/settings');
+  const channel = (await get('/channels')).find(c => c.id === channelId);
   const before = (await get('/videos')).filter(x => x.publishDate).length;
-  const { body: busy } = await call('POST', '/videos', {});
-  const { body: waiting } = await call('POST', '/videos', {});
+  const { body: busy } = await call('POST', '/videos', { channelId });
+  const { body: waiting } = await call('POST', '/videos', { channelId });
   try {
     // 2099-01-05 là thứ Hai
     await call('PUT', `/videos/${busy.id}`, { ...update(busy), publishDate: '2099-01-05' });
-    assert.equal((await call('PUT', '/settings', { ...settings, postDays: [1, 3, 9] })).status, 200);
-    assert.deepEqual((await get('/settings')).postDays, [1, 3]);
+    assert.equal((await call('PUT', `/channels/${channelId}`, { ...channel, postDays: [1, 3, 9] })).status, 200);
+    assert.deepEqual((await get('/channels')).find(c => c.id === channelId).postDays, [1, 3]);
 
     const unused = (await get('/scripts')).length;
-    const { body: result } = await call('POST', '/schedule', { from: '2099-01-05', includeScripts: true });
+    const { body: result } = await call('POST', '/schedule', { channelId, from: '2099-01-05', includeScripts: true });
     assert.equal(result.created.length, unused);
     assert.ok(result.scheduled.includes(waiting.id));
     const mine = (await get('/videos')).filter(x => [...result.created, ...result.scheduled].includes(x.id));
@@ -148,41 +169,43 @@ test('xếp lịch theo thứ đã chọn, tránh ngày đã có video, hoàn t�
     assert.equal((await get('/videos')).filter(x => x.publishDate).length, before + 1);
     assert.equal((await get('/scripts')).length, unused);
   } finally {
-    await call('PUT', '/settings', settings);
+    await call('PUT', `/channels/${channelId}`, channel);
     await call('DELETE', `/videos/${busy.id}`);
     await call('DELETE', `/videos/${waiting.id}`);
   }
 });
 
 test('Claude: lấy câu lệnh rồi dán câu trả lời vào, không cần khóa API', async () => {
-  const { body: video } = await call('POST', '/videos', { ideaId: 'chan-tac-ke' });
+  const { body: video } = await call('POST', '/videos', { channelId, ideaId: 'chan-tac-ke' });
   const ids = [];
   try {
-    const { body: prompt } = await call('POST', '/ai/prompt', { task: 'script', videoId: video.id });
+    const { body: prompt } = await call('POST', '/ai/prompt', { task: 'script', channelId, videoId: video.id });
     assert.equal(prompt.needsWeb, false);
     assert.ok(prompt.prompt.includes(video.facts));
 
     const answer = 'Đây nhé [1]:\n```json\n' + JSON.stringify({
       scenes: ['Một', 'Hai', 'Ba'].map(x => ({ narration: x, onScreenText: x, footage: 'cảnh', keyword: 'gecko' })), caption: 'Mô tả', tags: '#dongvat', facts: 'không được dùng',
     }) + '\n```\nChúc bạn quay vui!';
-    const { body: script } = await call('POST', '/ai/run', { task: 'script', videoId: video.id, answer });
+    const { body: script } = await call('POST', '/ai/run', { task: 'script', channelId, videoId: video.id, answer });
     assert.equal(script.video.scenes.length, 3);
     assert.equal(script.video.aiDraft, true);
     assert.equal(script.video.facts, video.facts, 'đã có dữ kiện thì giữ nguyên');
+    assert.ok(script.video.scenes.every(s => s.id), 'cảnh Claude viết cũng phải có mã');
+    assert.equal(new Set(script.video.scenes.map(s => s.id)).size, script.video.scenes.length);
     assert.deepEqual((await get(`/videos/${video.id}`)).sources, video.sources, 'nguồn không được mất');
 
-    const bad = await call('POST', '/ai/run', { task: 'script', videoId: video.id, answer: 'xin lỗi, {hỏng' });
+    const bad = await call('POST', '/ai/run', { task: 'script', channelId, videoId: video.id, answer: 'xin lỗi, {hỏng' });
     assert.equal(bad.status, 422);
     assert.ok(bad.body.title.length > 0);
 
-    const { body: hooks } = await call('POST', '/ai/run', { task: 'hooks', videoId: video.id, answer: '["a","b","c","d","e","f"]' });
+    const { body: hooks } = await call('POST', '/ai/run', { task: 'hooks', channelId, videoId: video.id, answer: '["a","b","c","d","e","f"]' });
     assert.equal(hooks.hooks.length, 5);
 
-    const { body: names } = await call('POST', '/ai/run', { task: 'names', answer: '[{"name":"Thú Lạ","intro":"Chuyện lạ mỗi ngày"}]' });
+    const { body: names } = await call('POST', '/ai/run', { task: 'names', channelId, answer: '[{"name":"Thú Lạ","intro":"Chuyện lạ mỗi ngày"}]' });
     assert.equal(names.names[0].name, 'Thú Lạ');
 
     const { body: found } = await call('POST', '/ai/run', {
-      task: 'ideas', topic: 'đêm',
+      task: 'ideas', channelId, topic: 'đêm',
       answer: JSON.stringify([
         { hook: 'Có nguồn', animal: 'Cú', group: 'chim', format: 'la', fact: 'Bay êm.', sources: [{ name: 'Bảo tàng', url: 'https://example.org/cu' }] },
         { hook: 'Không nguồn', animal: 'Dơi', group: 'thu', fact: 'Treo ngược.', sources: [{ name: 'x', url: 'javascript:1' }] },
@@ -191,13 +214,13 @@ test('Claude: lấy câu lệnh rồi dán câu trả lời vào, không cần k
     ids.push(...found.ideas.map(x => x.id));
     assert.deepEqual(found.ideas.map(x => [x.hook, x.isChecked, x.format]), [['Có nguồn', false, 'su-that']]);
 
-    const { body: unchecked } = await call('POST', '/videos', { ideaId: ids[0] });
+    const { body: unchecked } = await call('POST', '/videos', { channelId, ideaId: ids[0] });
     assert.equal(unchecked.sourcesUnchecked, true);
     await call('POST', `/ideas/${ids[0]}/check`);
     assert.equal((await get(`/videos/${unchecked.id}`)).sourcesUnchecked, false);
     await call('DELETE', `/videos/${unchecked.id}`);
 
-    if (!(await get('/ai/status')).enabled) assert.equal((await call('POST', '/ai/run', { task: 'names' })).status, 503);
+    if (!(await get('/ai/status')).enabled) assert.equal((await call('POST', '/ai/run', { task: 'names', channelId })).status, 503);
   } finally {
     for (const id of ids) await call('DELETE', `/ideas/${id}`);
     await call('DELETE', `/videos/${video.id}`);

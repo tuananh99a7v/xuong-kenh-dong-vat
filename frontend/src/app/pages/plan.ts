@@ -64,7 +64,7 @@ export class Plan {
   );
 
   protected seconds = (script: Script) =>
-    readingSeconds(narrationOf(script.scenes), this.store.settings().pace);
+    readingSeconds(narrationOf(script.scenes), this.store.channel().pace);
 
   protected openAuto() {
     const box = this.autoBox()?.nativeElement;
@@ -74,14 +74,14 @@ export class Plan {
   }
 
   protected toggleDay(day: number) {
-    const days = this.store.settings().postDays;
-    this.store.editSettings({
+    const days = this.store.channel().postDays;
+    this.store.editChannel({
       postDays: days.includes(day) ? days.filter((x) => x !== day) : [...days, day],
     });
   }
 
   protected async schedule() {
-    if (!this.store.settings().postDays.length)
+    if (!this.store.channel().postDays.length)
       return this.toast.show('Chọn ít nhất một thứ trong tuần');
     const result = await this.store.schedule(this.from() || this.today, this.withScripts());
     if (!result) return;
@@ -101,7 +101,7 @@ export class Plan {
 
   protected setPace(input: HTMLInputElement) {
     const pace = input.valueAsNumber;
-    if (pace >= 1.5 && pace <= 7) this.store.editSettings({ pace });
+    if (pace >= 1.5 && pace <= 7) this.store.editChannel({ pace });
   }
 
   protected copyPlan() {
@@ -121,7 +121,7 @@ export class Plan {
   }
 
   protected useName(name: string) {
-    this.store.editSettings({ name });
+    this.store.editChannel({ name });
     this.toast.show('Đã đặt tên kênh');
   }
 }

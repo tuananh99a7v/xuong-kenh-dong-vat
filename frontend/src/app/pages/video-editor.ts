@@ -12,6 +12,7 @@ import { Assistant } from '../core/assistant';
 import { CHECKS, LICENSES, PLATFORMS, STAGES, stageIndex } from '../core/catalog';
 import { Clipboard } from '../core/clipboard';
 import { dayText } from '../core/dates';
+import { newId } from '../core/id';
 import { FootageCredit, Platform, Scene, Video, VideoPatch, VideoPost } from '../core/models';
 import {
   captionOf,
@@ -31,7 +32,7 @@ import { Teleprompter } from '../shared/teleprompter';
 
 type Metric = 'views' | 'retention' | 'likes' | 'newFollowers';
 
-const EMPTY_SCENE: Scene = { narration: '', onScreenText: '', footage: '', keyword: '' };
+const emptyScene = (): Scene => ({ id: newId(), narration: '', onScreenText: '', footage: '', keyword: '' });
 
 @Component({
   selector: 'app-video-editor',
@@ -79,12 +80,12 @@ export class VideoEditor {
   protected readonly narration = computed(() => narrationOf(this.video()?.scenes ?? []));
   protected readonly length = computed(() => {
     const text = this.narration();
-    return `khoảng ${readingSeconds(text, this.store.settings().pace)} giây, ${countSyllables(text)} tiếng`;
+    return `khoảng ${readingSeconds(text, this.store.channel().pace)} giây, ${countSyllables(text)} tiếng`;
   });
   protected readonly when = computed(() => {
     const date = this.video()?.publishDate;
     return date
-      ? `${dayText(date)}, ${this.store.settings().postTime.slice(0, 5)}`
+      ? `${dayText(date)}, ${this.store.channel().postTime.slice(0, 5)}`
       : 'Chưa xếp ngày';
   });
 
@@ -108,7 +109,7 @@ export class VideoEditor {
   }
 
   protected addScene() {
-    this.changeScenes((l) => [...l, { ...EMPTY_SCENE }]);
+    this.changeScenes((l) => [...l, emptyScene()]);
     setTimeout(() => {
       const boxes = this.host.nativeElement.querySelectorAll<HTMLElement>('.scene .talk textarea');
       boxes[boxes.length - 1]?.focus();
@@ -213,7 +214,7 @@ export class VideoEditor {
     this.changeScenes((l) =>
       l.length
         ? l.map((s, i) => (i ? s : { ...s, narration: hook }))
-        : [{ ...EMPTY_SCENE, narration: hook }],
+        : [{ ...emptyScene(), narration: hook }],
     );
     this.toast.show('Đã đổi câu mở đầu', 'Hoàn tác', () => this.store.edit(id, { scenes }, 0));
   }

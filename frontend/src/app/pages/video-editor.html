@@ -108,7 +108,7 @@
           }
 
           <div class="list">
-            @for (s of v.scenes; track $index; let n = $index, first = $first, last = $last) {
+            @for (s of v.scenes; track s.id; let n = $index, first = $first, last = $last) {
               <div class="scene">
                 <header>
                   <b>Cảnh {{ n + 1 }}</b>

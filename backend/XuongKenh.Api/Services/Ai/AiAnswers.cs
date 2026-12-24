@@ -19,6 +19,7 @@ public static class AiAnswers
         var scenes = root.GetProperty("scenes").EnumerateArray()
             .Select(x => new Scene
             {
+                Id = Guid.CreateVersion7(),
                 Narration = Str(x, "narration", 600),
                 OnScreenText = Str(x, "onScreenText", 120),
                 Footage = Str(x, "footage", 300),

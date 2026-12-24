@@ -9,7 +9,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ScriptTemplate> Scripts => Set<ScriptTemplate>();
     public DbSet<Video> Videos => Set<Video>();
     public DbSet<VideoPost> VideoPosts => Set<VideoPost>();
-    public DbSet<ChannelSettings> Settings => Set<ChannelSettings>();
+    public DbSet<Channel> Channels => Set<Channel>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -53,8 +53,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.ComplexCollection(x => x.Sources, c => c.ToJson());
             e.ComplexCollection(x => x.Credits, c => c.ToJson());
             e.HasOne(x => x.Idea).WithMany().HasForeignKey(x => x.IdeaId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Channel>().WithMany().HasForeignKey(x => x.ChannelId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Posts).WithOne().HasForeignKey(x => x.VideoId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => x.PublishDate);
+            e.HasIndex(x => x.ChannelId);
         });
 
         model.Entity<VideoPost>(e =>
@@ -66,9 +68,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Ignore(x => x.IsEmpty);
         });
 
-        model.Entity<ChannelSettings>(e =>
+        model.Entity<Channel>(e =>
         {
-            e.ToTable("channel_settings", t => t.HasCheckConstraint("ck_channel_settings_single", "id = 1"));
+            e.ToTable("channels");
+            e.HasQueryFilter(x => x.ArchivedAt == null);
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Name).HasMaxLength(60);
         });

@@ -67,7 +67,7 @@ export class Teleprompter implements OnInit, OnDestroy {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   });
 
-  private pace = this.store.settings().pace;
+  private pace = this.store.channel().pace;
   private position = 0;
   private last = 0;
   private frame = 0;
@@ -116,7 +116,7 @@ export class Teleprompter implements OnInit, OnDestroy {
     if (seconds < 5 || pace < MIN_PACE || pace > MAX_PACE)
       return this.toast.show('Bấm Chạy, đọc hết bài rồi bấm Đọc xong để đo giờ');
     this.toast.show(`Bạn đọc hết ${Math.round(seconds)} giây`, 'Dùng tốc độ này', () =>
-      this.store.editSettings({ pace }),
+      this.store.editChannel({ pace }),
     );
   }
 

@@ -28,12 +28,13 @@ export class Assistant {
     this.api.aiStatus().subscribe({ next: (x) => this.hasKey.set(x.enabled), error: () => {} });
   }
 
-  async ask(request: AiRequest, label: string): Promise<AiResult | null> {
+  async ask(input: Omit<AiRequest, 'channelId'>, label: string): Promise<AiResult | null> {
     if (this.running) {
       const { stop } = this.running;
       this.toast.show('Claude đang làm việc trước, chờ một chút', 'Dừng', stop);
       return null;
     }
+    const request: AiRequest = { ...input, channelId: this.store.channel().id };
     await this.store.flushAll();
     if (this.hasKey()) return this.run(request, label);
 

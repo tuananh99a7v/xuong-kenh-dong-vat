@@ -31,12 +31,12 @@ public record PostDto(
     [Range(0, long.MaxValue)] long? Likes,
     [Range(0, long.MaxValue)] long? NewFollowers);
 
-public record VideoDto(Guid Id, uint Version, string? IdeaId, string Title, string Group, string Format, VideoStage Stage,
+public record VideoDto(Guid Id, uint Version, Guid ChannelId, string? IdeaId, string Title, string Group, string Format, VideoStage Stage,
     DateOnly? PublishDate, List<Scene> Scenes, string Caption, string Tags, string Facts, string Caution, string PersonalPrompt,
     List<SourceRef> Sources, bool SourcesUnchecked, bool AiDraft, List<FootageCredit> Credits, List<string> DoneChecks,
     List<PostDto> Posts, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
 {
-    public static VideoDto From(Video x) => new(x.Id, x.Version, x.IdeaId, x.Title, x.Group, x.Format, x.Stage, x.PublishDate,
+    public static VideoDto From(Video x) => new(x.Id, x.Version, x.ChannelId, x.IdeaId, x.Title, x.Group, x.Format, x.Stage, x.PublishDate,
         x.Scenes, x.Caption, x.Tags, x.Facts, x.Caution, x.PersonalPrompt, x.Sources, x.SourcesUnchecked, x.AiDraft, x.Credits,
         x.DoneChecks,
         [.. x.Posts.OrderBy(p => p.Platform).Select(p => new PostDto(p.Platform, p.Url, p.Views, p.Retention, p.Likes, p.NewFollowers))],
@@ -44,7 +44,7 @@ public record VideoDto(Guid Id, uint Version, string? IdeaId, string Title, stri
 }
 
 /// <param name="IdeaId">Bỏ trống để tạo video trống. Ý có kịch bản viết sẵn thì dùng luôn kịch bản đó.</param>
-public record CreateVideoRequest([StringLength(60)] string? IdeaId);
+public record CreateVideoRequest(Guid ChannelId, [StringLength(60)] string? IdeaId);
 
 /// <summary>Sửa toàn bộ phần người dùng nhập được của một video.</summary>
 public record UpdateVideoRequest(
@@ -63,18 +63,19 @@ public record UpdateVideoRequest(
     [Required, MaxLength(2)] List<PostDto> Posts);
 
 /// <param name="From">Ngày bắt đầu theo giờ máy của người dùng.</param>
-public record ScheduleRequest(DateOnly From, bool IncludeScripts);
+public record ScheduleRequest(Guid ChannelId, DateOnly From, bool IncludeScripts);
 
 public record ScheduleResult(List<Guid> Created, List<Guid> Scheduled);
 
-public record SettingsDto(
+public record ChannelDto(
+    Guid Id,
     [Required(AllowEmptyStrings = true), StringLength(60)] string Name,
     [Required(AllowEmptyStrings = true), StringLength(1000)] string Angle,
     [Required, MaxLength(7)] List<int> PostDays,
     TimeOnly PostTime,
     [Range(1.5, 7)] double Pace)
 {
-    public static SettingsDto From(ChannelSettings x) => new(x.Name, x.Angle, x.PostDays, x.PostTime, x.Pace);
+    public static ChannelDto From(Channel x) => new(x.Id, x.Name, x.Angle, x.PostDays, x.PostTime, x.Pace);
 }
 
 public record StatRow(string Key, double AverageViews, int Videos);

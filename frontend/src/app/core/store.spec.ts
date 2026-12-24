@@ -32,7 +32,9 @@ describe('Store', () => {
     http.expectOne('/api/scripts').flush([]);
     http.expectOne('/api/scripts/ids').flush([]);
     http.expectOne('/api/videos').flush([video]);
-    http.expectOne('/api/settings').flush({ postDays: [], pace: 3.5, postTime: '19:00:00' });
+    http
+      .expectOne('/api/channels')
+      .flush([{ id: 'c1', name: '', angle: '', postDays: [], pace: 3.5, postTime: '19:00:00' }]);
     await tick(0);
   }
 

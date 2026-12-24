@@ -5,18 +5,18 @@ namespace XuongKenh.Api.Services;
 /// <summary>Dựng video mới từ kịch bản viết sẵn, từ ý tưởng hoặc để trống.</summary>
 public class VideoFactory(TimeProvider clock)
 {
-    public Video Blank()
+    public Video Blank(Guid channelId)
     {
-        var video = New();
+        var video = New(channelId);
         video.Title = "Video mới";
         video.Stage = VideoStage.Idea;
-        video.Scenes = [new Scene()];
+        video.Scenes = [new Scene { Id = Guid.CreateVersion7() }];
         return video;
     }
 
-    public Video FromScript(ScriptTemplate script, DateOnly? date = null)
+    public Video FromScript(ScriptTemplate script, Guid channelId, DateOnly? date = null)
     {
-        var video = FromIdeaCore(script.Idea);
+        var video = FromIdeaCore(script.Idea, channelId);
         video.Title = script.Title;
         video.PublishDate = date;
         video.PersonalPrompt = script.PersonalPrompt;
@@ -27,9 +27,9 @@ public class VideoFactory(TimeProvider clock)
     }
 
     /// <summary>Chưa có kịch bản thì chia dữ kiện thành từng cảnh để làm dàn ý.</summary>
-    public Video FromIdea(Idea idea)
+    public Video FromIdea(Idea idea, Guid channelId)
     {
-        var video = FromIdeaCore(idea);
+        var video = FromIdeaCore(idea, channelId);
         video.Title = idea.Animal.Length > 0 ? idea.Animal : idea.Hook;
         video.Tags = "#dongvat #thegioidongvat";
 
@@ -39,16 +39,16 @@ public class VideoFactory(TimeProvider clock)
         string Keyword(int n) => idea.Keywords.Count == 0 ? "" : idea.Keywords[n % idea.Keywords.Count];
         video.Scenes =
         [
-            new Scene { Narration = idea.Hook, Footage = idea.Angle, Keyword = Keyword(0) },
-            .. Text.Sentences(idea.Fact).Select((x, n) => new Scene { Narration = x, Keyword = Keyword(n + 1) }),
-            new Scene { Footage = "Câu kết hoặc câu hỏi của riêng bạn" },
+            new Scene { Id = Guid.CreateVersion7(), Narration = idea.Hook, Footage = idea.Angle, Keyword = Keyword(0) },
+            .. Text.Sentences(idea.Fact).Select((x, n) => new Scene { Id = Guid.CreateVersion7(), Narration = x, Keyword = Keyword(n + 1) }),
+            new Scene { Id = Guid.CreateVersion7(), Footage = "Câu kết hoặc câu hỏi của riêng bạn" },
         ];
         return video;
     }
 
-    private Video FromIdeaCore(Idea idea)
+    private Video FromIdeaCore(Idea idea, Guid channelId)
     {
-        var video = New();
+        var video = New(channelId);
         video.IdeaId = idea.Id;
         video.Group = idea.Group;
         video.Format = idea.Format;
@@ -60,9 +60,9 @@ public class VideoFactory(TimeProvider clock)
         return video;
     }
 
-    private Video New()
+    private Video New(Guid channelId)
     {
         var now = clock.GetUtcNow();
-        return new Video { Id = Guid.CreateVersion7(now), CreatedAt = now, UpdatedAt = now };
+        return new Video { Id = Guid.CreateVersion7(now), ChannelId = channelId, CreatedAt = now, UpdatedAt = now };
     }
 }

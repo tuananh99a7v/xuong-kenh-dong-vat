@@ -10,13 +10,13 @@ public class ScheduleService(AppDbContext db, VideoFactory factory, TimeProvider
 {
     public async Task<ScheduleResult> FillAsync(ScheduleRequest request, CancellationToken ct)
     {
-        var settings = await db.Settings.AsNoTracking().SingleAsync(ct);
+        var channel = await db.Channels.AsNoTracking().SingleAsync(x => x.Id == request.ChannelId, ct);
         var taken = await db.Videos.Where(x => x.PublishDate != null).Select(x => x.PublishDate!.Value).ToHashSetAsync(ct);
-        using var dates = FreeDates(request.From, [.. settings.PostDays], taken).GetEnumerator();
+        using var dates = FreeDates(request.From, [.. channel.PostDays], taken).GetEnumerator();
         DateOnly? Next() => dates.MoveNext() ? dates.Current : null;
 
         var undated = await db.Videos
-            .Where(x => x.PublishDate == null && x.Stage != VideoStage.Posted)
+            .Where(x => x.ChannelId == request.ChannelId && x.PublishDate == null && x.Stage != VideoStage.Posted)
             .OrderBy(x => x.CreatedAt).ThenBy(x => x.Id)
             .ToListAsync(ct);
         foreach (var video in undated)
@@ -29,7 +29,7 @@ public class ScheduleService(AppDbContext db, VideoFactory factory, TimeProvider
         if (request.IncludeScripts)
         {
             var scripts = await UnusedScripts().ToListAsync(ct);
-            created.AddRange(scripts.Select(x => factory.FromScript(x, Next())));
+            created.AddRange(scripts.Select(x => factory.FromScript(x, request.ChannelId, Next())));
             db.Videos.AddRange(created);
         }
 

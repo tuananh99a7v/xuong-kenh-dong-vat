@@ -90,8 +90,8 @@
           @for (w of weekdays; track w.day) {
             <button
               type="button"
-              [class.on]="store.settings().postDays.includes(w.day)"
-              [attr.aria-pressed]="store.settings().postDays.includes(w.day)"
+              [class.on]="store.channel().postDays.includes(w.day)"
+              [attr.aria-pressed]="store.channel().postDays.includes(w.day)"
               (click)="toggleDay(w.day)"
             >
               {{ w.name }}
@@ -147,7 +147,7 @@
     <section class="sec">
       <details>
         <summary>Thiết lập kênh</summary>
-        @let s = store.settings();
+        @let s = store.channel();
         <div class="grid2">
           <label>
             Tên kênh
@@ -155,7 +155,7 @@
               maxlength="60"
               placeholder="Chưa đặt"
               [value]="s.name"
-              (input)="store.editSettings({ name: $any($event.target).value })"
+              (input)="store.editChannel({ name: $any($event.target).value })"
             />
           </label>
           <label>
@@ -165,7 +165,7 @@
               [value]="s.postTime.slice(0, 5)"
               (change)="
                 $any($event.target).value &&
-                  store.editSettings({ postTime: $any($event.target).value + ':00' })
+                  store.editChannel({ postTime: $any($event.target).value + ':00' })
               "
             />
           </label>
@@ -175,7 +175,7 @@
               maxlength="1000"
               placeholder="Ví dụ: kể chuyện động vật Việt Nam, giọng vui, không lộ mặt"
               [value]="s.angle"
-              (input)="store.editSettings({ angle: $any($event.target).value })"
+              (input)="store.editChannel({ angle: $any($event.target).value })"
             ></textarea>
           </label>
           <label>

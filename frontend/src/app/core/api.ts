@@ -4,7 +4,7 @@ import {
   AiPrompt,
   AiRequest,
   AiResult,
-  ChannelSettings,
+  Channel,
   Idea,
   NewIdea,
   ScheduleResult,
@@ -27,8 +27,8 @@ export class Api {
   scriptIds = () => this.http.get<string[]>('/api/scripts/ids');
 
   videos = () => this.http.get<Video[]>('/api/videos');
-  createVideo = (ideaId?: string) =>
-    this.http.post<Video>('/api/videos', { ideaId: ideaId ?? null });
+  createVideo = (channelId: string, ideaId?: string) =>
+    this.http.post<Video>('/api/videos', { channelId, ideaId: ideaId ?? null });
   deleteVideo = (id: string) => this.http.delete<void>(`/api/videos/${id}`);
   restoreVideo = (id: string) => this.http.post<Video>(`/api/videos/${id}/restore`, null);
 
@@ -54,13 +54,13 @@ export class Api {
       { keepalive },
     );
 
-  schedule = (from: string, includeScripts: boolean) =>
-    this.http.post<ScheduleResult>('/api/schedule', { from, includeScripts });
+  schedule = (channelId: string, from: string, includeScripts: boolean) =>
+    this.http.post<ScheduleResult>('/api/schedule', { channelId, from, includeScripts });
   undoSchedule = (result: ScheduleResult) => this.http.post<void>('/api/schedule/undo', result);
 
-  settings = () => this.http.get<ChannelSettings>('/api/settings');
-  saveSettings = (settings: ChannelSettings) =>
-    this.http.put<ChannelSettings>('/api/settings', settings);
+  channels = () => this.http.get<Channel[]>('/api/channels');
+  saveChannel = (channel: Channel) =>
+    this.http.put<Channel>(`/api/channels/${channel.id}`, channel);
   stats = () => this.http.get<Stats>('/api/stats');
 
   aiStatus = () => this.http.get<{ enabled: boolean; model: string }>('/api/ai/status');

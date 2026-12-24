@@ -2,13 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Api } from './api';
-import { ChannelSettings, Idea, NewIdea, Script, Video, VideoPatch } from './models';
+import { Channel, Idea, NewIdea, Script, Video, VideoPatch } from './models';
 import { Toast } from './toast';
 
 const DRAFTS_KEY = 'xuong-kenh-ban-nhap';
 const RETRY_MS = 10_000;
 
-const DEFAULT_SETTINGS: ChannelSettings = {
+const DEFAULT_CHANNEL: Channel = {
+  id: '',
   name: '',
   angle: '',
   postDays: [2, 4, 0],
@@ -27,12 +28,12 @@ export class Store {
   readonly ideas = signal<Idea[]>([]);
   readonly scripts = signal<Script[]>([]);
   readonly scriptIds = signal<ReadonlySet<string>>(new Set());
-  readonly settings = signal<ChannelSettings>(DEFAULT_SETTINGS);
+  readonly channel = signal<Channel>(DEFAULT_CHANNEL);
   private readonly videoList = signal<Video[]>([]);
   private readonly pending = signal<ReadonlySet<string>>(new Set());
   private readonly busy = signal<ReadonlySet<string>>(new Set());
   private readonly failed = signal(false);
-  private readonly settingsDirty = signal(false);
+  private readonly channelDirty = signal(false);
   readonly loaded = signal(false);
   private readonly loadFailed = signal(false);
 
@@ -49,11 +50,11 @@ export class Store {
     if (this.loadFailed()) return 'offline';
     if (!this.loaded()) return 'loading';
     if (this.failed()) return 'failed';
-    return this.pending().size || this.busy().size || this.settingsDirty() ? 'saving' : 'saved';
+    return this.pending().size || this.busy().size || this.channelDirty() ? 'saving' : 'saved';
   });
 
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
-  private settingsTimer?: ReturnType<typeof setTimeout>;
+  private channelTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     document.addEventListener('visibilitychange', () => {
@@ -64,17 +65,17 @@ export class Store {
 
   async load() {
     try {
-      const [ideas, scripts, scriptIds, videos, settings] = await Promise.all([
+      const [ideas, scripts, scriptIds, videos, channels] = await Promise.all([
         firstValueFrom(this.api.ideas()),
         firstValueFrom(this.api.scripts()),
         firstValueFrom(this.api.scriptIds()),
         firstValueFrom(this.api.videos()),
-        firstValueFrom(this.api.settings()),
+        firstValueFrom(this.api.channels()),
       ]);
       this.ideas.set(ideas);
       this.scripts.set(scripts);
       this.scriptIds.set(new Set(scriptIds));
-      this.settings.set(settings);
+      this.channel.set(channels[0]);
       this.videoList.set(videos);
       this.loadFailed.set(false);
       this.loaded.set(true);
@@ -111,7 +112,9 @@ export class Store {
   }
 
   async createVideo(ideaId?: string): Promise<Video | null> {
-    const video = await this.attempt(() => firstValueFrom(this.api.createVideo(ideaId)));
+    const video = await this.attempt(() =>
+      firstValueFrom(this.api.createVideo(this.channel().id, ideaId)),
+    );
     if (!video) return null;
     this.put(video);
     void this.refreshScripts();
@@ -140,7 +143,7 @@ export class Store {
   async schedule(from: string, includeScripts: boolean) {
     await this.flushAll();
     const result = await this.attempt(() =>
-      firstValueFrom(this.api.schedule(from, includeScripts)),
+      firstValueFrom(this.api.schedule(this.channel().id, from, includeScripts)),
     );
     if (result) await this.refreshVideos();
     return result;
@@ -153,7 +156,7 @@ export class Store {
   }
 
   async flushAll(keepalive = false) {
-    this.flushSettings();
+    this.flushChannel();
     await Promise.all([...this.pending()].map((id) => this.flush(id, keepalive)));
   }
 
@@ -302,23 +305,23 @@ export class Store {
     if (saved) this.addIdeas([saved]);
   }
 
-  /* ---------- thiết lập kênh ---------- */
+  /* ---------- kênh ---------- */
 
-  editSettings(patch: Partial<ChannelSettings>) {
-    this.settings.update((s) => ({ ...s, ...patch }));
-    this.settingsDirty.set(true);
-    clearTimeout(this.settingsTimer);
-    this.settingsTimer = setTimeout(() => this.flushSettings(), 700);
+  editChannel(patch: Partial<Channel>) {
+    this.channel.update((c) => ({ ...c, ...patch }));
+    this.channelDirty.set(true);
+    clearTimeout(this.channelTimer);
+    this.channelTimer = setTimeout(() => this.flushChannel(), 700);
   }
 
-  private flushSettings() {
-    if (!this.settingsDirty()) return;
-    clearTimeout(this.settingsTimer);
-    const sent = this.settings();
-    this.api.saveSettings(sent).subscribe({
+  private flushChannel() {
+    if (!this.channelDirty()) return;
+    clearTimeout(this.channelTimer);
+    const sent = this.channel();
+    this.api.saveChannel(sent).subscribe({
       next: () => {
         this.failed.set(false);
-        if (this.settings() === sent) this.settingsDirty.set(false);
+        if (this.channel() === sent) this.channelDirty.set(false);
       },
       error: () => {
         this.failed.set(true);

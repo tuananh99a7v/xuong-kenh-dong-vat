@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using XuongKenh.Api.Data;
 using XuongKenh.Api.Domain;
@@ -8,30 +9,33 @@ public static class ChannelEndpoints
 {
     public static void MapChannel(this RouteGroupBuilder api)
     {
-        api.MapGet("/settings", async (AppDbContext db, CancellationToken ct) =>
-            SettingsDto.From(await db.Settings.AsNoTracking().SingleAsync(ct)));
+        api.MapGet("/channels", async (AppDbContext db, CancellationToken ct) =>
+            await db.Channels.AsNoTracking().OrderBy(x => x.CreatedAt).Select(x => ChannelDto.From(x)).ToListAsync(ct));
 
-        api.MapPut("/settings", async (SettingsDto request, AppDbContext db, CancellationToken ct) =>
+        api.MapPut("/channels/{id:guid}", async Task<Results<Ok<ChannelDto>, NotFound>> (Guid id, ChannelDto request, AppDbContext db, CancellationToken ct) =>
         {
-            var settings = await db.Settings.SingleAsync(ct);
-            settings.Name = request.Name.Trim();
-            settings.Angle = request.Angle.Trim();
-            settings.PostDays = [.. request.PostDays.Where(x => x is >= 0 and <= 6).Distinct()];
-            settings.PostTime = request.PostTime;
-            settings.Pace = request.Pace;
+            var channel = await db.Channels.FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (channel is null) return TypedResults.NotFound();
+
+            channel.Name = request.Name.Trim();
+            channel.Angle = request.Angle.Trim();
+            channel.PostDays = [.. request.PostDays.Where(x => x is >= 0 and <= 6).Distinct()];
+            channel.PostTime = request.PostTime;
+            channel.Pace = request.Pace;
             await db.SaveChangesAsync(ct);
-            return SettingsDto.From(settings);
+            return TypedResults.Ok(ChannelDto.From(channel));
         });
 
         // Lượt xem của một video là tổng trên các nền tảng đã đăng.
-        api.MapGet("/stats", async (AppDbContext db, CancellationToken ct) =>
+        api.MapGet("/stats", async (Guid? channelId, AppDbContext db, CancellationToken ct) =>
         {
-            var rows = await db.Videos.AsNoTracking()
+            var videos = db.Videos.AsNoTracking().Where(x => channelId == null || x.ChannelId == channelId);
+            var rows = await videos
                 .Select(x => new { x.Id, x.Title, x.Group, x.Format, Views = x.Posts.Sum(p => p.Views ?? 0) })
                 .Where(x => x.Views > 0)
                 .OrderByDescending(x => x.Views).ThenBy(x => x.Id)
                 .ToListAsync(ct);
-            var platforms = await db.Videos.AsNoTracking().SelectMany(x => x.Posts).Where(x => x.Views > 0)
+            var platforms = await videos.SelectMany(x => x.Posts).Where(x => x.Views > 0)
                 .GroupBy(x => x.Platform)
                 .Select(g => new { Platform = g.Key, Average = g.Average(x => (double)x.Views!.Value), Count = g.Count() })
                 .ToListAsync(ct);

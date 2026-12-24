@@ -7,6 +7,7 @@ export interface SourceRef {
 }
 
 export interface Scene {
+  id: string;
   narration: string;
   onScreenText: string;
   footage: string;
@@ -66,6 +67,7 @@ export interface VideoPost {
 export interface Video {
   id: string;
   version: number;
+  channelId: string;
   ideaId: string | null;
   title: string;
   group: string;
@@ -107,7 +109,8 @@ export type VideoPatch = Partial<
   >
 >;
 
-export interface ChannelSettings {
+export interface Channel {
+  id: string;
   name: string;
   angle: string;
   /** 0 là Chủ nhật. */
@@ -141,6 +144,7 @@ export type AiTask = 'script' | 'hooks' | 'ideas' | 'names';
 
 export interface AiRequest {
   task: AiTask;
+  channelId: string;
   videoId?: string;
   topic?: string;
   answer?: string;

@@ -10,6 +10,8 @@ public class SourceRef
 
 public class Scene
 {
+    /// <summary>Mã riêng để giọng và clip gắn đúng cảnh dù thứ tự đổi.</summary>
+    public Guid Id { get; set; }
     /// <summary>Lời đọc.</summary>
     public string Narration { get; set; } = "";
     public string OnScreenText { get; set; } = "";
@@ -18,7 +20,7 @@ public class Scene
     /// <summary>Từ khóa tiếng Anh để tìm cảnh.</summary>
     public string Keyword { get; set; } = "";
 
-    public Scene Copy() => new() { Narration = Narration, OnScreenText = OnScreenText, Footage = Footage, Keyword = Keyword };
+    public Scene Copy() => new() { Id = Guid.CreateVersion7(), Narration = Narration, OnScreenText = OnScreenText, Footage = Footage, Keyword = Keyword };
 }
 
 public class FootageCredit

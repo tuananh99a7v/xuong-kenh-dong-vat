@@ -34,9 +34,10 @@ public static class DbInitializer
         var knownScripts = await db.Scripts.IgnoreQueryFilters().Select(x => x.IdeaId).ToHashSetAsync(ct);
         for (var i = 0; i < scripts.Count; i++) scripts[i].SortOrder = i;
         var newScripts = scripts.Where(x => !knownScripts.Contains(x.IdeaId)).ToList();
+        foreach (var scene in newScripts.SelectMany(x => x.Scenes)) scene.Id = Guid.CreateVersion7();
         db.Scripts.AddRange(newScripts);
 
-        if (!await db.Settings.AnyAsync(ct)) db.Settings.Add(new ChannelSettings());
+        if (!await db.Channels.IgnoreQueryFilters().AnyAsync(ct)) db.Channels.Add(new Channel { Id = Guid.CreateVersion7(now), CreatedAt = now });
         await db.SaveChangesAsync(ct);
 
         var limit = now.AddDays(-30);

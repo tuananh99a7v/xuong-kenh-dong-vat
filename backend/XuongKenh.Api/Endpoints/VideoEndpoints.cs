@@ -12,9 +12,10 @@ public static class VideoEndpoints
     {
         var group = api.MapGroup("/videos");
 
-        group.MapGet("/", async (AppDbContext db, CancellationToken ct) =>
+        group.MapGet("/", async (Guid? channelId, AppDbContext db, CancellationToken ct) =>
         {
-            var videos = await db.Videos.AsNoTracking().Include(x => x.Posts).ToListAsync(ct);
+            var videos = await db.Videos.AsNoTracking().Include(x => x.Posts)
+                .Where(x => channelId == null || x.ChannelId == channelId).ToListAsync(ct);
             return videos.OrderBy(x => x.PublishDate ?? DateOnly.MaxValue).ThenBy(x => x.CreatedAt).ThenBy(x => x.Id).Select(VideoDto.From);
         });
 
@@ -28,15 +29,15 @@ public static class VideoEndpoints
             Video video;
             if (string.IsNullOrEmpty(request.IdeaId))
             {
-                video = factory.Blank();
+                video = factory.Blank(request.ChannelId);
             }
             else if (await db.Scripts.AsNoTracking().Include(x => x.Idea).FirstOrDefaultAsync(x => x.IdeaId == request.IdeaId, ct) is { } script)
             {
-                video = factory.FromScript(script);
+                video = factory.FromScript(script, request.ChannelId);
             }
             else if (await db.Ideas.AsNoTracking().FirstOrDefaultAsync(x => x.Id == request.IdeaId, ct) is { } idea)
             {
-                video = factory.FromIdea(idea);
+                video = factory.FromIdea(idea, request.ChannelId);
             }
             else
             {
@@ -49,14 +50,17 @@ public static class VideoEndpoints
         });
 
         // Trả về 409 kèm bản mới nhất khi video đã được sửa ở máy khác.
-        group.MapPut("/{id:guid}", async Task<Results<Ok<VideoDto>, NotFound, Conflict<VideoDto>>> (
+        group.MapPut("/{id:guid}", async Task<Results<Ok<VideoDto>, NotFound, Conflict<VideoDto>, ValidationProblem>> (
             Guid id, UpdateVideoRequest request, AppDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
             var video = await db.Videos.Include(x => x.Posts).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (video is null) return TypedResults.NotFound();
             if (video.Version != request.Version) return TypedResults.Conflict(VideoDto.From(video));
 
-            Apply(video, request, clock.GetUtcNow());
+            if (ResolveSceneIds(request.Scenes) is not { } scenes)
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["scenes"] = ["Hai cảnh trong video đang trùng mã, bạn tải lại trang rồi thử lại nhé"] });
+
+            Apply(video, request, scenes, clock.GetUtcNow());
             try
             {
                 await db.SaveChangesAsync(ct);
@@ -94,12 +98,26 @@ public static class VideoEndpoints
         });
     }
 
-    private static void Apply(Video video, UpdateVideoRequest request, DateTimeOffset now)
+    /// <summary>Sinh mã cho cảnh chưa có mã. Null nghĩa là trong video có hai cảnh trùng mã.</summary>
+    private static List<Scene>? ResolveSceneIds(List<Scene> scenes)
+    {
+        var resolved = scenes.Select(x => new Scene
+        {
+            Id = x.Id == Guid.Empty ? Guid.CreateVersion7() : x.Id,
+            Narration = x.Narration,
+            OnScreenText = x.OnScreenText,
+            Footage = x.Footage,
+            Keyword = x.Keyword,
+        }).ToList();
+        return resolved.Select(x => x.Id).Distinct().Count() == resolved.Count ? resolved : null;
+    }
+
+    private static void Apply(Video video, UpdateVideoRequest request, List<Scene> scenes, DateTimeOffset now)
     {
         video.Title = request.Title.Trim();
         video.Stage = request.Stage;
         video.PublishDate = request.PublishDate;
-        video.Scenes = request.Scenes;
+        video.Scenes = scenes;
         video.Caption = request.Caption;
         video.Tags = request.Tags;
         video.Facts = request.Facts;
