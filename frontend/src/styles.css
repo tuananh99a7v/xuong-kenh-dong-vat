@@ -517,6 +517,10 @@ summary {
   padding: 20px;
   border: 1.5px dashed var(--line);
   border-radius: 14px;
+  text-align: center;
+}
+.empty.on {
+  border-color: var(--pri);
 }
 #toast {
   top: auto;

@@ -7,6 +7,7 @@ using XuongKenh.Api.Endpoints;
 using XuongKenh.Api.Jobs;
 using XuongKenh.Api.Services;
 using XuongKenh.Api.Services.Ai;
+using XuongKenh.Api.Services.Media;
 
 var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;
@@ -29,10 +30,13 @@ services.AddOptions<ClaudeOptions>().Bind(builder.Configuration.GetSection("Clau
 });
 services.AddSingleton<IClaudeClient, ClaudeClient>();
 
+services.AddSingleton<IMediaStore, MediaStore>();
+
 services.AddScoped<JobQueue>();
 services.AddScoped<EchoHandler>();
 services.AddScoped<CleanupHandler>();
-List<JobHandlerInfo> jobHandlers = [JobHandlers.Describe<CleanupHandler>(JobLane.Light)];
+services.AddScoped<ProcessMediaHandler>();
+List<JobHandlerInfo> jobHandlers = [JobHandlers.Describe<CleanupHandler>(JobLane.Light), JobHandlers.Describe<ProcessMediaHandler>(JobLane.Light)];
 if (builder.Environment.IsDevelopment()) jobHandlers.Add(JobHandlers.Describe<EchoHandler>(JobLane.Light));
 services.AddSingleton(new JobHandlerRegistry(jobHandlers));
 if (runsWorker)
@@ -86,6 +90,7 @@ if (runsApi)
     api.MapChannel();
     api.MapAi();
     api.MapJobs();
+    api.MapMedia();
 
     if (app.Environment.IsDevelopment())
         api.MapPost("/dev/echo", async (EchoHandler.Params request, JobQueue queue, CancellationToken ct) =>

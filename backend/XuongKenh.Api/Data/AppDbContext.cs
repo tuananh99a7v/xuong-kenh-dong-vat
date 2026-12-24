@@ -12,6 +12,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Channel> Channels => Set<Channel>();
     public DbSet<Job> Jobs => Set<Job>();
     public DbSet<RecurringJob> RecurringJobs => Set<RecurringJob>();
+    public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -101,6 +102,30 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.ToTable("recurring_jobs");
             e.HasKey(x => x.Type);
             e.Property(x => x.Type).HasMaxLength(40).ValueGeneratedNever();
+        });
+
+        model.Entity<MediaAsset>(e =>
+        {
+            e.ToTable("media_assets");
+            e.HasQueryFilter(x => x.DeletedAt == null);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Origin).HasConversion<string>().HasMaxLength(12);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(12);
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.FilePath).HasMaxLength(300);
+            e.Property(x => x.PreviewPath).HasMaxLength(300);
+            e.Property(x => x.ThumbPath).HasMaxLength(300);
+            e.Property(x => x.ContentType).HasMaxLength(100);
+            e.Property(x => x.Sha256).HasMaxLength(64).IsFixedLength();
+            e.Property(x => x.Author).HasMaxLength(200);
+            e.Property(x => x.AuthorUrl).HasMaxLength(500);
+            e.Property(x => x.License).HasMaxLength(60);
+            e.Property(x => x.LicenseUrl).HasMaxLength(500);
+            e.Property(x => x.SourceUrl).HasMaxLength(500);
+            e.Property(x => x.ExternalId).HasMaxLength(120);
+            e.HasIndex(x => new { x.Kind, x.CreatedAt }).IsDescending(false, true);
+            e.HasIndex(x => new { x.Origin, x.ExternalId }).IsUnique().HasFilter("external_id IS NOT NULL AND deleted_at IS NULL").HasDatabaseName("ux_media_external");
         });
 
         UseSnakeCaseColumns(model);

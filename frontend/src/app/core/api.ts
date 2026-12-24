@@ -7,6 +7,9 @@ import {
   Channel,
   Idea,
   Job,
+  Media,
+  MediaKind,
+  MediaPatch,
   NewIdea,
   ScheduleResult,
   Script,
@@ -68,6 +71,18 @@ export class Api {
     this.http.get<Job[]>('/api/jobs', active ? { params: { active } } : {});
   cancelJob = (id: string) => this.http.post<void>(`/api/jobs/${id}/cancel`, null);
   retryJob = (id: string) => this.http.post<Job>(`/api/jobs/${id}/retry`, null);
+
+  media = (kind?: MediaKind) => this.http.get<Media[]>('/api/media', kind ? { params: { kind } } : {});
+  mediaOne = (id: string) => this.http.get<Media>(`/api/media/${id}`);
+  uploadMedia = (file: File, kind: MediaKind) => {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    body.append('kind', kind);
+    return this.http.post<Media>('/api/media', body, { reportProgress: true, observe: 'events' });
+  };
+  patchMedia = (id: string, patch: MediaPatch) => this.http.patch<Media>(`/api/media/${id}`, patch);
+  deleteMedia = (id: string) => this.http.delete<void>(`/api/media/${id}`);
+  restoreMedia = (id: string) => this.http.post<Media>(`/api/media/${id}/restore`, null);
 
   aiStatus = () => this.http.get<{ enabled: boolean; model: string }>('/api/ai/status');
   aiPrompt = (request: AiRequest) => this.http.post<AiPrompt>('/api/ai/prompt', request);

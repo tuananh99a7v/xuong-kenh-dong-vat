@@ -125,6 +125,36 @@ public class RecurringJob
     public DateTimeOffset NextRunAt { get; set; }
 }
 
+/// <summary>Một tệp trong kho: cảnh quay, ảnh, giọng, nhạc hoặc bản dựng. Ghi lại thông tin bản quyền lúc lấy về.</summary>
+public class MediaAsset
+{
+    public Guid Id { get; set; }
+    public MediaKind Kind { get; set; }
+    public MediaOrigin Origin { get; set; }
+    public MediaStatus Status { get; set; }
+    public string Title { get; set; } = "";
+    /// <summary>Tương đối so với thư mục kho.</summary>
+    public string FilePath { get; set; } = "";
+    /// <summary>Bản 540px để xem nhanh.</summary>
+    public string? PreviewPath { get; set; }
+    public string? ThumbPath { get; set; }
+    public string ContentType { get; set; } = "";
+    public long Bytes { get; set; }
+    public string? Sha256 { get; set; }
+    public int? Width { get; set; }
+    public int? Height { get; set; }
+    public int? DurationMs { get; set; }
+    public string Author { get; set; } = "";
+    public string AuthorUrl { get; set; } = "";
+    public string License { get; set; } = "";
+    public string LicenseUrl { get; set; } = "";
+    public string SourceUrl { get; set; } = "";
+    public string? ExternalId { get; set; }
+    public string Error { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? DeletedAt { get; set; }
+}
+
 /// <summary>Một kênh TikTok/YouTube. Hiện chỉ dùng kênh đầu tiên, màn quản lý nhiều kênh ở prompt 21.</summary>
 public class Channel
 {

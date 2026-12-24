@@ -40,7 +40,7 @@ export class App {
       name: 'Ý tưởng',
       icon: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 11c.6.5.5 1 .5 1.5h6c0-.5-.1-1 .5-1.5A6 6 0 0 0 12 3Z',
     },
-    { path: '/canh-quay', name: 'Cảnh, luật', icon: 'M3 7h12v10H3ZM15 11l6-3v8l-6-3' },
+    { path: '/kho-canh', name: 'Kho cảnh', icon: 'M3 7h12v10H3ZM15 11l6-3v8l-6-3' },
     { path: '/ket-qua', name: 'Kết quả', icon: 'M5 20v-7M12 20V5M19 20v-10' },
   ];
 

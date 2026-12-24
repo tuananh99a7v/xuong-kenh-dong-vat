@@ -15,8 +15,8 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/ideas').then((m) => m.Ideas),
   },
   {
-    path: 'canh-quay',
-    title: `Cảnh quay và luật | ${APP}`,
+    path: 'kho-canh',
+    title: `Kho cảnh | ${APP}`,
     loadComponent: () => import('./pages/footage').then((m) => m.Footage),
   },
   {

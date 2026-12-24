@@ -78,6 +78,30 @@ public record ChannelDto(
     public static ChannelDto From(Channel x) => new(x.Id, x.Name, x.Angle, x.PostDays, x.PostTime, x.Pace);
 }
 
+/// <param name="Kind">Loại người dùng khai, dùng để so với ruột tệp thật đọc bằng ffprobe.</param>
+public record MediaForm(
+    MediaKind Kind,
+    [StringLength(200)] string? Title,
+    [StringLength(200)] string? Author,
+    [StringLength(500)] string? AuthorUrl,
+    [StringLength(60)] string? License,
+    [StringLength(500)] string? LicenseUrl,
+    [StringLength(500)] string? SourceUrl);
+
+public record MediaPatchRequest(
+    [StringLength(200)] string? Title,
+    [StringLength(200)] string? Author,
+    [StringLength(500)] string? AuthorUrl,
+    [StringLength(60)] string? License,
+    [StringLength(500)] string? LicenseUrl);
+
+public record MediaDto(Guid Id, MediaKind Kind, MediaOrigin Origin, MediaStatus Status, string Title, long Bytes, int? Width, int? Height,
+    int? DurationMs, string Author, string AuthorUrl, string License, string LicenseUrl, string SourceUrl, string Error, DateTimeOffset CreatedAt)
+{
+    public static MediaDto From(MediaAsset x) => new(x.Id, x.Kind, x.Origin, x.Status, x.Title, x.Bytes, x.Width, x.Height,
+        x.DurationMs, x.Author, x.AuthorUrl, x.License, x.LicenseUrl, x.SourceUrl, x.Error, x.CreatedAt);
+}
+
 public record JobDto(Guid Id, string Type, JobStatus Status, Guid? VideoId, int Progress, string Message, string Error,
     DateTimeOffset CreatedAt, DateTimeOffset? FinishedAt)
 {

@@ -1,7 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { LICENSES } from '../core/catalog';
+import { MediaLibrary } from '../core/media';
+import { Media, MediaKind, MediaPatch } from '../core/models';
 import { fold } from '../core/script-text';
 import { Store } from '../core/store';
+import { Toast } from '../core/toast';
 import { FootageLinks } from '../shared/footage-links';
+
+const KIND_BY_MIME: Record<string, MediaKind> = { video: 'video', image: 'image', audio: 'audio' };
 
 /** Điều khoản đọc ngày 24/12/2026. */
 const LIBRARIES = [
@@ -62,10 +68,57 @@ const LIBRARIES = [
   imports: [FootageLinks],
   templateUrl: './footage.html',
 })
-export class Footage {
+export class Footage implements OnInit {
   protected readonly store = inject(Store);
+  protected readonly library = inject(MediaLibrary);
+  private readonly toast = inject(Toast);
+  protected readonly licenses = LICENSES;
   protected readonly libraries = LIBRARIES;
   protected readonly query = signal('');
+  protected readonly tab = signal<'minh' | 'mang'>('minh');
+  protected readonly dragOver = signal(false);
+
+  ngOnInit() {
+    void this.library.load();
+  }
+
+  protected onFileInput(input: HTMLInputElement) {
+    this.addFiles(input.files);
+    input.value = '';
+  }
+
+  protected onDrop(event: DragEvent) {
+    event.preventDefault();
+    this.dragOver.set(false);
+    this.addFiles(event.dataTransfer?.files ?? null);
+  }
+
+  private addFiles(files: FileList | null) {
+    if (!files) return;
+    for (const file of Array.from(files)) {
+      const prefix = file.type.split('/')[0];
+      const kind = KIND_BY_MIME[prefix];
+      if (!kind) {
+        this.toast.show(`"${file.name}" không phải ảnh, video hay âm thanh`);
+        continue;
+      }
+      this.library.upload(file, kind);
+    }
+  }
+
+  protected setField(media: Media, field: keyof MediaPatch, value: string) {
+    void this.library.patch(media.id, { [field]: value });
+  }
+
+  protected async remove(media: Media) {
+    await this.library.remove(media.id);
+  }
+
+  protected durationText(ms: number | null) {
+    if (ms === null) return '';
+    const seconds = Math.round(ms / 1000);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
 
   private readonly match = computed(() => {
     const q = fold(this.query().trim());

@@ -18,3 +18,7 @@ public enum VideoStage { Idea, Writing, Production, Ready, Posted }
 public enum Platform { YouTube, TikTok }
 
 public enum JobStatus { Queued, Running, Done, Failed, Canceled }
+
+public enum MediaKind { Video, Image, Audio, Render }
+public enum MediaOrigin { Upload, Recording, Tts, Pexels, Pixabay, Commons, Render }
+public enum MediaStatus { Processing, Ready, Failed }

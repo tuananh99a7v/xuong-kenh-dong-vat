@@ -121,6 +121,37 @@ export interface Channel {
   pace: number;
 }
 
+export type MediaKind = 'video' | 'image' | 'audio' | 'render';
+export type MediaOrigin = 'upload' | 'recording' | 'tts' | 'pexels' | 'pixabay' | 'commons' | 'render';
+export type MediaStatus = 'processing' | 'ready' | 'failed';
+
+export interface Media {
+  id: string;
+  kind: MediaKind;
+  origin: MediaOrigin;
+  status: MediaStatus;
+  title: string;
+  bytes: number;
+  width: number | null;
+  height: number | null;
+  durationMs: number | null;
+  author: string;
+  authorUrl: string;
+  license: string;
+  licenseUrl: string;
+  sourceUrl: string;
+  error: string;
+  createdAt: string;
+}
+
+export interface MediaPatch {
+  title?: string;
+  author?: string;
+  authorUrl?: string;
+  license?: string;
+  licenseUrl?: string;
+}
+
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'canceled';
 
 export interface Job {

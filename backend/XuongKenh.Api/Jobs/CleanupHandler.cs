@@ -1,28 +1,55 @@
 using Microsoft.EntityFrameworkCore;
 using XuongKenh.Api.Data;
+using XuongKenh.Api.Services.Media;
 
 namespace XuongKenh.Api.Jobs;
 
-/// <summary>Dọn mỗi đêm 03:30: ý tưởng và video xóa mềm quá 30 ngày, việc nền đã xong quá 30 ngày.</summary>
-public class CleanupHandler(AppDbContext db, TimeProvider clock) : IJobHandler
+/// <summary>Dọn mỗi đêm 03:30: ý tưởng, video và tệp xóa mềm quá 30 ngày, việc nền đã xong quá 30 ngày,
+/// thư mục tạm quá 1 ngày.</summary>
+public class CleanupHandler(AppDbContext db, IMediaStore store, TimeProvider clock) : IJobHandler
 {
     public static string Type => "Cleanup";
     public static int MaxAttempts => 3;
 
     public async Task<object?> RunAsync(JobContext job, CancellationToken ct)
     {
-        var limit = clock.GetUtcNow().AddDays(-30);
+        var now = clock.GetUtcNow();
+        var limit = now.AddDays(-30);
 
         job.Report(10, "Dọn ý tưởng và video đã xóa quá 30 ngày");
         var purgedVideos = await db.Videos.IgnoreQueryFilters().Where(x => x.DeletedAt < limit).ExecuteDeleteAsync(ct);
         var purgedIdeas = await db.Ideas.IgnoreQueryFilters().Where(x => x.DeletedAt < limit).ExecuteDeleteAsync(ct);
 
-        job.Report(80, "Dọn việc nền đã xong quá 30 ngày");
+        job.Report(40, "Dọn tệp đã xóa quá 30 ngày và không còn dùng");
+        var deletedMedia = await db.MediaAssets.IgnoreQueryFilters().Where(x => x.DeletedAt < limit).ToListAsync(ct);
+        var purgedMedia = 0;
+        foreach (var media in deletedMedia)
+        {
+            if ((await MediaUsage.VideosUsingAsync(db, media.Id, ct)).Count > 0) continue;
+            store.Delete(media.FilePath);
+            store.Delete(media.PreviewPath);
+            store.Delete(media.ThumbPath);
+            db.MediaAssets.Remove(media);
+            purgedMedia++;
+        }
+        await db.SaveChangesAsync(ct);
+
+        job.Report(70, "Dọn thư mục tạm quá 1 ngày");
+        var purgedTemp = 0;
+        var tempLimit = now.AddDays(-1);
+        foreach (var path in Directory.EnumerateFiles(store.TempDirectory))
+        {
+            if (File.GetLastWriteTimeUtc(path) >= tempLimit.UtcDateTime) continue;
+            File.Delete(path);
+            purgedTemp++;
+        }
+
+        job.Report(90, "Dọn việc nền đã xong quá 30 ngày");
         var purgedJobs = await db.Jobs
             .Where(x => x.FinishedAt != null && x.FinishedAt < limit)
             .ExecuteDeleteAsync(ct);
 
         job.Report(100, "Xong");
-        return new { purgedVideos, purgedIdeas, purgedJobs };
+        return new { purgedVideos, purgedIdeas, purgedMedia, purgedTemp, purgedJobs };
     }
 }
