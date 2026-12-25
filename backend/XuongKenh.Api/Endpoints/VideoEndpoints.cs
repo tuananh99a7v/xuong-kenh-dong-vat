@@ -151,6 +151,7 @@ public static class VideoEndpoints
         video.AiDraft = request.AiDraft;
         video.Credits = request.Credits;
         video.DoneChecks = [.. request.DoneChecks.Distinct()];
+        video.SpeciesId = request.SpeciesId;
         video.UpdatedAt = now;
 
         foreach (var platform in Enum.GetValues<Platform>())

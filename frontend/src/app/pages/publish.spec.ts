@@ -67,6 +67,7 @@ describe('PublishPage, gửi sang TikTok', () => {
     ]);
     http.expectOne('/api/accounts?channelId=c1').flush([]);
     http.expectOne('/api/videos/v1/publications').flush([]);
+    http.expectOne('/api/videos/v1/edit').flush({ settings: {}, scenes: [], totalMs: 0, canRender: false });
     component = fixture.componentInstance as unknown as TestablePublish;
   });
 
@@ -150,6 +151,7 @@ describe('PublishPage, đăng YouTube', () => {
     ]);
     http.expectOne('/api/accounts?channelId=c1').flush(accounts);
     http.expectOne('/api/videos/v1/publications').flush(publications);
+    http.expectOne('/api/videos/v1/edit').flush({ settings: {}, scenes: [], totalMs: 0, canRender: false });
     // loadYouTubeState tự chạy qua effect, không có handle để await trực tiếp; nhường việc một nhịp
     // macrotask để toàn bộ chuỗi microtask của Promise.all bên trong nó chạy xong trước khi đọc kết quả.
     await new Promise((r) => setTimeout(r, 0));
@@ -201,5 +203,45 @@ describe('PublishPage, đăng YouTube', () => {
     const req = http.expectOne('/api/publications/p1/retry');
     req.flush({ id: 'p1', platform: 'youTube', mode: 'now', status: 'queued', title: 'x', publishAt: null, externalUrl: '', error: '', jobId: null, updatedAt: new Date().toISOString() });
     await promise;
+  });
+});
+
+type TestableLoaiCheck = { loaiChecked: { (): boolean }; toggleCheck(check: string, on: boolean): void };
+const VIDEO_WITH_SPECIES = { ...VIDEO, speciesId: 'sp1', doneChecks: [] } as unknown as Video;
+
+describe('PublishPage, mục kiểm tra loai tự tính theo clip đã xác nhận', () => {
+  async function setupWithClips(clips: { speciesOk: boolean }[]) {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    TestBed.inject(Store).put(VIDEO_WITH_SPECIES);
+    const fixture = TestBed.createComponent(PublishPage);
+    fixture.componentRef.setInput('id', 'v1');
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+
+    http.expectOne('/api/videos/v1/renders').flush([]);
+    http.expectOne('/api/accounts?channelId=c1').flush([]);
+    http.expectOne('/api/videos/v1/publications').flush([]);
+    http.expectOne('/api/videos/v1/edit').flush({ settings: {}, scenes: [{ sceneId: 's1', voiceMs: 0, frames: 0, clips, problems: [] }], totalMs: 0, canRender: false });
+    await new Promise((r) => setTimeout(r, 0));
+    return { component: fixture.componentInstance as unknown as TestableLoaiCheck, http };
+  }
+
+  it('còn clip chưa xác nhận thì chưa đạt, không tích tay được', async () => {
+    const { component, http } = await setupWithClips([{ speciesOk: true }, { speciesOk: false }]);
+    expect(component.loaiChecked()).toBe(false);
+    component.toggleCheck('loai', true);
+    http.verify(); // không có yêu cầu nào khác đang chờ: store.edit (PUT) không được gọi vì bị chặn ngay trong toggleCheck
+  });
+
+  it('mọi clip đã xác nhận đúng loài thì tự đạt', async () => {
+    const { component, http } = await setupWithClips([{ speciesOk: true }, { speciesOk: true }]);
+    expect(component.loaiChecked()).toBe(true);
+    http.verify();
+  });
+
+  it('chưa có clip nào thì chưa đạt', async () => {
+    const { component, http } = await setupWithClips([]);
+    expect(component.loaiChecked()).toBe(false);
+    http.verify();
   });
 });

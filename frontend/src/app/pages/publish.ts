@@ -7,7 +7,7 @@ import { Api } from '../core/api';
 import { CHECKS } from '../core/catalog';
 import { Clipboard } from '../core/clipboard';
 import { Jobs } from '../core/jobs';
-import { Account, Publication, PublishMode, Render } from '../core/models';
+import { Account, Edit, Publication, PublishMode, Render } from '../core/models';
 import { captionOf } from '../core/script-text';
 import { Store } from '../core/store';
 import { Toast } from '../core/toast';
@@ -41,6 +41,7 @@ export class PublishPage {
   constructor() {
     effect(() => void this.loadRenders(this.id()));
     effect(() => void this.loadYouTubeState(this.id()));
+    effect(() => void this.loadEdit(this.id()));
     inject(DestroyRef).onDestroy(() => clearInterval(this.pollTimer));
   }
 
@@ -210,9 +211,29 @@ export class PublishPage {
   protected toggleCheck(check: string, on: boolean) {
     const video = this.video();
     if (!video) return;
+    if (check === 'loai' && video.speciesId) return; // tự tính theo clip đã xác nhận, không tích tay được
     const others = video.doneChecks.filter((x) => x !== check);
     this.store.edit(video.id, { doneChecks: on ? [...others, check] : others });
   }
+
+  /* ---------- "loai" tự đạt theo clip đã xác nhận khi video có loài (prompt 16 mục 7) ---------- */
+
+  protected readonly edit = signal<Edit | null>(null);
+
+  private async loadEdit(videoId: string) {
+    try {
+      this.edit.set(await firstValueFrom(this.api.edit(videoId)));
+    } catch {
+      // Chỉ ảnh hưởng tới việc hiện mục "loai" tự động, không chặn phần còn lại của trang.
+    }
+  }
+
+  protected readonly loaiChecked = computed(() => {
+    const video = this.video();
+    if (!video?.speciesId) return video?.doneChecks.includes('loai') ?? false;
+    const clips = (this.edit()?.scenes ?? []).flatMap((s) => s.clips);
+    return clips.length > 0 && clips.every((c) => c.speciesOk);
+  });
 
   /* ---------- gửi sang TikTok: bấm lần 1 tải tệp, lần 2 mới mở bảng chia sẻ ---------- */
 

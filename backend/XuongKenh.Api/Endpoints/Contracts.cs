@@ -6,10 +6,10 @@ namespace XuongKenh.Api.Endpoints;
 
 public record IdeaDto(string Id, string Group, string Format, string Animal, string EnglishName, string ScientificName,
     string Hook, string Fact, string Caution, string Angle, List<string> Keywords, List<SourceRef> Sources,
-    IdeaOrigin Origin, bool IsChecked, bool IsBreaking, DateTimeOffset CreatedAt)
+    IdeaOrigin Origin, bool IsChecked, bool IsBreaking, Guid? SpeciesId, DateTimeOffset CreatedAt)
 {
     public static IdeaDto From(Idea x) => new(x.Id, x.Group, x.Format, x.Animal, x.EnglishName, x.ScientificName, x.Hook, x.Fact,
-        x.Caution, x.Angle, x.Keywords, x.Sources, x.Origin, x.IsChecked, x.IsBreaking, x.CreatedAt);
+        x.Caution, x.Angle, x.Keywords, x.Sources, x.Origin, x.IsChecked, x.IsBreaking, x.SpeciesId, x.CreatedAt);
 }
 
 public record CreateIdeaRequest(
@@ -35,14 +35,14 @@ public record PostDto(
 public record VideoDto(Guid Id, uint Version, Guid ChannelId, string? IdeaId, string Title, string Group, string Format, VideoStage Stage,
     DateOnly? PublishDate, List<Scene> Scenes, string Caption, string Tags, string Facts, string Caution, string PersonalPrompt,
     List<SourceRef> Sources, bool SourcesUnchecked, bool AiDraft, List<FootageCredit> Credits, List<FootageCredit> ClipCredits,
-    List<string> DoneChecks, List<PostDto> Posts, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
+    List<string> DoneChecks, List<PostDto> Posts, Guid? SpeciesId, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
 {
     /// <param name="clipCredits">Tính từ tác giả và giấy phép của clip đang dùng, đọc bằng ClipCreditsLoader.</param>
     public static VideoDto From(Video x, List<FootageCredit> clipCredits) => new(x.Id, x.Version, x.ChannelId, x.IdeaId, x.Title, x.Group, x.Format, x.Stage, x.PublishDate,
         x.Scenes, x.Caption, x.Tags, x.Facts, x.Caution, x.PersonalPrompt, x.Sources, x.SourcesUnchecked, x.AiDraft, x.Credits, clipCredits,
         x.DoneChecks,
         [.. x.Posts.OrderBy(p => p.Platform).Select(p => new PostDto(p.Platform, p.Url, p.Views, p.Retention, p.Likes, p.NewFollowers))],
-        x.CreatedAt, x.UpdatedAt);
+        x.SpeciesId, x.CreatedAt, x.UpdatedAt);
 }
 
 /// <param name="IdeaId">Bỏ trống để tạo video trống. Ý có kịch bản viết sẵn thì dùng luôn kịch bản đó.</param>
@@ -62,7 +62,8 @@ public record UpdateVideoRequest(
     bool AiDraft,
     [Required, MaxLength(100)] List<FootageCredit> Credits,
     [Required, MaxLength(20)] List<string> DoneChecks,
-    [Required, MaxLength(2)] List<PostDto> Posts);
+    [Required, MaxLength(2)] List<PostDto> Posts,
+    Guid? SpeciesId);
 
 /// <param name="From">Ngày bắt đầu theo giờ máy của người dùng.</param>
 public record ScheduleRequest(Guid ChannelId, DateOnly From, bool IncludeScripts);
@@ -212,3 +213,18 @@ public record PublishRequest(Platform Platform, PublishMode Mode, Guid RenderId,
 
 public record PublicationDto(Guid Id, Platform Platform, PublishMode Mode, PublicationStatus Status, string Title,
     DateTimeOffset? PublishAt, string ExternalUrl, string Error, Guid? JobId, DateTimeOffset UpdatedAt);
+
+public record LookalikeDto([Required, StringLength(120)] string Name, [Required(AllowEmptyStrings = true), StringLength(500)] string HowToTell);
+
+public record SpeciesDto(Guid Id, string ViName, string EnglishName, string ScientificName, string AcceptedName, string MatchType,
+    List<LookalikeDto> Lookalikes, DateTimeOffset? CheckedAt)
+{
+    public static SpeciesDto From(Species x) => new(x.Id, x.ViName, x.EnglishName, x.ScientificName, x.AcceptedName, x.MatchType,
+        [.. x.Lookalikes.Select(l => new LookalikeDto(l.Name, l.HowToTell))], x.CheckedAt);
+}
+
+public record SpeciesRequest(
+    [Required, StringLength(120, MinimumLength = 1)] string ViName,
+    [Required(AllowEmptyStrings = true), StringLength(120)] string EnglishName,
+    [Required, StringLength(120, MinimumLength = 1)] string ScientificName,
+    [Required, MaxLength(20)] List<LookalikeDto> Lookalikes);

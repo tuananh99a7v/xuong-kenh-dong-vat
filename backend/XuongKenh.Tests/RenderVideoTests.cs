@@ -145,7 +145,7 @@ public class RenderVideoTests(ApiFactory factory) : IClassFixture<ApiFactory>
             new() { Narration = "", OnScreenText = "Cảnh ba không lời" },
         ];
         var request = new UpdateVideoRequest(video.Version, video.Title, video.Stage, video.PublishDate, scenes,
-            video.Caption, video.Tags, video.Facts, video.Sources, video.AiDraft, video.Credits, video.DoneChecks, video.Posts);
+            video.Caption, video.Tags, video.Facts, video.Sources, video.AiDraft, video.Credits, video.DoneChecks, video.Posts, video.SpeciesId);
         var put = await client.PutAsJsonAsync($"/api/videos/{video.Id}", request, Json);
         put.EnsureSuccessStatusCode();
         video = (await put.Content.ReadFromJsonAsync<VideoDto>(Json))!;

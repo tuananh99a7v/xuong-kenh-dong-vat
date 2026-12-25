@@ -193,4 +193,33 @@ public class EditEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
             await client.DeleteAsync($"/api/videos/{staleVideo.Id}");
         }
     }
+
+    /// <summary>prompt 16 mục 6: nút "Đúng loài" đặt speciesOk true, đổi sang clip khác thì mất xác nhận —
+    /// cơ chế reset nằm ở giao diện (clip mới luôn speciesOk:false), máy chủ chỉ cần lưu đúng giá trị gửi lên.</summary>
+    [Fact]
+    public async Task Danh_dau_dung_loai_duoc_luu_lai_doi_sang_clip_khac_thi_mat_xac_nhan()
+    {
+        var (_, video) = await CreateVideoAsync();
+        var sceneId = video.Scenes[0].Id;
+        var a = await SeedMediaAsync();
+        var b = await SeedMediaAsync();
+
+        try
+        {
+            var put = await PutClipsAsync(video.Id, sceneId, new ClipDto(a, 0, 1000, ClipFit.Cover, 0.5, true));
+            put.EnsureSuccessStatusCode();
+            var edit = (await put.Content.ReadFromJsonAsync<EditDto>(Json))!;
+            Assert.True(edit.Scenes.Single(x => x.SceneId == sceneId).Clips.Single().SpeciesOk);
+
+            // Đổi sang clip khác (asset b): giao diện luôn gửi speciesOk:false cho clip mới thêm.
+            var swapped = await PutClipsAsync(video.Id, sceneId, new ClipDto(b, 0, 1000, ClipFit.Cover, 0.5, false));
+            swapped.EnsureSuccessStatusCode();
+            var editAfter = (await swapped.Content.ReadFromJsonAsync<EditDto>(Json))!;
+            Assert.False(editAfter.Scenes.Single(x => x.SceneId == sceneId).Clips.Single().SpeciesOk);
+        }
+        finally
+        {
+            await client.DeleteAsync($"/api/videos/{video.Id}");
+        }
+    }
 }

@@ -1,0 +1,74 @@
+{
+    "usage": {
+        "key": "4262655",
+        "name": "Pseudoryx nghetinhensis Dung, Giao, Chinh, Tuoc, Arctander & MacKinnon, 1993",
+        "canonicalName": "Pseudoryx nghetinhensis",
+        "authorship": "Dung, Giao, Chinh, Tuoc, Arctander & MacKinnon, 1993",
+        "rank": "SPECIES",
+        "code": "ZOOLOGICAL",
+        "status": "ACCEPTED",
+        "genericName": "Pseudoryx",
+        "specificEpithet": "nghetinhensis",
+        "type": "SCIENTIFIC",
+        "formattedName": "<i>Pseudoryx</i> <i>nghetinhensis</i> Dung, Giao, Chinh, Tuoc, Arctander & MacKinnon, 1993"
+    },
+    "classification": [
+        {
+            "key": "1",
+            "name": "Animalia",
+            "rank": "KINGDOM"
+        },
+        {
+            "key": "44",
+            "name": "Chordata",
+            "rank": "PHYLUM"
+        },
+        {
+            "key": "359",
+            "name": "Mammalia",
+            "rank": "CLASS"
+        },
+        {
+            "key": "731",
+            "name": "Artiodactyla",
+            "rank": "ORDER"
+        },
+        {
+            "key": "9614",
+            "name": "Bovidae",
+            "rank": "FAMILY"
+        },
+        {
+            "key": "4262654",
+            "name": "Pseudoryx",
+            "rank": "GENUS"
+        },
+        {
+            "key": "4262655",
+            "name": "Pseudoryx nghetinhensis",
+            "rank": "SPECIES"
+        }
+    ],
+    "diagnostics": {
+        "matchType": "VARIANT",
+        "confidence": 85,
+        "timeTaken": 4,
+        "timings": {
+            "nameNRank": 0,
+            "sciNameMatch": 5,
+            "nameParse": 0,
+            "luceneMatch": 5
+        }
+    },
+    "additionalStatus": [
+        {
+            "clbDatasetKey": "53131",
+            "datasetAlias": "IUCN",
+            "datasetKey": "19491596-35ae-4a91-9a98-85cf505f1bd3",
+            "status": "CRITICALLY_ENDANGERED",
+            "statusCode": "CR",
+            "sourceId": "18597"
+        }
+    ],
+    "synonym": false
+}

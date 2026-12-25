@@ -23,6 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Mẫu trả lời GBIF thật đã lưu (prompt 16 bước 1), dùng làm dữ liệu test thay vì đoán kiểu. -->
+    <Content Include="Mau\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 

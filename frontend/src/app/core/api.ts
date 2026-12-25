@@ -21,6 +21,8 @@ import {
   Publication,
   PublishRequest,
   Render,
+  Species,
+  SpeciesRequest,
   RenderProfile,
   ScheduleResult,
   Script,
@@ -73,6 +75,7 @@ export class Api {
         credits: v.credits,
         doneChecks: v.doneChecks,
         posts: v.posts,
+        speciesId: v.speciesId,
       },
       { keepalive },
     );
@@ -163,6 +166,11 @@ export class Api {
   accounts = (channelId: string) => this.http.get<Account[]>('/api/accounts', { params: { channelId } });
   connectUrl = (platform: Platform, channelId: string) => `/api/accounts/${platform}/connect?channelId=${channelId}`;
   disconnectAccount = (id: string) => this.http.delete<void>(`/api/accounts/${id}`);
+
+  species = (q?: string) => this.http.get<Species[]>('/api/species', q ? { params: { q } } : {});
+  addSpecies = (request: SpeciesRequest) => this.http.post<Species>('/api/species', request);
+  saveSpecies = (id: string, request: SpeciesRequest) => this.http.put<Species>(`/api/species/${id}`, request);
+  matchSpecies = (id: string) => this.http.post<Species>(`/api/species/${id}/match`, null);
 
   publications = (videoId: string) => this.http.get<Publication[]>(`/api/videos/${videoId}/publications`);
   publish = (videoId: string, request: PublishRequest) =>

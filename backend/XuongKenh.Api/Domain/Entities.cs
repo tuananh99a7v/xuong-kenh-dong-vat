@@ -23,6 +23,8 @@ public class Idea
     public bool IsChecked { get; set; }
     /// <summary>Tin còn mới, cần kiểm tra lại trước khi đăng.</summary>
     public bool IsBreaking { get; set; }
+    /// <summary>Gắn tự động theo tên khoa học trùng với một loài đã có (prompt 16).</summary>
+    public Guid? SpeciesId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
 }
@@ -68,6 +70,9 @@ public class Video
     /// <summary>Mã các mục đã tích trong danh sách kiểm tra trước khi đăng.</summary>
     public List<string> DoneChecks { get; set; } = [];
     public List<VideoPost> Posts { get; set; } = [];
+    /// <summary>Loài video đang nói tới (prompt 16). Có giá trị thì mục kiểm tra "loai" tự tính theo clip
+    /// đã xác nhận, không tích tay được nữa.</summary>
+    public Guid? SpeciesId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
@@ -338,4 +343,22 @@ public class Publication
     public DateTimeOffset ConfirmedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+}
+
+/// <summary>Loài đang nói tới trong ý tưởng/video, đối chiếu tên khoa học với GBIF, kèm loài dễ nhầm.</summary>
+public class Species
+{
+    public Guid Id { get; set; }
+    public string ViName { get; set; } = "";
+    public string EnglishName { get; set; } = "";
+    public string ScientificName { get; set; } = "";
+    /// <summary>Mã GBIF của loài được chấp nhận, rỗng khi chưa đối chiếu hay GBIF không khớp.</summary>
+    public string? GbifKey { get; set; }
+    public string AcceptedName { get; set; } = "";
+    /// <summary>Nguyên văn chữ GBIF trả về: EXACT, VARIANT, FUZZY, NONE... Rỗng là chưa đối chiếu.</summary>
+    public string MatchType { get; set; } = "";
+    public List<Lookalike> Lookalikes { get; set; } = [];
+    /// <summary>Có giá trị khi lần gọi GBIF gần nhất thành công (dù khớp hay không).</summary>
+    public DateTimeOffset? CheckedAt { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
 }

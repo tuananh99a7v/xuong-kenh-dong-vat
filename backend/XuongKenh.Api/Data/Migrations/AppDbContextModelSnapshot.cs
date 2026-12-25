@@ -355,6 +355,10 @@ namespace XuongKenh.Api.Data.Migrations
                         .HasColumnType("character varying(120)")
                         .HasColumnName("scientific_name");
 
+                    b.Property<Guid?>("SpeciesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("species_id");
+
                     b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Sources", "XuongKenh.Api.Domain.Idea.Sources#SourceRef", b1 =>
                         {
                             b1.IsRequired();
@@ -373,6 +377,8 @@ namespace XuongKenh.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Group");
+
+                    b.HasIndex("SpeciesId");
 
                     b.ToTable("ideas", (string)null);
                 });
@@ -957,6 +963,79 @@ namespace XuongKenh.Api.Data.Migrations
                     b.ToTable("script_templates", (string)null);
                 });
 
+            modelBuilder.Entity("XuongKenh.Api.Domain.Species", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AcceptedName")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasDefaultValue("")
+                        .HasColumnName("accepted_name");
+
+                    b.Property<DateTimeOffset?>("CheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("EnglishName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("english_name");
+
+                    b.Property<string>("GbifKey")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("gbif_key");
+
+                    b.Property<string>("MatchType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("")
+                        .HasColumnName("match_type");
+
+                    b.Property<string>("ScientificName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("scientific_name");
+
+                    b.Property<string>("ViName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("vi_name");
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Lookalikes", "XuongKenh.Api.Domain.Species.Lookalikes#Lookalike", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("HowToTell")
+                                .IsRequired();
+
+                            b1.Property<string>("Name")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("lookalikes")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.ToTable("species", (string)null);
+                });
+
             modelBuilder.Entity("XuongKenh.Api.Domain.TtsUsage", b =>
                 {
                     b.Property<string>("Provider")
@@ -1098,6 +1177,10 @@ namespace XuongKenh.Api.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("sources_unchecked");
 
+                    b.Property<Guid?>("SpeciesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("species_id");
+
                     b.Property<string>("Stage")
                         .IsRequired()
                         .HasMaxLength(12)
@@ -1188,6 +1271,8 @@ namespace XuongKenh.Api.Data.Migrations
                     b.HasIndex("IdeaId");
 
                     b.HasIndex("PublishDate");
+
+                    b.HasIndex("SpeciesId");
 
                     b.ToTable("videos", (string)null);
                 });
@@ -1318,6 +1403,14 @@ namespace XuongKenh.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("XuongKenh.Api.Domain.Idea", b =>
+                {
+                    b.HasOne("XuongKenh.Api.Domain.Species", null)
+                        .WithMany()
+                        .HasForeignKey("SpeciesId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("XuongKenh.Api.Domain.Job", b =>
                 {
                     b.HasOne("XuongKenh.Api.Domain.Video", null)
@@ -1410,6 +1503,11 @@ namespace XuongKenh.Api.Data.Migrations
                     b.HasOne("XuongKenh.Api.Domain.Idea", "Idea")
                         .WithMany()
                         .HasForeignKey("IdeaId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("XuongKenh.Api.Domain.Species", null)
+                        .WithMany()
+                        .HasForeignKey("SpeciesId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Idea");

@@ -20,6 +20,7 @@ using XuongKenh.Api.Jobs;
 using XuongKenh.Api.Services;
 using XuongKenh.Api.Services.Ai;
 using XuongKenh.Api.Services.Footage;
+using XuongKenh.Api.Services.Gbif;
 using XuongKenh.Api.Services.Media;
 using XuongKenh.Api.Services.Platforms;
 using XuongKenh.Api.Services.Security;
@@ -106,6 +107,15 @@ services.AddScoped<IPlatformAuth, YouTubeAuth>();
 services.AddScoped<IVideoPublisher, YouTubePublisher>();
 services.AddSingleton<TokenVault>();
 services.AddScoped<PlatformTokenService>();
+
+services.AddOptions<GbifOptions>().Configure(options =>
+{
+    if (builder.Configuration["Gbif:BaseUrl"] is { Length: > 0 } baseUrl) options.BaseUrl = baseUrl;
+});
+services.AddHttpClient("Gbif", (sp, client) =>
+    client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<GbifOptions>>().Value.BaseUrl));
+services.AddScoped<IGbifApi>(sp => RestService.ForGenerated<IGbifApi>(sp.GetRequiredService<IHttpClientFactory>().CreateClient("Gbif")));
+services.AddScoped<SpeciesMatcher>();
 
 services.AddMemoryCache();
 // Dùng chung TimeProvider đã đăng ký (quy ước của dự án), để test điều khiển được đồng hồ của bộ nhớ đệm
@@ -284,6 +294,7 @@ if (runsApi)
     api.MapSystem();
     api.MapAccounts();
     api.MapPublications();
+    api.MapSpecies();
 
     if (app.Environment.IsDevelopment())
         api.MapPost("/dev/echo", async (EchoHandler.Params request, JobQueue queue, CancellationToken ct) =>

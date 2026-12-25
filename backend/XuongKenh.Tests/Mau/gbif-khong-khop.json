@@ -1,0 +1,11 @@
+{
+    "diagnostics": {
+        "matchType": "NONE",
+        "issues": [],
+        "timeTaken": 11,
+        "timings": {
+            "sciNameMatch": 12
+        }
+    },
+    "synonym": false
+}

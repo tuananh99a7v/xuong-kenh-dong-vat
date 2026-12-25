@@ -189,6 +189,59 @@ public class PublicationsTests : IClassFixture<PublicationsTestFactory>
         Assert.Equal(HttpStatusCode.UnprocessableEntity, cancel.StatusCode);
     }
 
+    /// <summary>prompt 16 mục 7: video có loài thì mục "loai" tự tính theo clip đã xác nhận, không tin
+    /// doneChecks cho mục này nữa — không thì tự đăng được dù còn clip chưa xác nhận đúng loài.</summary>
+    [Fact]
+    public async Task Video_co_loai_con_clip_chua_xac_nhan_dung_loai_thi_khong_dang_duoc()
+    {
+        await factory.SeedActiveAccountAsync();
+        var (videoId, renderId) = await SeedPublishableVideoAsync(FakeFile(1000));
+
+        await using (var scope = factory.Services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var video = await db.Videos.FirstAsync(x => x.Id == videoId);
+            video.SpeciesId = Guid.CreateVersion7();
+            db.Species.Add(new XuongKenh.Api.Domain.Species
+            {
+                Id = video.SpeciesId.Value, ViName = "Loài thử", EnglishName = "", ScientificName = "Testus publicationis",
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+            var clipAssetId = Guid.CreateVersion7();
+            db.MediaAssets.Add(new MediaAsset
+            {
+                Id = clipAssetId, Kind = MediaKind.Video, Origin = MediaOrigin.Upload, Status = MediaStatus.Ready, Title = "clip",
+                FilePath = "cl/clip.mp4", ContentType = "video/mp4", Bytes = 1000, Author = "Ai đó", License = "CC BY", CreatedAt = DateTimeOffset.UtcNow,
+            });
+            db.SceneClips.Add(new XuongKenh.Api.Domain.SceneClip
+            {
+                Id = Guid.CreateVersion7(), VideoId = videoId, SceneId = Guid.NewGuid(), SortOrder = 0,
+                AssetId = clipAssetId, Fit = ClipFit.Cover, SpeciesOk = false,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var blocked = await client.PostAsJsonAsync($"/api/videos/{videoId}/publications", PublishBody(renderId, PublishMode.Now), Json);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, blocked.StatusCode);
+
+        await using (var scope = factory.Services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var clip = await db.SceneClips.FirstAsync(x => x.VideoId == videoId);
+            clip.SpeciesOk = true;
+            await db.SaveChangesAsync();
+        }
+
+        var allowed = await client.PostAsJsonAsync($"/api/videos/{videoId}/publications", PublishBody(renderId, PublishMode.Now), Json);
+        Assert.Equal(HttpStatusCode.Accepted, allowed.StatusCode);
+
+        // Chờ việc nền chạy xong hẳn trước khi test kết thúc — máy chủ giả và JobWorker dùng chung cho cả
+        // lớp test (IClassFixture), việc còn dở sẽ lọt sang làm sai số đếm của test chạy sau (bài học từ
+        // Hai_lan_bam_cung_luc_chi_mot_lan_dang ở trên).
+        var publicationId = (await allowed.Content.ReadFromJsonAsync<PublicationDto>(Json))!.Id;
+        await WaitForStatusAsync(publicationId, PublicationStatus.Processing, PublicationStatus.Published);
+    }
+
     [Fact]
     public async Task Huy_khi_da_nhan_du_tep_thi_dat_rieng_tu_va_bo_lich_hen()
     {

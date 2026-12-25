@@ -24,6 +24,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
     public DbSet<ConnectedAccount> ConnectedAccounts => Set<ConnectedAccount>();
     public DbSet<Publication> Publications => Set<Publication>();
+    public DbSet<Species> Species => Set<Species>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -40,7 +41,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Hook).HasMaxLength(300);
             e.Property(x => x.Origin).HasConversion<string>().HasMaxLength(10);
             e.ComplexCollection(x => x.Sources, c => c.ToJson());
+            e.HasOne<Species>().WithMany().HasForeignKey(x => x.SpeciesId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => x.Group);
+            e.HasIndex(x => x.SpeciesId);
         });
 
         model.Entity<ScriptTemplate>(e =>
@@ -68,9 +71,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.ComplexCollection(x => x.Credits, c => c.ToJson());
             e.HasOne(x => x.Idea).WithMany().HasForeignKey(x => x.IdeaId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<Channel>().WithMany().HasForeignKey(x => x.ChannelId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Species>().WithMany().HasForeignKey(x => x.SpeciesId).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(x => x.Posts).WithOne().HasForeignKey(x => x.VideoId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => x.PublishDate);
             e.HasIndex(x => x.ChannelId);
+            e.HasIndex(x => x.SpeciesId);
         });
 
         model.Entity<VideoPost>(e =>
@@ -273,6 +278,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.VideoId, x.Platform }).IsUnique()
                 .HasDatabaseName("ux_publications_active")
                 .HasFilter("status NOT IN ('Failed', 'Canceled')");
+        });
+
+        model.Entity<Species>(e =>
+        {
+            e.ToTable("species");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.ViName).HasMaxLength(120);
+            e.Property(x => x.EnglishName).HasMaxLength(120);
+            e.Property(x => x.ScientificName).HasMaxLength(120);
+            e.Property(x => x.GbifKey).HasMaxLength(60);
+            e.Property(x => x.AcceptedName).HasMaxLength(200).HasDefaultValue("");
+            e.Property(x => x.MatchType).HasMaxLength(20).HasDefaultValue("");
+            e.ComplexCollection(x => x.Lookalikes, c => c.ToJson());
+            // Chỉ mục duy nhất theo lower(scientific_name) (docs/schema/16-loai-vat.sql): EF Core không có
+            // cú pháp khai báo chỉ mục theo biểu thức, thêm bằng SQL tay ngay trong migration.
         });
 
         UseSnakeCaseColumns(model);

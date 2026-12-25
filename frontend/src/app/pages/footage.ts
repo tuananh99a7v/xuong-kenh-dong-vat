@@ -8,6 +8,7 @@ import { LICENSES } from '../core/catalog';
 import { MediaLibrary } from '../core/media';
 import { FootageProviderStatus, FootageResult, Media, MediaKind, MediaPatch } from '../core/models';
 import { fold } from '../core/script-text';
+import { SpeciesLibrary } from '../core/species';
 import { Store } from '../core/store';
 import { Toast } from '../core/toast';
 import { FootageLinks } from '../shared/footage-links';
@@ -22,6 +23,7 @@ const KIND_BY_MIME: Record<string, MediaKind> = { video: 'video', image: 'image'
 export class Footage implements OnInit {
   protected readonly store = inject(Store);
   protected readonly library = inject(MediaLibrary);
+  private readonly species = inject(SpeciesLibrary);
   private readonly api = inject(Api);
   private readonly toast = inject(Toast);
   private readonly route = inject(ActivatedRoute);
@@ -60,6 +62,7 @@ export class Footage implements OnInit {
   ngOnInit() {
     void this.library.load();
     void this.loadProviders();
+    void this.species.load();
   }
 
   private async loadProviders() {
@@ -179,7 +182,11 @@ export class Footage implements OnInit {
   });
   protected readonly keywords = computed(() => {
     const q = this.query().trim();
-    return this.match()?.keywords ?? (q ? [q] : []);
+    const base = this.match()?.keywords ?? (q ? [q] : []);
+    // Đến từ màn Dựng để chọn clip cho một cảnh: thêm tên tiếng Anh của loài video đang nói tới, nếu có.
+    const videoId = this.forVideo();
+    const englishName = videoId ? this.species.byId(this.store.video(videoId)?.speciesId ?? null)?.englishName : undefined;
+    return englishName && !base.includes(englishName) ? [...base, englishName] : base;
   });
   /** Gõ tiếng Việt mà kho ý tưởng không có con đó. */
   protected readonly needsEnglish = computed(

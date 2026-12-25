@@ -11,10 +11,11 @@
         <label class="tick">
           <input
             type="checkbox"
-            [checked]="v.doneChecks.includes(c.id)"
+            [checked]="c.id === 'loai' ? loaiChecked() : v.doneChecks.includes(c.id)"
+            [disabled]="c.id === 'loai' && !!v.speciesId"
             (change)="toggleCheck(c.id, $any($event.target).checked)"
           />
-          <span>{{ c.text }}</span>
+          <span>{{ c.text }}@if (c.id === 'loai' && v.speciesId) { (tự tính theo clip đã xác nhận ở màn Dựng) }</span>
         </label>
       }
     </section>

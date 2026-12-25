@@ -17,6 +17,66 @@
       </p>
     </section>
 
+    <section class="sec stackv">
+      <h2>Loài</h2>
+      @if (videoSpecies(); as sp) {
+        <label>
+          Tên Việt
+          <input [value]="sp.viName" (change)="saveSpeciesField('viName', $any($event.target).value)" />
+        </label>
+        <label>
+          Tên Anh
+          <input [value]="sp.englishName" (change)="saveSpeciesField('englishName', $any($event.target).value)" />
+        </label>
+        <label>
+          Tên khoa học
+          <input [value]="sp.scientificName" (change)="saveSpeciesField('scientificName', $any($event.target).value)" />
+        </label>
+        <p class="mute small">
+          @if (!sp.checkedAt) {
+            Chưa đối chiếu với GBIF.
+          } @else if (sp.matchType === 'EXACT') {
+            GBIF khớp đúng: {{ sp.acceptedName }}
+          } @else if (sp.matchType === 'NONE') {
+            GBIF không tìm thấy tên này, xem lại chính tả.
+          } @else {
+            GBIF khớp gần đúng ({{ sp.matchType }}): {{ sp.acceptedName }}, xem lại tên khoa học.
+          }
+        </p>
+        <button type="button" (click)="matchSpecies()">Đối chiếu GBIF</button>
+
+        <h3>Loài dễ nhầm</h3>
+        @for (lk of sp.lookalikes; track $index; let i = $index) {
+          <div class="grid2" style="margin: 0">
+            <input placeholder="Tên loài dễ nhầm" [value]="lk.name" (change)="setLookalike(i, { name: $any($event.target).value })" />
+            <input placeholder="Cách phân biệt" [value]="lk.howToTell" (change)="setLookalike(i, { howToTell: $any($event.target).value })" />
+          </div>
+          <button type="button" class="sq" (click)="removeLookalike(i)">✕</button>
+        }
+        <button type="button" (click)="addLookalike()">Thêm loài dễ nhầm</button>
+        <button type="button" (click)="setVideoSpecies(null)">Bỏ gán loài</button>
+      } @else {
+        <label>
+          Gán loài cho video (gõ tên Việt)
+          <input
+            list="loai-goi-y"
+            [value]="speciesQuery()"
+            (input)="speciesQuery.set($any($event.target).value)"
+          />
+          <datalist id="loai-goi-y">
+            @for (sp of species.items(); track sp.id) {
+              <option [value]="sp.viName">{{ sp.scientificName }}</option>
+            }
+          </datalist>
+        </label>
+        @if (species.items().find((s) => s.viName === speciesQuery()); as match) {
+          <button type="button" class="pri" (click)="setVideoSpecies(match.id)">Gán "{{ match.viName }}"</button>
+        } @else if (speciesQuery().trim()) {
+          <button type="button" [disabled]="savingSpecies()" (click)="addAndAssignSpecies()">Thêm loài mới "{{ speciesQuery().trim() }}"</button>
+        }
+      }
+    </section>
+
     @if (edit(); as e) {
       <div class="edit">
         <div>
@@ -87,6 +147,17 @@
                       <button type="button" class="sq" [disabled]="last" (click)="moveClip(sceneId, n, 1)">↓</button>
                       <button type="button" class="sq" (click)="removeClip(sceneId, n)">✕</button>
                     </header>
+                    @if (videoSpecies(); as sp) {
+                      <p class="mute small">
+                        Cần: {{ sp.viName }} <i>({{ sp.scientificName }})</i>
+                        @if (sp.lookalikes.length) {
+                          . Dễ nhầm: {{ lookalikeSummary(sp) }}
+                        }
+                      </p>
+                      <button type="button" [class.pri]="!c.speciesOk" [disabled]="c.speciesOk" (click)="confirmClipSpecies(sceneId, n)">
+                        {{ c.speciesOk ? 'Đã xác nhận đúng loài' : 'Đúng loài' }}
+                      </button>
+                    }
                     <div class="grid2" style="margin: 0">
                       <label>
                         Lấp khung

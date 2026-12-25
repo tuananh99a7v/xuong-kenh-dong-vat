@@ -30,9 +30,18 @@ public static class PublicationsEndpoints
             var video = await db.Videos.AsNoTracking().FirstOrDefaultAsync(x => x.Id == videoId, ct);
             if (video is null) return TypedResults.NotFound();
 
-            var missingChecks = Catalog.PrePublishChecks.Except(video.DoneChecks).ToList();
+            // "loai" có loài gắn vào video thì tự tính theo clip đã xác nhận (prompt 16 mục 7), không tin
+            // riêng doneChecks cho mục này nữa — không thì tự đăng được dù còn clip chưa xác nhận đúng loài.
+            var requiredChecks = video.SpeciesId is null ? Catalog.PrePublishChecks : Catalog.PrePublishChecks.Where(x => x != "loai");
+            var missingChecks = requiredChecks.Except(video.DoneChecks).ToList();
             if (missingChecks.Count > 0)
                 return TypedResults.Problem("Chưa tích hết danh sách kiểm tra trước khi đăng", statusCode: StatusCodes.Status422UnprocessableEntity);
+            if (video.SpeciesId is not null)
+            {
+                var clipFlags = await db.SceneClips.AsNoTracking().Where(x => x.VideoId == videoId).Select(x => x.SpeciesOk).ToListAsync(ct);
+                if (clipFlags.Count == 0 || clipFlags.Any(ok => !ok))
+                    return TypedResults.Problem("Còn clip chưa xác nhận đúng loài ở màn Dựng", statusCode: StatusCodes.Status422UnprocessableEntity);
+            }
 
             var render = await db.Renders.AsNoTracking().FirstOrDefaultAsync(x => x.Id == request.RenderId && x.VideoId == videoId, ct);
             if (render is null || render.Profile != RenderProfile.Final || render.AssetId is null)

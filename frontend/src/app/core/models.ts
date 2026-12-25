@@ -36,6 +36,8 @@ export interface Idea {
   origin: 'seed' | 'me' | 'claude';
   isChecked: boolean;
   isBreaking: boolean;
+  /** Gắn tự động theo tên khoa học trùng với một loài đã có (prompt 16). */
+  speciesId: string | null;
   createdAt: string;
 }
 
@@ -88,6 +90,8 @@ export interface Video {
   clipCredits: FootageCredit[];
   doneChecks: string[];
   posts: VideoPost[];
+  /** Loài video đang nói tới (prompt 16). Có giá trị thì mục kiểm tra "loai" tự tính theo clip đã xác nhận. */
+  speciesId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -108,6 +112,7 @@ export type VideoPatch = Partial<
     | 'credits'
     | 'doneChecks'
     | 'posts'
+    | 'speciesId'
   >
 >;
 
@@ -393,4 +398,29 @@ export interface Publication {
   error: string;
   jobId: string | null;
   updatedAt: string;
+}
+
+export interface Lookalike {
+  name: string;
+  howToTell: string;
+}
+
+export interface Species {
+  id: string;
+  viName: string;
+  englishName: string;
+  scientificName: string;
+  /** Rỗng khi chưa đối chiếu hay GBIF không khớp. */
+  acceptedName: string;
+  /** EXACT, VARIANT, FUZZY, NONE... rỗng là chưa đối chiếu. */
+  matchType: string;
+  lookalikes: Lookalike[];
+  checkedAt: string | null;
+}
+
+export interface SpeciesRequest {
+  viName: string;
+  englishName: string;
+  scientificName: string;
+  lookalikes: Lookalike[];
 }

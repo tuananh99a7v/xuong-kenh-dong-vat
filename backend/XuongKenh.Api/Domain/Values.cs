@@ -29,3 +29,10 @@ public class FootageCredit
     public string Author { get; set; } = "";
     public string License { get; set; } = "";
 }
+
+/// <summary>Loài dễ nhầm với loài đang nói tới, và cách phân biệt.</summary>
+public class Lookalike
+{
+    public string Name { get; set; } = "";
+    public string HowToTell { get; set; } = "";
+}

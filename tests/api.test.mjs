@@ -41,6 +41,7 @@ const get = async path => (await call('GET', path)).body;
 const update = v => ({
   version: v.version, title: v.title, stage: v.stage, publishDate: v.publishDate, scenes: v.scenes, caption: v.caption, tags: v.tags,
   facts: v.facts, sources: v.sources, aiDraft: v.aiDraft, credits: v.credits, doneChecks: v.doneChecks, posts: v.posts,
+  speciesId: v.speciesId,
 });
 const noId = s => { const { id, ...rest } = s; return rest; };
 

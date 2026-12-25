@@ -7,7 +7,8 @@ import { Api } from '../core/api';
 import { LICENSES } from '../core/catalog';
 import { Jobs } from '../core/jobs';
 import { MediaLibrary } from '../core/media';
-import { Clip, Edit, EditSettings, Render, RenderProfile } from '../core/models';
+import { Clip, Edit, EditSettings, Lookalike, Render, RenderProfile } from '../core/models';
+import { SpeciesLibrary } from '../core/species';
 import { Store } from '../core/store';
 import { Toast } from '../core/toast';
 import { VoiceTakes } from '../core/voice-takes';
@@ -23,6 +24,7 @@ export class EditPage {
   protected readonly library = inject(MediaLibrary);
   protected readonly voiceTakes = inject(VoiceTakes);
   protected readonly jobs = inject(Jobs);
+  protected readonly species = inject(SpeciesLibrary);
   private readonly toast = inject(Toast);
 
   readonly id = input.required<string>();
@@ -51,6 +53,7 @@ export class EditPage {
       void this.library.load();
       void this.voiceTakes.load(this.id());
       void this.loadRenders(this.id());
+      void this.species.load();
     });
     // Việc dựng vừa xong (hoặc lỗi): nạp lại danh sách bản dựng để thấy tệp mới hoặc hết dòng tiến độ.
     effect(() => {
@@ -144,6 +147,70 @@ export class EditPage {
   protected setClip(sceneId: string, index: number, patch: Partial<Clip>) {
     const clips = (this.scene(sceneId)?.clips ?? []).map((c, i) => (i === index ? { ...c, ...patch } : c));
     void this.saveClips(sceneId, clips);
+  }
+
+  protected confirmClipSpecies(sceneId: string, index: number) {
+    this.setClip(sceneId, index, { speciesOk: true });
+  }
+
+  /* ---------- loài (prompt 16) ---------- */
+
+  protected readonly videoSpecies = computed(() => this.species.byId(this.video()?.speciesId ?? null));
+
+  /** "Cu li lớn, mắt và mặt khác nhau thế nào; khỉ lùn tarsier, ...". */
+  protected lookalikeSummary(sp: { lookalikes: Lookalike[] }): string {
+    return sp.lookalikes.map((l) => (l.howToTell ? `${l.name}, ${l.howToTell}` : l.name)).join('; ');
+  }
+
+  protected readonly speciesQuery = signal('');
+  protected readonly savingSpecies = signal(false);
+
+  protected setVideoSpecies(speciesId: string | null) {
+    const video = this.video();
+    if (video) this.store.edit(video.id, { speciesId }, 0);
+    this.speciesQuery.set('');
+  }
+
+  protected async addAndAssignSpecies() {
+    const name = this.speciesQuery().trim();
+    if (!name) return;
+    this.savingSpecies.set(true);
+    try {
+      const created = await this.species.add({ viName: name, englishName: '', scientificName: '', lookalikes: [] });
+      if (created) this.setVideoSpecies(created.id);
+    } finally {
+      this.savingSpecies.set(false);
+    }
+  }
+
+  protected async saveSpeciesField(field: 'viName' | 'englishName' | 'scientificName', value: string) {
+    const current = this.videoSpecies();
+    if (!current) return;
+    await this.species.save(current.id, { ...current, [field]: value });
+  }
+
+  protected async setLookalikes(lookalikes: Lookalike[]) {
+    const current = this.videoSpecies();
+    if (!current) return;
+    await this.species.save(current.id, { ...current, lookalikes });
+  }
+
+  protected addLookalike() {
+    void this.setLookalikes([...(this.videoSpecies()?.lookalikes ?? []), { name: '', howToTell: '' }]);
+  }
+
+  protected setLookalike(index: number, patch: Partial<Lookalike>) {
+    const list = (this.videoSpecies()?.lookalikes ?? []).map((l, i) => (i === index ? { ...l, ...patch } : l));
+    void this.setLookalikes(list);
+  }
+
+  protected removeLookalike(index: number) {
+    void this.setLookalikes((this.videoSpecies()?.lookalikes ?? []).filter((_, i) => i !== index));
+  }
+
+  protected async matchSpecies() {
+    const current = this.videoSpecies();
+    if (current) await this.species.match(current.id);
   }
 
   /* ---------- thiết lập ---------- */

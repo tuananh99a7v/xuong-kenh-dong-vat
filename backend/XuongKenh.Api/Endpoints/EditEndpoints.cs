@@ -67,7 +67,10 @@ public static class EditEndpoints
                     DurationMs = clip.DurationMs,
                     Fit = clip.Fit,
                     FocusX = clip.FocusX,
-                    SpeciesOk = false,
+                    // Đúng như các trường khác của clip, tin theo người dùng gửi lên (nút "Đúng loài"
+                    // đặt true, thêm/đổi clip mới ở giao diện luôn gửi false) — không có gì nhạy cảm cần
+                    // máy chủ tự tính lại ở đây.
+                    SpeciesOk = clip.SpeciesOk,
                 });
             }
             await db.SaveChangesAsync(ct);

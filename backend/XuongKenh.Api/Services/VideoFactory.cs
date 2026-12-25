@@ -57,6 +57,7 @@ public class VideoFactory(TimeProvider clock)
         video.Caution = idea.Caution;
         video.Sources = [.. idea.Sources.Select(x => new SourceRef { Name = x.Name, Url = x.Url })];
         video.SourcesUnchecked = !idea.IsChecked;
+        video.SpeciesId = idea.SpeciesId;
         return video;
     }
 
