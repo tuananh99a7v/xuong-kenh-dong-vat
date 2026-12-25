@@ -345,3 +345,15 @@ export interface SystemStatus {
   lastBackup: BackupInfo | null;
   stuckJobs: number;
 }
+
+export type AccountStatus = 'active' | 'needsLogin';
+
+/** Không bao giờ có khóa, kể cả đã mã hóa. */
+export interface Account {
+  id: string;
+  channelId: string;
+  platform: Platform;
+  externalId: string;
+  displayName: string;
+  status: AccountStatus;
+}

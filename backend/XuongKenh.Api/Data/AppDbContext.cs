@@ -22,6 +22,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<User> Users => Set<User>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
+    public DbSet<ConnectedAccount> ConnectedAccounts => Set<ConnectedAccount>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -237,6 +238,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasKey(x => x.Key);
             e.Property(x => x.Key).HasMaxLength(60).ValueGeneratedNever();
             e.Property(x => x.Value).HasColumnType("jsonb");
+        });
+
+        model.Entity<ConnectedAccount>(e =>
+        {
+            e.ToTable("connected_accounts");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Platform).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.ExternalId).HasMaxLength(120);
+            e.Property(x => x.DisplayName).HasMaxLength(200);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(12);
+            e.HasOne<Channel>().WithMany().HasForeignKey(x => x.ChannelId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.ChannelId, x.Platform }).IsUnique();
         });
 
         UseSnakeCaseColumns(model);

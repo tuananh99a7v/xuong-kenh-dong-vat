@@ -199,3 +199,9 @@ public record StatRow(string Key, double AverageViews, int Videos);
 public record BestVideo(Guid Id, string Title, long Views);
 
 public record StatsDto(int VideosWithViews, BestVideo? Best, List<StatRow> ByGroup, List<StatRow> ByFormat, List<StatRow> ByPlatform);
+
+/// <summary>Không bao giờ có khóa, kể cả đã mã hóa.</summary>
+public record AccountDto(Guid Id, Guid ChannelId, Platform Platform, string ExternalId, string DisplayName, AccountStatus Status)
+{
+    public static AccountDto From(ConnectedAccount x) => new(x.Id, x.ChannelId, x.Platform, x.ExternalId, x.DisplayName, x.Status);
+}

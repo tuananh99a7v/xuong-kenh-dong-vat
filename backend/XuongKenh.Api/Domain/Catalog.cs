@@ -26,3 +26,5 @@ public enum MediaStatus { Processing, Ready, Failed }
 public enum RenderProfile { Draft, Final }
 
 public enum UserRole { Owner, Editor }
+
+public enum AccountStatus { Active, NeedsLogin }

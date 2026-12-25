@@ -54,6 +54,8 @@ services:
       PIXABAY_API_KEY: ${PIXABAY_API_KEY:-}
       AZURE_SPEECH_KEY: ${AZURE_SPEECH_KEY:-}
       AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     volumes:
       - ./du-lieu:/du-lieu
       - ./sao-luu:/sao-luu:ro
@@ -78,6 +80,8 @@ services:
       PIXABAY_API_KEY: ${PIXABAY_API_KEY:-}
       AZURE_SPEECH_KEY: ${AZURE_SPEECH_KEY:-}
       AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     volumes:
       - ./du-lieu:/du-lieu
     # Việc đang dựng video cần thời gian để tự dừng sạch trước khi container bị giết.

@@ -21,6 +21,7 @@ using XuongKenh.Api.Services;
 using XuongKenh.Api.Services.Ai;
 using XuongKenh.Api.Services.Footage;
 using XuongKenh.Api.Services.Media;
+using XuongKenh.Api.Services.Platforms;
 using XuongKenh.Api.Services.Security;
 using XuongKenh.Api.Services.Voice;
 
@@ -86,6 +87,25 @@ services.AddScoped<IFootageProvider, PixabayProvider>();
 services.AddScoped<IFootageProvider, CommonsProvider>();
 services.AddScoped<FootageProviderRegistry>();
 
+services.AddOptions<GoogleOptions>().Configure(options =>
+{
+    if (builder.Configuration["GOOGLE_CLIENT_ID"] is { Length: > 0 } id) options.ClientId = id;
+    if (builder.Configuration["GOOGLE_CLIENT_SECRET"] is { Length: > 0 } secret) options.ClientSecret = secret;
+    if (builder.Configuration["Google:AuthorizeUrl"] is { Length: > 0 } authUrl) options.AuthorizeUrl = authUrl;
+    if (builder.Configuration["Google:OAuthBaseUrl"] is { Length: > 0 } oauthUrl) options.OAuthBaseUrl = oauthUrl;
+    if (builder.Configuration["Google:DataApiBaseUrl"] is { Length: > 0 } dataUrl) options.DataApiBaseUrl = dataUrl;
+    if (builder.Configuration["Google:RedirectUri"] is { Length: > 0 } redirectUri) options.RedirectUri = redirectUri;
+});
+services.AddHttpClient("GoogleOAuth", (sp, client) =>
+    client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<GoogleOptions>>().Value.OAuthBaseUrl));
+services.AddHttpClient("YouTubeData", (sp, client) =>
+    client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<GoogleOptions>>().Value.DataApiBaseUrl));
+services.AddScoped<IGoogleOAuthApi>(sp => RestService.ForGenerated<IGoogleOAuthApi>(sp.GetRequiredService<IHttpClientFactory>().CreateClient("GoogleOAuth")));
+services.AddScoped<IYouTubeDataApi>(sp => RestService.ForGenerated<IYouTubeDataApi>(sp.GetRequiredService<IHttpClientFactory>().CreateClient("YouTubeData")));
+services.AddScoped<IPlatformAuth, YouTubeAuth>();
+services.AddSingleton<TokenVault>();
+services.AddScoped<PlatformTokenService>();
+
 services.AddMemoryCache();
 // Dùng chung TimeProvider đã đăng ký (quy ước của dự án), để test điều khiển được đồng hồ của bộ nhớ đệm
 // phiên đăng nhập (OnValidatePrincipal nhớ kết quả 1 phút) mà không phải chờ thật một phút.
@@ -113,12 +133,14 @@ services.AddScoped<ProcessMediaHandler>();
 services.AddScoped<RenderVideoHandler>();
 services.AddScoped<ImportFootageHandler>();
 services.AddScoped<SynthesizeVoiceHandler>();
+services.AddScoped<RefreshTokensHandler>();
 List<JobHandlerInfo> jobHandlers = [
     JobHandlers.Describe<CleanupHandler>(JobLane.Light),
     JobHandlers.Describe<ProcessMediaHandler>(JobLane.Light),
     JobHandlers.Describe<RenderVideoHandler>(JobLane.Heavy),
     JobHandlers.Describe<ImportFootageHandler>(JobLane.Light),
     JobHandlers.Describe<SynthesizeVoiceHandler>(JobLane.Light),
+    JobHandlers.Describe<RefreshTokensHandler>(JobLane.Light),
 ];
 if (builder.Environment.IsDevelopment()) jobHandlers.Add(JobHandlers.Describe<EchoHandler>(JobLane.Light));
 services.AddSingleton(new JobHandlerRegistry(jobHandlers));
@@ -255,6 +277,7 @@ if (runsApi)
     api.MapFootage();
     api.MapTts();
     api.MapSystem();
+    api.MapAccounts();
 
     if (app.Environment.IsDevelopment())
         api.MapPost("/dev/echo", async (EchoHandler.Params request, JobQueue queue, CancellationToken ct) =>

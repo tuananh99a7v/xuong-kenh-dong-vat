@@ -35,6 +35,38 @@
   </section>
 
   @if (isOwner()) {
+    <section class="sec stackv" id="tai-khoan-nen-tang">
+      <h2>Tài khoản nền tảng</h2>
+      @if (!isLocalhost) {
+        <p class="warn">Nối tài khoản trên máy tính, tại http://localhost:8080</p>
+      }
+      @if (accountFor('youTube'); as acc) {
+        <div class="row">
+          <span>
+            YouTube: <b>{{ acc.displayName }}</b>
+            @if (acc.status === 'needsLogin') {
+              <span class="warn small">Hết hạn, cần nối lại</span>
+            }
+          </span>
+          <span class="push"></span>
+          @if (acc.status === 'needsLogin' && isLocalhost) {
+            <a class="btn" [href]="connectUrl('youTube')">Nối lại</a>
+          }
+          <button type="button" class="ghost" [disabled]="disconnecting() === acc.id" (click)="disconnect(acc)">
+            {{ disconnecting() === acc.id ? 'Đang ngắt...' : 'Ngắt nối' }}
+          </button>
+        </div>
+      } @else {
+        <div class="row">
+          <span>YouTube: chưa nối</span>
+          <span class="push"></span>
+          <a class="btn pri" [class.ghost]="!isLocalhost" [attr.aria-disabled]="!isLocalhost" [href]="isLocalhost ? connectUrl('youTube') : null">
+            Nối YouTube
+          </a>
+        </div>
+      }
+    </section>
+
     <section class="sec stackv" id="he-thong">
       <h2>Hệ thống</h2>
       @if (health.status(); as s) {

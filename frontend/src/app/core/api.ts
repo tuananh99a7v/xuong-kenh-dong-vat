@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import {
+  Account,
   AiPrompt,
   AiRequest,
   AiResult,
@@ -16,6 +17,7 @@ import {
   MediaKind,
   MediaPatch,
   NewIdea,
+  Platform,
   Render,
   RenderProfile,
   ScheduleResult,
@@ -155,6 +157,10 @@ export class Api {
     this.http.patch<User>(`/api/users/${id}`, patch);
 
   systemStatus = () => this.http.get<SystemStatus>('/api/system/status');
+
+  accounts = (channelId: string) => this.http.get<Account[]>('/api/accounts', { params: { channelId } });
+  connectUrl = (platform: Platform, channelId: string) => `/api/accounts/${platform}/connect?channelId=${channelId}`;
+  disconnectAccount = (id: string) => this.http.delete<void>(`/api/accounts/${id}`);
 
   aiStatus = () => this.http.get<{ enabled: boolean; model: string }>('/api/ai/status');
   aiPrompt = (request: AiRequest) => this.http.post<AiPrompt>('/api/ai/prompt', request);

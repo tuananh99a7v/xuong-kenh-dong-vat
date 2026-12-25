@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
 import { Auth } from '../core/auth';
 import { formatBytes } from '../core/format';
-import { MediaKind, TtsUsage, TtsVoiceInfo, User, UserRole } from '../core/models';
+import { Account, MediaKind, Platform, TtsUsage, TtsVoiceInfo, User, UserRole } from '../core/models';
 import { Store } from '../core/store';
 import { SystemHealth } from '../core/system-health';
 import { Toast } from '../core/toast';
@@ -102,10 +102,47 @@ export class Settings implements OnInit {
   protected readonly newUserRole = signal<UserRole>('editor');
   protected readonly addingUser = signal(false);
 
+  /* ---------- tài khoản nền tảng (chỉ chủ) ---------- */
+  protected readonly accounts = signal<Account[] | null>(null);
+  protected readonly disconnecting = signal<string | null>(null);
+  protected readonly isLocalhost = typeof window !== 'undefined' && window.location.hostname === 'localhost';
+
   ngOnInit() {
     void this.loadVoices();
     void this.loadUsage();
-    if (this.isOwner()) void this.loadUsers();
+    if (this.isOwner()) {
+      void this.loadUsers();
+      void this.loadAccounts();
+    }
+  }
+
+  protected connectUrl(platform: Platform) {
+    return this.api.connectUrl(platform, this.store.channel().id);
+  }
+
+  protected accountFor(platform: Platform): Account | undefined {
+    return this.accounts()?.find((x) => x.platform === platform);
+  }
+
+  private async loadAccounts() {
+    try {
+      this.accounts.set(await firstValueFrom(this.api.accounts(this.store.channel().id)));
+    } catch {
+      this.toast.show('Chưa lấy được danh sách tài khoản đã nối');
+    }
+  }
+
+  protected async disconnect(account: Account) {
+    this.disconnecting.set(account.id);
+    try {
+      await firstValueFrom(this.api.disconnectAccount(account.id));
+      this.accounts.update((list) => list?.filter((x) => x.id !== account.id) ?? null);
+      this.toast.show('Đã ngắt nối');
+    } catch {
+      this.toast.show('Chưa ngắt được, bạn thử lại nhé');
+    } finally {
+      this.disconnecting.set(null);
+    }
   }
 
   protected async changePassword() {

@@ -290,3 +290,22 @@ public class TtsUsage
     public DateOnly Month { get; set; }
     public long Characters { get; set; }
 }
+
+/// <summary>Một tài khoản nền tảng (YouTube, TikTok) đã nối với một kênh. Khóa luôn ở dạng đã mã hóa
+/// (TokenVault), không bao giờ ở dạng chữ thường trong database hay DTO.</summary>
+public class ConnectedAccount
+{
+    public Guid Id { get; set; }
+    public Guid ChannelId { get; set; }
+    public Platform Platform { get; set; }
+    public string ExternalId { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public List<string> Scopes { get; set; } = [];
+    public string AccessTokenEnc { get; set; } = "";
+    public string RefreshTokenEnc { get; set; } = "";
+    public DateTimeOffset AccessExpiresAt { get; set; }
+    public DateTimeOffset? RefreshExpiresAt { get; set; }
+    public AccountStatus Status { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
