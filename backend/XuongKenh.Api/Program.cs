@@ -1,17 +1,32 @@
+using System.Net;
+using System.Security.Claims;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using Refit;
 using XuongKenh.Api.Data;
+using XuongKenh.Api.Domain;
 using XuongKenh.Api.Endpoints;
 using XuongKenh.Api.Jobs;
 using XuongKenh.Api.Services;
 using XuongKenh.Api.Services.Ai;
 using XuongKenh.Api.Services.Footage;
 using XuongKenh.Api.Services.Media;
+using XuongKenh.Api.Services.Security;
 using XuongKenh.Api.Services.Voice;
+
+// Lệnh cứu khi quên mật khẩu, gọi qua `docker compose exec api dotnet XuongKenh.Api.dll dat-lai-mat-khau <tên>`.
+// Nằm trước khi dựng web host để không cần mở cổng HTTP cho việc này.
+if (args is ["dat-lai-mat-khau", var resetUsername]) return await ResetPasswordAsync(resetUsername);
 
 // Refit 18 mặc định cần JsonSerializerContext an toàn cho AOT; app này không cắt gọt/AOT nên dùng lại
 // cách cũ (phản chiếu) cho đơn giản, khỏi viết JsonSerializerContext cho từng kiểu của ba kho cảnh.
@@ -72,6 +87,10 @@ services.AddScoped<IFootageProvider, CommonsProvider>();
 services.AddScoped<FootageProviderRegistry>();
 
 services.AddMemoryCache();
+// Dùng chung TimeProvider đã đăng ký (quy ước của dự án), để test điều khiển được đồng hồ của bộ nhớ đệm
+// phiên đăng nhập (OnValidatePrincipal nhớ kết quả 1 phút) mà không phải chờ thật một phút.
+services.AddOptions<Microsoft.Extensions.Caching.Memory.MemoryCacheOptions>()
+    .Configure<TimeProvider>((options, tp) => options.Clock = new TimeProviderSystemClock(tp));
 services.AddOptions<AzureTtsOptions>().Configure(options =>
 {
     if (builder.Configuration["AZURE_SPEECH_KEY"] is { Length: > 0 } key) options.ApiKey = key;
@@ -117,7 +136,76 @@ services.ConfigureHttpJsonOptions(options =>
 services.AddValidation();
 services.AddProblemDetails();
 
+// Bộ khóa Data Protection nằm cạnh kho (du-lieu/khoa/), dùng chung cho api và worker; mất thư mục này
+// thì mọi cookie phiên và khóa nền tảng đã mã hóa (từ prompt 13) đều phải làm lại từ đầu.
+var mediaRootFull = Path.GetFullPath(builder.Configuration["MediaRoot"]!, builder.Environment.ContentRootPath);
+var keysDirectory = Path.Combine(Directory.GetParent(mediaRootFull)!.FullName, "khoa");
+Directory.CreateDirectory(keysDirectory);
+services.AddDataProtection().SetApplicationName("xuong-kenh").PersistKeysToFileSystem(new DirectoryInfo(keysDirectory));
+
+services.AddSingleton<OwnerSetupCode>();
+services.AddSingleton<LoginAttempts>();
+
+services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // Chỉ tin mạng nội bộ của Docker: nginx là proxy duy nhất đứng trước api, luôn ở trong các dải riêng này.
+    options.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.Parse("172.16.0.0"), 12));
+    options.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.Parse("10.0.0.0"), 8));
+    options.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.Parse("192.168.0.0"), 16));
+});
+
+services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+{
+    options.Cookie.Name = "xuong-kenh-phien";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest; // Secure khi mở qua HTTPS, nhờ ForwardedHeaders báo đúng Scheme.
+    options.ExpireTimeSpan = TimeSpan.FromDays(30);
+    options.SlidingExpiration = true;
+    // API trả JSON, không chuyển hướng HTML tới trang đăng nhập.
+    options.Events.OnRedirectToLogin = context => { context.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
+    options.Events.OnRedirectToAccessDenied = context => { context.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        var stamp = context.Principal?.FindFirstValue("session_stamp");
+        var id = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (stamp is null || id is null) { context.RejectPrincipal(); return; }
+
+        // So session_stamp với database, nhớ kết quả 1 phút để không phải hỏi database mỗi yêu cầu.
+        var cache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
+        var cacheKey = $"session-ok:{id}:{stamp}";
+        if (cache.TryGetValue(cacheKey, out bool _)) return;
+
+        var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == Guid.Parse(id));
+        if (user is null || user.DisabledAt is not null || user.SessionStamp.ToString() != stamp)
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return;
+        }
+        cache.Set(cacheKey, true, TimeSpan.FromMinutes(1));
+    };
+});
+services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+    .AddPolicy("Owner", p => p.RequireRole(nameof(UserRole.Owner)));
+
 var app = builder.Build();
+
+app.UseForwardedHeaders();
+
+// Chống lệnh giả từ trang khác: Origin phải trùng địa chỉ đang mở cho mọi lệnh ghi.
+app.Use(async (context, next) =>
+{
+    if (!SameOrigin.IsAllowed(context.Request))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
 
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
@@ -143,12 +231,18 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 });
 app.UseStatusCodePages();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 var api = app.MapGroup("/api");
 api.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
-    await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ok", role }) : Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
+    await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ok", role }) : Results.StatusCode(StatusCodes.Status503ServiceUnavailable))
+    .AllowAnonymous();
 
 if (runsApi)
 {
+    api.MapAuth();
+    api.MapUsers();
     api.MapIdeas();
     api.MapVideos();
     api.MapChannel();
@@ -169,6 +263,67 @@ if (runsApi)
 }
 
 await app.RunAsync();
+return 0;
+
+/// <summary>Đọc mật khẩu mới từ bàn phím (không hiện chữ) rồi đổi thẳng trong database, không qua HTTP.</summary>
+static async Task<int> ResetPasswordAsync(string username)
+{
+    var cliConfig = new ConfigurationBuilder()
+        .AddJsonFile("appsettings.json", optional: true)
+        .AddJsonFile($"appsettings.{Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production"}.json", optional: true)
+        .AddEnvironmentVariables()
+        .Build();
+    var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(cliConfig.GetConnectionString("Default")).Options;
+    await using var db = new AppDbContext(options);
+
+    var normalized = username.Trim().ToLowerInvariant();
+    var user = await db.Users.FirstOrDefaultAsync(x => x.Username == normalized);
+    if (user is null)
+    {
+        Console.WriteLine($"Không thấy người dùng \"{username}\"");
+        return 1;
+    }
+
+    Console.Write("Mật khẩu mới (ít nhất 10 ký tự): ");
+    var password = ReadMaskedLine();
+    if (password.Length < 10)
+    {
+        Console.WriteLine("Mật khẩu phải ít nhất 10 ký tự, chưa đổi gì.");
+        return 1;
+    }
+
+    user.PasswordHash = new PasswordHasher<User>().HashPassword(user, password);
+    user.SessionStamp = Guid.NewGuid();
+    await db.SaveChangesAsync();
+    Console.WriteLine($"Đã đổi mật khẩu cho \"{normalized}\". Các phiên đăng nhập cũ đã hết hiệu lực.");
+    return 0;
+}
+
+static string ReadMaskedLine()
+{
+    // Console.ReadKey cần một terminal thật; đầu vào bị chuyển hướng (chạy qua script, docker exec -T...)
+    // thì đọc thường, không che được chữ nhưng vẫn chạy được thay vì vỡ hẳn.
+    if (Console.IsInputRedirected) return Console.ReadLine() ?? "";
+
+    var result = new StringBuilder();
+    ConsoleKeyInfo key;
+    while ((key = Console.ReadKey(intercept: true)).Key != ConsoleKey.Enter)
+    {
+        if (key.Key == ConsoleKey.Backspace)
+        {
+            if (result.Length == 0) continue;
+            result.Length--;
+            Console.Write("\b \b");
+        }
+        else if (!char.IsControl(key.KeyChar))
+        {
+            result.Append(key.KeyChar);
+            Console.Write('*');
+        }
+    }
+    Console.WriteLine();
+    return result.ToString();
+}
 
 /// <summary>Cho XuongKenh.Tests dùng WebApplicationFactory.</summary>
 public partial class Program;

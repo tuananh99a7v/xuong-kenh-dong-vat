@@ -230,6 +230,39 @@ public class FootageSearch
     public DateTimeOffset FetchedAt { get; set; }
 }
 
+/// <summary>Một người dùng của app. Chủ kênh (Owner) toàn quyền, Editor làm việc hằng ngày nhưng không
+/// đổi được khóa nền tảng hay quản người dùng khác.</summary>
+public class User
+{
+    public Guid Id { get; set; }
+    /// <summary>Luôn lưu chữ thường.</summary>
+    public string Username { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public string PasswordHash { get; set; } = "";
+    public UserRole Role { get; set; } = UserRole.Editor;
+    /// <summary>Đổi mật khẩu hay khóa người dùng thì đổi giá trị này, phiên cũ (cookie cũ) hết hiệu lực.</summary>
+    public Guid SessionStamp { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? DisabledAt { get; set; }
+}
+
+/// <summary>Nhật ký các việc quan trọng: đăng nhập, đăng nhập sai, đổi mật khẩu, thêm/khóa người dùng.</summary>
+public class AuditLog
+{
+    public long Id { get; set; }
+    public Guid? UserId { get; set; }
+    public string Action { get; set; } = "";
+    public string Target { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>Thiết lập chung của app, lưu theo khóa tự do (ví dụ "tiktok.inboxEnabled" ở prompt 15).</summary>
+public class AppSetting
+{
+    public string Key { get; set; } = "";
+    public string Value { get; set; } = "null";
+}
+
 /// <summary>Một kênh TikTok/YouTube. Hiện chỉ dùng kênh đầu tiên, màn quản lý nhiều kênh ở prompt 21.</summary>
 public class Channel
 {

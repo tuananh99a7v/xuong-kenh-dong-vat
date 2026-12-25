@@ -6,8 +6,9 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Assistant } from './core/assistant';
+import { Auth } from './core/auth';
 import { Jobs } from './core/jobs';
 import { Store } from './core/store';
 import { Toast } from './core/toast';
@@ -30,8 +31,16 @@ export class App {
   protected readonly store = inject(Store);
   protected readonly toast = inject(Toast);
   protected readonly jobs = inject(Jobs);
+  protected readonly auth = inject(Auth);
+  private readonly router = inject(Router);
   protected readonly saveText = computed(() => SAVE_TEXT[this.store.saveState()]);
   protected readonly bad = computed(() => ['offline', 'failed'].includes(this.store.saveState()));
+  protected readonly loggedIn = computed(() => !!this.auth.state()?.user);
+
+  protected async logout() {
+    await this.auth.logout();
+    await this.router.navigateByUrl('/dang-nhap');
+  }
 
   protected readonly tabs = [
     { path: '/ke-hoach', name: 'Kế hoạch', icon: 'M4 6h16v14H4ZM4 10h16M8 3v4M16 3v4' },
@@ -54,6 +63,7 @@ export class App {
       box.hidePopover();
       box.showPopover();
     });
+    void this.auth.load();
     void this.store.load();
     inject(Assistant).load();
   }

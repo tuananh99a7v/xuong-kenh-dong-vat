@@ -1,19 +1,42 @@
 // Kiểm tra API đang chạy. Cách dùng: node --test tests/api.test.mjs
 // Mặc định gọi http://localhost:8080, đổi bằng biến BASE_URL. Test tự dọn dữ liệu nó tạo ra.
+// Cần đã tạo chủ kênh từ trước (prompt 10); truyền LOGIN_USERNAME/LOGIN_PASSWORD, mặc định "chu-kenh".
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 const base = (process.env.BASE_URL ?? 'http://localhost:8080') + '/api';
+const loginUsername = process.env.LOGIN_USERNAME ?? 'chu-kenh';
+const loginPassword = process.env.LOGIN_PASSWORD ?? '';
+
+let sessionCookie = '';
 
 async function call(method, path, body) {
   const response = await fetch(base + path, {
     method,
-    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    headers: {
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(sessionCookie ? { Cookie: sessionCookie } : {}),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await response.text();
   return { status: response.status, body: text ? JSON.parse(text) : null };
 }
+
+// Node fetch không tự giữ cookie qua các lần gọi như trình duyệt, phải tự chép lại.
+const loginResponse = await fetch(base + '/auth/login', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ username: loginUsername, password: loginPassword }),
+});
+if (!loginResponse.ok) {
+  throw new Error(
+    `Đăng nhập thất bại (${loginResponse.status}). Truyền LOGIN_USERNAME/LOGIN_PASSWORD đúng tài khoản đã tạo, ` +
+      'hoặc tạo chủ kênh trước bằng màn /dang-nhap.',
+  );
+}
+sessionCookie = (loginResponse.headers.get('set-cookie') ?? '').split(';')[0];
+
 const get = async path => (await call('GET', path)).body;
 const update = v => ({
   version: v.version, title: v.title, stage: v.stage, publishDate: v.publishDate, scenes: v.scenes, caption: v.caption, tags: v.tags,

@@ -28,9 +28,27 @@ docker compose down -v          # tắt và xóa sạch dữ liệu
 docker compose exec -T db pg_dump -U xuong_kenh xuong_kenh > sao-luu.sql
 ```
 
+### Đăng nhập
+
+Lần đầu mở app, mở log để lấy mã tạo chủ kênh (8 ký tự):
+
+```bash
+docker compose logs api | grep "Mã tạo chủ kênh"
+```
+
+Vào `/dang-nhap`, nhập mã này cùng tên đăng nhập, tên hiển thị, mật khẩu (ít nhất 10 ký tự) để tạo tài khoản chủ kênh đầu tiên. Từ chủ kênh, vào Thiết lập để thêm người dùng khác (biên tập viên).
+
+Quên mật khẩu thì đặt lại thẳng trong database, không qua HTTP:
+
+```bash
+docker compose exec api dotnet XuongKenh.Api.dll dat-lai-mat-khau <tên đăng nhập>
+```
+
+Lệnh hỏi mật khẩu mới ngay trong terminal (không hiện chữ khi gõ). Phiên đăng nhập cũ của người đó hết hiệu lực ngay sau khi đổi.
+
 ### Mở trên điện thoại
 
-App không có đăng nhập, nên mặc định chỉ mở được trên chính máy chạy nó. Muốn mở từ điện thoại cùng Wi-Fi:
+Mặc định app chỉ mở được trên chính máy chạy nó. Muốn mở từ điện thoại cùng Wi-Fi:
 
 ```bash
 cp .env.example .env
@@ -38,7 +56,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Rồi mở `http://<IP của máy>:8080`. Đừng mở cổng này ra internet khi chưa thêm đăng nhập.
+Rồi mở `http://<IP của máy>:8080`. Vẫn cần đăng nhập như trên; đừng mở cổng này ra internet.
 
 ## Các nút Claude
 
@@ -82,10 +100,10 @@ API tự chạy migration khi khởi động.
 
 ```bash
 cd frontend && npm test -- --watch=false
-node --test tests/api.test.mjs  # cần app đang chạy ở cổng 8080
+LOGIN_USERNAME=<tên> LOGIN_PASSWORD=<mật khẩu> node --test tests/api.test.mjs  # cần app đang chạy ở cổng 8080
 ```
 
-Bài kiểm tra API tạo video và ý tưởng thử rồi tự xóa. Nên chạy khi chưa có dữ liệu thật.
+Bài kiểm tra API tạo video và ý tưởng thử rồi tự xóa. Nên chạy khi chưa có dữ liệu thật. Cần đã tạo chủ kênh từ trước (xem mục Đăng nhập).
 
 ## Cấu trúc
 

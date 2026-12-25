@@ -5,6 +5,90 @@
   </section>
 
   <section class="sec stackv">
+    <h2>Tài khoản</h2>
+    <p class="mute">
+      Đang đăng nhập: <b>{{ auth.state()?.user?.displayName }}</b>
+      ({{ auth.state()?.user?.role === 'owner' ? 'chủ kênh' : 'biên tập viên' }})
+    </p>
+    <form (submit)="$event.preventDefault(); changePassword()" class="grid2">
+      <label>
+        Mật khẩu hiện tại
+        <input type="password" [value]="currentPassword()" (input)="currentPassword.set($any($event.target).value)" required />
+      </label>
+      <label>
+        Mật khẩu mới (ít nhất 10 ký tự)
+        <input
+          type="password"
+          [value]="newPassword()"
+          (input)="newPassword.set($any($event.target).value)"
+          required
+          minlength="10"
+        />
+      </label>
+      <button type="submit" [disabled]="changingPassword()" style="align-self: end">
+        {{ changingPassword() ? 'Đang đổi...' : 'Đổi mật khẩu' }}
+      </button>
+    </form>
+    @if (passwordMessage()) {
+      <p class="small">{{ passwordMessage() }}</p>
+    }
+  </section>
+
+  @if (isOwner()) {
+    <section class="sec stackv">
+      <h2>Người dùng</h2>
+      @if (users(); as list) {
+        <div class="list">
+          @for (u of list; track u.id) {
+            <div class="row">
+              <span><b>{{ u.displayName }}</b> ({{ u.username }}, {{ u.role === 'owner' ? 'chủ kênh' : 'biên tập viên' }})</span>
+              @if (u.isDisabled) {
+                <span class="mute small">Đã khóa</span>
+              }
+              <span class="push"></span>
+              @if (u.role !== 'owner') {
+                <button type="button" class="ghost" (click)="toggleDisabled(u)">
+                  {{ u.isDisabled ? 'Mở khóa' : 'Khóa' }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+      <form (submit)="$event.preventDefault(); addUser()" class="grid2" style="margin-top: 12px">
+        <label>
+          Tên đăng nhập
+          <input [value]="newUsername()" (input)="newUsername.set($any($event.target).value)" required minlength="2" />
+        </label>
+        <label>
+          Tên hiển thị
+          <input [value]="newDisplayName()" (input)="newDisplayName.set($any($event.target).value)" required />
+        </label>
+        <label>
+          Mật khẩu (ít nhất 10 ký tự)
+          <input
+            type="password"
+            [value]="newUserPassword()"
+            (input)="newUserPassword.set($any($event.target).value)"
+            required
+            minlength="10"
+          />
+        </label>
+        <label>
+          Vai trò
+          <select (change)="newUserRole.set($any($event.target).value)">
+            <option value="editor" selected>Biên tập viên</option>
+            <option value="owner">Chủ kênh</option>
+          </select>
+        </label>
+        <button type="submit" [disabled]="addingUser()" style="align-self: end">
+          {{ addingUser() ? 'Đang thêm...' : 'Thêm người dùng' }}
+        </button>
+      </form>
+    </section>
+  }
+
+  <section class="sec stackv">
     <h2>Giọng máy (Azure Speech)</h2>
     @if (voices(); as list) {
       @if (list.length === 0) {

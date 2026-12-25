@@ -168,6 +168,32 @@ public record TtsPreviewRequest([Required, StringLength(2000)] string Text, [Req
 /// <param name="SceneIds">Để trống thì chỉ đọc cảnh chưa có giọng. Chỉ rõ cảnh mới đọc đè, nhưng không bao giờ thay giọng người thật.</param>
 public record TtsEnqueueRequest(List<Guid>? SceneIds, string? Voice, double? Rate);
 
+public record UserDto(Guid Id, string Username, string DisplayName, UserRole Role, bool IsDisabled)
+{
+    public static UserDto From(User x) => new(x.Id, x.Username, x.DisplayName, x.Role, x.DisabledAt is not null);
+}
+
+public record AuthStateDto(bool NeedsSetup, UserDto? User);
+
+public record SetupRequest(
+    [Required] string Code,
+    [Required, StringLength(40, MinimumLength = 2)] string Username,
+    [Required, StringLength(80, MinimumLength = 1)] string DisplayName,
+    [Required, StringLength(200, MinimumLength = 10)] string Password);
+
+public record LoginRequest([Required] string Username, [Required] string Password);
+
+public record ChangePasswordRequest([Required] string CurrentPassword, [Required, StringLength(200, MinimumLength = 10)] string NewPassword);
+
+public record CreateUserRequest(
+    [Required, StringLength(40, MinimumLength = 2)] string Username,
+    [Required, StringLength(80, MinimumLength = 1)] string DisplayName,
+    [Required, StringLength(200, MinimumLength = 10)] string Password,
+    UserRole Role);
+
+/// <param name="NewPassword">Có giá trị thì đổi mật khẩu luôn, phiên cũ của người đó hết hiệu lực.</param>
+public record UpdateUserRequest(string? DisplayName, bool? IsDisabled, string? NewPassword);
+
 public record StatRow(string Key, double AverageViews, int Videos);
 
 public record BestVideo(Guid Id, string Title, long Views);

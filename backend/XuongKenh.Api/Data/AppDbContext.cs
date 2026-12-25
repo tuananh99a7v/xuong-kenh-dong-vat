@@ -19,6 +19,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Render> Renders => Set<Render>();
     public DbSet<FootageSearch> FootageSearches => Set<FootageSearch>();
     public DbSet<TtsUsage> TtsUsages => Set<TtsUsage>();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<AppSetting> AppSettings => Set<AppSetting>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -205,6 +208,35 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasKey(x => x.CacheKey);
             e.Property(x => x.CacheKey).HasMaxLength(64).IsFixedLength().ValueGeneratedNever();
             e.Property(x => x.Response).HasColumnType("jsonb");
+        });
+
+        model.Entity<User>(e =>
+        {
+            e.ToTable("users");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Username).HasMaxLength(40);
+            e.Property(x => x.DisplayName).HasMaxLength(80);
+            e.Property(x => x.PasswordHash).HasMaxLength(300);
+            e.Property(x => x.Role).HasConversion<string>().HasMaxLength(10);
+            e.HasIndex(x => x.Username).IsUnique();
+        });
+
+        model.Entity<AuditLog>(e =>
+        {
+            e.ToTable("audit_log");
+            e.Property(x => x.Id).ValueGeneratedOnAdd().UseIdentityAlwaysColumn();
+            e.Property(x => x.Action).HasMaxLength(40);
+            e.Property(x => x.Target).HasMaxLength(120);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(x => x.CreatedAt).IsDescending();
+        });
+
+        model.Entity<AppSetting>(e =>
+        {
+            e.ToTable("app_settings");
+            e.HasKey(x => x.Key);
+            e.Property(x => x.Key).HasMaxLength(60).ValueGeneratedNever();
+            e.Property(x => x.Value).HasColumnType("jsonb");
         });
 
         UseSnakeCaseColumns(model);

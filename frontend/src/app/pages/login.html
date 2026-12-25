@@ -1,0 +1,63 @@
+<div class="wrap" style="max-width: 420px">
+  <section class="sec stackv">
+    <h1>Xưởng kênh động vật</h1>
+
+    @if (loading()) {
+      <p class="mute">Đang mở…</p>
+    } @else {
+      <form (submit)="$event.preventDefault(); submit()" class="stackv">
+        @if (needsSetup()) {
+          <p class="mute">
+            Chưa có chủ kênh nào. Xem log của container <code>api</code> (dòng "Mã tạo chủ kênh")
+            để lấy mã, rồi tạo tài khoản chủ kênh đầu tiên.
+          </p>
+          <label>
+            Mã tạo chủ kênh
+            <input [value]="code()" (input)="code.set($any($event.target).value)" required />
+          </label>
+          <label>
+            Tên đăng nhập
+            <input [value]="username()" (input)="username.set($any($event.target).value)" required minlength="2" />
+          </label>
+          <label>
+            Tên hiển thị
+            <input [value]="displayName()" (input)="displayName.set($any($event.target).value)" required />
+          </label>
+          <label>
+            Mật khẩu (ít nhất 10 ký tự)
+            <input
+              type="password"
+              [value]="password()"
+              (input)="password.set($any($event.target).value)"
+              required
+              minlength="10"
+            />
+          </label>
+        } @else {
+          <label>
+            Tên đăng nhập
+            <input [value]="username()" (input)="username.set($any($event.target).value)" required autocomplete="username" />
+          </label>
+          <label>
+            Mật khẩu
+            <input
+              type="password"
+              [value]="password()"
+              (input)="password.set($any($event.target).value)"
+              required
+              autocomplete="current-password"
+            />
+          </label>
+        }
+
+        @if (error()) {
+          <p class="small">{{ error() }}</p>
+        }
+
+        <button type="submit" class="pri" [disabled]="working()">
+          {{ working() ? 'Đang gửi...' : needsSetup() ? 'Tạo chủ kênh' : 'Đăng nhập' }}
+        </button>
+      </form>
+    }
+  </section>
+</div>

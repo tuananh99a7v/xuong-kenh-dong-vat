@@ -1,34 +1,37 @@
-<div class="top">
-  <div class="wrap">
-    <div class="brand">{{ store.channel().name || 'Xưởng kênh động vật' }}</div>
-    <nav class="nav" aria-label="Các phần">
-      @for (tab of tabs; track tab.path) {
-        <a [routerLink]="tab.path" routerLinkActive ariaCurrentWhenActive="page">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path [attr.d]="tab.icon" />
-          </svg>
-          {{ tab.name }}
+@if (loggedIn()) {
+  <div class="top">
+    <div class="wrap">
+      <div class="brand">{{ store.channel().name || 'Xưởng kênh động vật' }}</div>
+      <nav class="nav" aria-label="Các phần">
+        @for (tab of tabs; track tab.path) {
+          <a [routerLink]="tab.path" routerLinkActive ariaCurrentWhenActive="page">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path [attr.d]="tab.icon" />
+            </svg>
+            {{ tab.name }}
+          </a>
+        }
+      </nav>
+      @if (jobs.active().length) {
+        <a routerLink="/viec" class="row" style="gap: 6px" aria-label="Việc đang chạy">
+          <span class="dot"></span>{{ jobs.active().length }} việc
         </a>
       }
-    </nav>
-    @if (jobs.active().length) {
-      <a routerLink="/viec" class="row" style="gap: 6px" aria-label="Việc đang chạy">
-        <span class="dot"></span>{{ jobs.active().length }} việc
-      </a>
-    }
-    <button id="save" type="button" aria-live="polite" [class.bad]="bad()" (click)="store.retry()">
-      {{ saveText() }}
-    </button>
+      <button id="save" type="button" aria-live="polite" [class.bad]="bad()" (click)="store.retry()">
+        {{ saveText() }}
+      </button>
+      <button type="button" class="ghost" (click)="logout()">Đăng xuất</button>
+    </div>
   </div>
-</div>
+}
 
 <main><router-outlet /></main>
 

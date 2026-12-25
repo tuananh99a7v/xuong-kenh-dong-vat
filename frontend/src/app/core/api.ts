@@ -22,8 +22,11 @@ import {
   Script,
   SceneVoice,
   Stats,
+  AuthState,
   TtsUsage,
   TtsVoiceInfo,
+  User,
+  UserRole,
   Video,
   VoiceTake,
 } from './models';
@@ -132,6 +135,20 @@ export class Api {
     this.http.post('/api/tts/preview', { text, voice, rate }, { responseType: 'blob' });
   ttsForVideo = (videoId: string, sceneIds?: string[], voice?: string, rate?: number) =>
     this.http.post<{ count: number }>(`/api/videos/${videoId}/voice/tts`, { sceneIds: sceneIds ?? null, voice, rate });
+
+  authState = () => this.http.get<AuthState>('/api/auth/state');
+  authSetup = (code: string, username: string, displayName: string, password: string) =>
+    this.http.post<User>('/api/auth/setup', { code, username, displayName, password });
+  login = (username: string, password: string) => this.http.post<User>('/api/auth/login', { username, password });
+  logout = () => this.http.post<void>('/api/auth/logout', null);
+  changePassword = (currentPassword: string, newPassword: string) =>
+    this.http.post<void>('/api/auth/password', { currentPassword, newPassword });
+
+  users = () => this.http.get<User[]>('/api/users');
+  addUser = (username: string, displayName: string, password: string, role: UserRole) =>
+    this.http.post<User>('/api/users', { username, displayName, password, role });
+  updateUser = (id: string, patch: { displayName?: string; isDisabled?: boolean; newPassword?: string }) =>
+    this.http.patch<User>(`/api/users/${id}`, patch);
 
   aiStatus = () => this.http.get<{ enabled: boolean; model: string }>('/api/ai/status');
   aiPrompt = (request: AiRequest) => this.http.post<AiPrompt>('/api/ai/prompt', request);

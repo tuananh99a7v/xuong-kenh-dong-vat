@@ -287,6 +287,21 @@ export interface FootageResult {
   alreadyInLibrary: boolean;
 }
 
+export type UserRole = 'owner' | 'editor';
+
+export interface User {
+  id: string;
+  username: string;
+  displayName: string;
+  role: UserRole;
+  isDisabled: boolean;
+}
+
+export interface AuthState {
+  needsSetup: boolean;
+  user: User | null;
+}
+
 export type AiTask = 'script' | 'hooks' | 'ideas' | 'names';
 
 export interface AiRequest {

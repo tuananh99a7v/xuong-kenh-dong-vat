@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using XuongKenh.Api.Domain;
 using XuongKenh.Api.Jobs;
+using XuongKenh.Api.Services.Security;
 
 namespace XuongKenh.Api.Data;
 
@@ -48,6 +49,12 @@ public static class DbInitializer
         await db.SaveChangesAsync(ct);
 
         logger.LogInformation("Database sẵn sàng: thêm {Ideas} ý tưởng, {Scripts} kịch bản", newIdeas.Count, newScripts.Count);
+
+        if (!await db.Users.AnyAsync(ct))
+        {
+            var code = scope.ServiceProvider.GetRequiredService<OwnerSetupCode>().Code;
+            logger.LogWarning("=== Mã tạo chủ kênh: {Code} === (nhập mã này ở màn tạo chủ kênh lần đầu)", code);
+        }
     }
 
     private static List<T> Read<T>(string file)

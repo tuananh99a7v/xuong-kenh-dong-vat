@@ -2,7 +2,8 @@ import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
-import { TtsUsage, TtsVoiceInfo } from '../core/models';
+import { Auth } from '../core/auth';
+import { TtsUsage, TtsVoiceInfo, User, UserRole } from '../core/models';
 import { Store } from '../core/store';
 import { Toast } from '../core/toast';
 
@@ -67,6 +68,7 @@ const LIBRARIES = [
 })
 export class Settings implements OnInit {
   protected readonly store = inject(Store);
+  protected readonly auth = inject(Auth);
   private readonly api = inject(Api);
   private readonly toast = inject(Toast);
   protected readonly libraries = LIBRARIES;
@@ -77,9 +79,74 @@ export class Settings implements OnInit {
   protected readonly previewing = signal(false);
   private previewUrl: string | null = null;
 
+  protected readonly isOwner = () => this.auth.state()?.user?.role === 'owner';
+
+  /* ---------- đổi mật khẩu ---------- */
+  protected readonly currentPassword = signal('');
+  protected readonly newPassword = signal('');
+  protected readonly changingPassword = signal(false);
+  protected readonly passwordMessage = signal('');
+
+  /* ---------- quản lý người dùng (chỉ chủ) ---------- */
+  protected readonly users = signal<User[] | null>(null);
+  protected readonly newUsername = signal('');
+  protected readonly newDisplayName = signal('');
+  protected readonly newUserPassword = signal('');
+  protected readonly newUserRole = signal<UserRole>('editor');
+  protected readonly addingUser = signal(false);
+
   ngOnInit() {
     void this.loadVoices();
     void this.loadUsage();
+    if (this.isOwner()) void this.loadUsers();
+  }
+
+  protected async changePassword() {
+    this.passwordMessage.set('');
+    this.changingPassword.set(true);
+    try {
+      await firstValueFrom(this.api.changePassword(this.currentPassword(), this.newPassword()));
+      this.currentPassword.set('');
+      this.newPassword.set('');
+      this.toast.show('Đã đổi mật khẩu');
+    } catch {
+      this.passwordMessage.set('Mật khẩu hiện tại không đúng, hoặc mật khẩu mới chưa đủ 10 ký tự');
+    } finally {
+      this.changingPassword.set(false);
+    }
+  }
+
+  private async loadUsers() {
+    try {
+      this.users.set(await firstValueFrom(this.api.users()));
+    } catch {
+      this.toast.show('Chưa lấy được danh sách người dùng');
+    }
+  }
+
+  protected async addUser() {
+    this.addingUser.set(true);
+    try {
+      await firstValueFrom(this.api.addUser(this.newUsername().trim(), this.newDisplayName().trim(), this.newUserPassword(), this.newUserRole()));
+      this.newUsername.set('');
+      this.newDisplayName.set('');
+      this.newUserPassword.set('');
+      await this.loadUsers();
+      this.toast.show('Đã thêm người dùng');
+    } catch {
+      this.toast.show('Chưa thêm được, tên đăng nhập có thể đã có người dùng');
+    } finally {
+      this.addingUser.set(false);
+    }
+  }
+
+  protected async toggleDisabled(user: User) {
+    try {
+      const updated = await firstValueFrom(this.api.updateUser(user.id, { isDisabled: !user.isDisabled }));
+      this.users.update((list) => list?.map((x) => (x.id === user.id ? updated : x)) ?? null);
+    } catch {
+      this.toast.show('Chưa lưu được, bạn thử lại nhé');
+    }
   }
 
   private async loadVoices() {
