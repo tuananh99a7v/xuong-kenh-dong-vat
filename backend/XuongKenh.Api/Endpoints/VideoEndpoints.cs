@@ -93,6 +93,21 @@ public static class VideoEndpoints
             return video is null ? TypedResults.NotFound() : TypedResults.Ok(VideoDto.From(video, await ClipCredits.LoadOneAsync(db, id, ct)));
         });
 
+        group.MapGet("/{id:guid}/calendar.ics", async Task<Results<ContentHttpResult, NotFound, ProblemHttpResult>> (
+            Guid id, AppDbContext db, IConfiguration config, TimeProvider clock, HttpRequest request, CancellationToken ct) =>
+        {
+            var video = await db.Videos.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (video is null) return TypedResults.NotFound();
+            if (video.PublishDate is not { } publishDate)
+                return TypedResults.Problem("Video chưa xếp lịch nên chưa có ngày để nhắc", statusCode: StatusCodes.Status422UnprocessableEntity);
+
+            var channel = await db.Channels.AsNoTracking().FirstAsync(x => x.Id == video.ChannelId, ct);
+            var baseUrl = config["PUBLIC_URL"] is { Length: > 0 } configured ? configured.TrimEnd('/') : $"{request.Scheme}://{request.Host}";
+            var videoUrl = $"{baseUrl}/video/{video.Id}/dang";
+            var ics = CalendarIcs.BuildVideoReminder(video.Id, video.Title, publishDate, channel.PostTime, videoUrl, clock.GetUtcNow());
+            return TypedResults.Text(ics, "text/calendar; charset=utf-8");
+        });
+
         api.MapPost("/schedule", (ScheduleRequest request, ScheduleService schedule, CancellationToken ct) => schedule.FillAsync(request, ct));
 
         api.MapPost("/schedule/undo", async (ScheduleResult result, ScheduleService schedule, CancellationToken ct) =>

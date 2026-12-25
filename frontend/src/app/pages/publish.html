@@ -1,0 +1,91 @@
+@if (video(); as v) {
+  <div class="wrap stackv">
+    <section class="sec stackv">
+      <h1>Đăng video</h1>
+      <p class="mute">{{ v.title }}</p>
+    </section>
+
+    <section class="sec stackv">
+      <h2>Trước khi bấm đăng</h2>
+      @for (c of checks; track c.id) {
+        <label class="tick">
+          <input
+            type="checkbox"
+            [checked]="v.doneChecks.includes(c.id)"
+            (change)="toggleCheck(c.id, $any($event.target).checked)"
+          />
+          <span>{{ c.text }}</span>
+        </label>
+      }
+    </section>
+
+    <section class="sec stackv">
+      <h2>Bản cuối</h2>
+      @if (finalRender(); as render) {
+        @if (render.isOutdated) {
+          <p class="warn">Kịch bản hoặc clip đã đổi sau lần xuất này, xuất lại ở màn Dựng trước khi đăng.</p>
+        } @else {
+          <p class="mute">Đã có bản cuối, xuất lúc {{ render.createdAt | date: 'short' }}.</p>
+        }
+      } @else {
+        <p class="warn">Chưa có bản cuối, sang màn Dựng xuất video trước đã.</p>
+      }
+      <a class="btn" [routerLink]="['/video', id(), 'dung']">Mở màn Dựng</a>
+    </section>
+
+    <section class="sec stackv">
+      <h2>YouTube Shorts</h2>
+      <p class="mute">Nối YouTube ở Thiết lập để đăng thẳng từ đây (từ bản sau).</p>
+    </section>
+
+    <section class="sec stackv">
+      <h2>TikTok</h2>
+      <label>
+        Mô tả
+        <textarea [value]="v.caption" (input)="store.edit(v.id, { caption: $any($event.target).value })"></textarea>
+      </label>
+      <button type="button" (click)="clipboard.copy(captionOf(v), 'mô tả')">Chép mô tả</button>
+
+      @if (finalRender()?.assetId && !finalRender()?.isOutdated) {
+        @switch (shareStep()) {
+          @case ('idle') {
+            <button type="button" class="pri" (click)="downloadForShare()">Tải video về máy (bước 1 trên 2)</button>
+          }
+          @case ('downloading') {
+            <p>Đang tải... {{ downloadPercent() }}%</p>
+          }
+          @case ('ready') {
+            @if (canShareFiles) {
+              <button type="button" class="pri" (click)="shareToTikTok()">Gửi sang TikTok (bước 2 trên 2)</button>
+            } @else if (downloadUrl; as url) {
+              <p class="mute">Máy này không tự mở được bảng chia sẻ.</p>
+              <a class="btn" [href]="url" download="{{ id() }}.mp4">Tải tệp về rồi tự mở trong TikTok</a>
+            }
+          }
+          @case ('sharing') {
+            <p>Đang mở bảng chia sẻ...</p>
+          }
+        }
+      } @else {
+        <p class="mute">Cần có bản cuối chưa lỗi thời mới gửi được sang TikTok.</p>
+      }
+
+      <h3>Đăng xong chưa?</h3>
+      <label>
+        Dán link TikTok vừa đăng
+        <input [value]="tikTokLink()" (input)="tikTokLink.set($any($event.target).value)" placeholder="https://www.tiktok.com/..." />
+      </label>
+      <button type="button" [disabled]="!tikTokLink().trim()" (click)="saveTikTokLink()">Ghi lại, chuyển sang Đã đăng</button>
+
+      @for (p of v.posts; track p.platform) {
+        @if (p.platform === 'tikTok' && p.url) {
+          <p class="mute small">Đã đăng: <a [href]="p.url" target="_blank" rel="noopener">{{ p.url }}</a></p>
+        }
+      }
+
+      <a class="btn" [href]="calendarUrl()" download="dang-video.ics">Thêm lịch nhắc đăng (.ics)</a>
+    </section>
+  </div>
+} @else {
+  <p class="mute">Không thấy video này.</p>
+}

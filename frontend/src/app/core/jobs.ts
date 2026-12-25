@@ -19,6 +19,9 @@ export class Jobs {
 
   constructor() {
     this.connect();
+    // Không đóng thì mỗi lần tải lại trang để nguyên một kết nối SSE cũ treo đó (nginx giữ 1 giờ);
+    // trình duyệt chỉ cho tối đa 6 kết nối mỗi địa chỉ, dăm lần tải lại là hết chỗ, trang sau không tải được nữa.
+    window.addEventListener('pagehide', () => this.source?.close());
   }
 
   forVideo(videoId: string) {

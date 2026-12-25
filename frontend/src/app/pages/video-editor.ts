@@ -12,13 +12,12 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
 import { Assistant } from '../core/assistant';
-import { CHECKS, LICENSES, PLATFORMS, STAGES, stageIndex } from '../core/catalog';
+import { LICENSES, PLATFORMS, STAGES, stageIndex } from '../core/catalog';
 import { Clipboard } from '../core/clipboard';
 import { dayText } from '../core/dates';
 import { newId } from '../core/id';
 import { FootageCredit, Platform, Scene, Video, VideoPatch, VideoPost } from '../core/models';
 import {
-  captionOf,
   countSyllables,
   creditWarning,
   fullScriptOf,
@@ -63,7 +62,6 @@ export class VideoEditor {
   }
 
   protected readonly stages = STAGES;
-  protected readonly checks = CHECKS;
   protected readonly licenses = LICENSES;
   protected readonly platforms = Object.entries(PLATFORMS) as [Platform, string][];
   protected readonly metrics: { id: Metric; name: string; max?: number }[] = [
@@ -100,7 +98,6 @@ export class VideoEditor {
       : 'Chưa xếp ngày';
   });
 
-  protected readonly captionOf = captionOf;
   protected readonly fullScriptOf = fullScriptOf;
   protected readonly onScreenTextOf = onScreenTextOf;
   protected readonly creditWarning = creditWarning;
@@ -164,11 +161,6 @@ export class VideoEditor {
   private changeCredits(change: (credits: FootageCredit[]) => FootageCredit[]) {
     const video = this.video();
     if (video) this.edit({ credits: change(video.credits) });
-  }
-
-  protected toggleCheck(check: string, on: boolean) {
-    const others = (this.video()?.doneChecks ?? []).filter((x) => x !== check);
-    this.edit({ doneChecks: on ? [...others, check] : others });
   }
 
   protected post(platform: Platform): VideoPost {

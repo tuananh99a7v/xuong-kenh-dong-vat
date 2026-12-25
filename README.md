@@ -56,7 +56,9 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Rồi mở `http://<IP của máy>:8080`. Vẫn cần đăng nhập như trên; đừng mở cổng này ra internet.
+Rồi mở `http://<IP của máy>:8080`. Vẫn cần đăng nhập như trên; đừng mở cổng này ra internet. Chỉ dùng được khi điện thoại cùng Wi-Fi với máy tính.
+
+Muốn mở từ bất kỳ đâu (4G, Wi-Fi ngoài) qua HTTPS thật, xem `docs/HUONG-DAN-DIEN-THOAI.md` (dùng Tailscale).
 
 ## Các nút Claude
 

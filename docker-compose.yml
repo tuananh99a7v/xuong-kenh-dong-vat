@@ -39,6 +39,7 @@ services:
     environment:
       APP_ROLE: api
       ConnectionStrings__Default: "Host=db;Database=xuong_kenh;Username=xuong_kenh;Password=${POSTGRES_PASSWORD:-xuong_kenh_dev}"
+      PUBLIC_URL: ${PUBLIC_URL:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-}
       PEXELS_API_KEY: ${PEXELS_API_KEY:-}

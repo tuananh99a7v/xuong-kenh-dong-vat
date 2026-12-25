@@ -109,6 +109,9 @@ export class Api {
   createRender = (videoId: string, profile: RenderProfile) =>
     this.http.post<Render>(`/api/videos/${videoId}/renders`, { profile });
   packageUrl = (videoId: string) => `/api/videos/${videoId}/package.zip`;
+  calendarUrl = (videoId: string) => `/api/videos/${videoId}/calendar.ics`;
+  downloadRenderFile = (assetId: string) =>
+    this.http.get(`/api/media/${assetId}/content`, { responseType: 'blob', reportProgress: true, observe: 'events' });
 
   sceneVoice = (videoId: string) => this.http.get<SceneVoice[]>(`/api/videos/${videoId}/voice`);
   uploadVoice = (videoId: string, sceneId: string, file: Blob, fileName: string, narration: string, origin: 'recording' | 'upload') => {

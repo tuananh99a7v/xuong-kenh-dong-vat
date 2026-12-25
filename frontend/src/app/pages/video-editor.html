@@ -5,6 +5,7 @@
         <a routerLink="/ke-hoach">Về kế hoạch</a>
         <span class="push"></span>
         <a class="btn" [routerLink]="['/video', v.id, 'dung']">Dựng</a>
+        <a class="btn" [routerLink]="['/video', v.id, 'dang']">Đăng</a>
       </div>
       <label>
         Tên video
@@ -282,22 +283,7 @@
               (input)="edit({ tags: $any($event.target).value })"
             />
           </label>
-          <button type="button" class="pri" (click)="clipboard.copy(captionOf(v), 'mô tả')">
-            Chép mô tả để đăng
-          </button>
-          <div>
-            <h3>Trước khi bấm đăng</h3>
-            @for (c of checks; track c.id) {
-              <label class="tick">
-                <input
-                  type="checkbox"
-                  [checked]="v.doneChecks.includes(c.id)"
-                  (change)="toggleCheck(c.id, $any($event.target).checked)"
-                />
-                <span>{{ c.text }}</span>
-              </label>
-            }
-          </div>
+          <a class="btn pri" [routerLink]="['/video', v.id, 'dang']">Mở trang Đăng (kiểm tra, gửi sang TikTok)</a>
         </section>
 
         <section class="sec stackv" id="so-lieu">
