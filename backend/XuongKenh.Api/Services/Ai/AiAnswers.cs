@@ -6,6 +6,9 @@ namespace XuongKenh.Api.Services.Ai;
 
 public record NameSuggestion(string Name, string Intro);
 
+/// <summary>Chưa kiểm tra gì, nguyên văn câu trả lời của Claude — AiEndpoints tự đối chiếu lại.</summary>
+public record ClaimAnswer(Guid SceneId, string Text, string SourceUrl, string Quote, Verdict Verdict, string Note);
+
 public record ScriptAnswer(List<Scene> Scenes, string Caption, string Tags, string Facts, List<SourceRef> Sources);
 
 /// <summary>Đọc JSON trong câu trả lời của Claude. Trường nào sai kiểu thì bỏ qua, không tin tuyệt đối.</summary>
@@ -40,6 +43,24 @@ public static class AiAnswers
         Find(answer, IsObjectArray("name")) is { } root
             ? [.. root.EnumerateArray().Select(x => new NameSuggestion(Str(x, "name", 60), Str(x, "intro", 120))).Where(x => x.Name.Length > 0).Take(8)]
             : [];
+
+    /// <summary>Máy chủ tự đối chiếu lại quote/verdict sau (AiEndpoints), không tin nguyên văn câu trả lời.</summary>
+    public static List<ClaimAnswer>? Claims(string answer)
+    {
+        if (Find(answer, IsObjectArray("sceneId")) is not { } root) return null;
+        List<ClaimAnswer> claims = [];
+        foreach (var x in root.EnumerateArray().Take(80))
+        {
+            if (!Guid.TryParse(Str(x, "sceneId", 40), out var sceneId)) continue;
+            var text = Str(x, "text", 500);
+            if (text.Length == 0) continue;
+            claims.Add(new ClaimAnswer(sceneId, text, Text.HttpUrl(Str(x, "sourceUrl", 500)), Str(x, "quote", 2000),
+                ParseVerdict(Str(x, "verdict", 20)), Str(x, "note", 300)));
+        }
+        return claims;
+    }
+
+    private static Verdict ParseVerdict(string value) => Enum.TryParse<Verdict>(value, ignoreCase: true, out var v) ? v : Verdict.Missing;
 
     /// <summary>Ý không có nguồn hoặc thiếu dữ kiện bị loại. Null nghĩa là không đọc được câu trả lời.</summary>
     public static List<Idea>? Ideas(string answer, DateTimeOffset now)

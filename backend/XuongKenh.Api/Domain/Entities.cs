@@ -365,6 +365,37 @@ public class AiRun
     public DateTimeOffset CreatedAt { get; set; }
 }
 
+/// <summary>Một câu khẳng định trong lời đọc đã đối chiếu với một trang nguồn (prompt 18).</summary>
+public class NarrationClaim
+{
+    public Guid Id { get; set; }
+    public Guid VideoId { get; set; }
+    /// <summary>Mã cảnh trong videos.scenes, không có khóa ngoại vì nằm trong jsonb.</summary>
+    public Guid SceneId { get; set; }
+    public string Text { get; set; } = "";
+    public string SourceUrl { get; set; } = "";
+    public string Quote { get; set; } = "";
+    /// <summary>Null là trang chưa đọc được, chưa đối chiếu được.</summary>
+    public bool? QuoteFound { get; set; }
+    public Verdict Verdict { get; set; }
+    public string Note { get; set; } = "";
+    /// <summary>Có giá trị là bạn đã tự đọc và chấp nhận dòng này.</summary>
+    public DateTimeOffset? AcceptedAt { get; set; }
+    /// <summary>Lời đọc của cảnh lúc kiểm chứng. Lời đọc đổi thì dòng này cũ, phải kiểm lại.</summary>
+    public string NarrationHash { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>Chữ đã lấy được từ một trang nguồn, nhớ 7 ngày (prompt 18).</summary>
+public class SourcePage
+{
+    public string Url { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Text { get; set; } = "";
+    public int HttpStatus { get; set; }
+    public DateTimeOffset FetchedAt { get; set; }
+}
+
 /// <summary>Loài đang nói tới trong ý tưởng/video, đối chiếu tên khoa học với GBIF, kèm loài dễ nhầm.</summary>
 public class Species
 {

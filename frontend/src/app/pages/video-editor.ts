@@ -13,10 +13,11 @@ import { firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
 import { Assistant } from '../core/assistant';
 import { LICENSES, PLATFORMS, STAGES, stageIndex } from '../core/catalog';
+import { Claims } from '../core/claims';
 import { Clipboard } from '../core/clipboard';
 import { dayText } from '../core/dates';
 import { newId } from '../core/id';
-import { FootageCredit, Platform, Scene, Video, VideoPatch, VideoPost } from '../core/models';
+import { Claim, FootageCredit, Platform, Scene, Video, VideoPatch, VideoPost } from '../core/models';
 import {
   countSyllables,
   creditWarning,
@@ -47,6 +48,7 @@ export class VideoEditor {
   protected readonly actions = inject(VideoActions);
   protected readonly clipboard = inject(Clipboard);
   protected readonly voiceTakes = inject(VoiceTakes);
+  protected readonly claims = inject(Claims);
   private readonly api = inject(Api);
   private readonly assistant = inject(Assistant);
   private readonly toast = inject(Toast);
@@ -59,6 +61,48 @@ export class VideoEditor {
 
   constructor() {
     effect(() => void this.voiceTakes.load(this.id()));
+    effect(() => void this.claims.load(this.id()));
+  }
+
+  /* ---------- kiểm chứng (prompt 18) ---------- */
+
+  protected readonly claimsSummary = computed(() => {
+    const items = this.claims.items();
+    if (items.length === 0) return null;
+    const withSource = items.filter((x) => x.verdict === 'supported' && x.quoteFound).length;
+    const missing = items.length - withSource;
+    return `${withSource} câu có nguồn, ${missing} câu chưa thấy`;
+  });
+
+  protected verdictText(c: Claim): string {
+    if (c.isStale) return 'Lời đã đổi, kiểm tra lại';
+    if (c.quoteFound === null) return 'Chưa đối chiếu được';
+    if (c.verdict === 'supported' && c.quoteFound) return 'Có nguồn';
+    if (c.isAccepted) return 'Bạn đã chấp nhận';
+    return c.verdict === 'wrong' ? 'Trái nguồn' : c.verdict === 'partial' ? 'Đúng một phần' : 'Chưa thấy nguồn';
+  }
+
+  protected async runVerify() {
+    await this.claims.verify(this.id());
+  }
+
+  protected async acceptClaim(id: string) {
+    await this.claims.accept(id);
+  }
+
+  protected readonly pastingUrl = signal<string | null>(null);
+  protected readonly pasteText = signal('');
+
+  protected startPaste(url: string) {
+    this.pastingUrl.set(url);
+    this.pasteText.set('');
+  }
+
+  protected async savePastedPage() {
+    const url = this.pastingUrl();
+    if (!url || !this.pasteText().trim()) return;
+    await this.claims.savePage(this.id(), url, this.pasteText());
+    this.pastingUrl.set(null);
   }
 
   protected readonly stages = STAGES;

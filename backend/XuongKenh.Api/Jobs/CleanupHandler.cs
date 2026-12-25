@@ -44,6 +44,7 @@ public class CleanupHandler(AppDbContext db, IMediaStore store, TimeProvider clo
             var validSceneIds = video.Scenes.Select(x => x.Id).ToHashSet();
             purgedOrphans += await db.VoiceTakes.Where(x => x.VideoId == video.Id && !validSceneIds.Contains(x.SceneId)).ExecuteDeleteAsync(ct);
             purgedOrphans += await db.SceneClips.Where(x => x.VideoId == video.Id && !validSceneIds.Contains(x.SceneId)).ExecuteDeleteAsync(ct);
+            purgedOrphans += await db.Claims.Where(x => x.VideoId == video.Id && !validSceneIds.Contains(x.SceneId)).ExecuteDeleteAsync(ct);
         }
 
         job.Report(70, "Dọn thư mục tạm quá 1 ngày");

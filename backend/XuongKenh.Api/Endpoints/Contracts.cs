@@ -228,3 +228,13 @@ public record SpeciesRequest(
     [Required(AllowEmptyStrings = true), StringLength(120)] string EnglishName,
     [Required, StringLength(120, MinimumLength = 1)] string ScientificName,
     [Required, MaxLength(20)] List<LookalikeDto> Lookalikes);
+
+/// <param name="IsStale">Lời đọc của cảnh đã đổi sau lần kiểm chứng này.</param>
+public record ClaimDto(Guid Id, Guid SceneId, string Text, string SourceUrl, string Quote, bool? QuoteFound, Verdict Verdict,
+    string Note, bool IsAccepted, bool IsStale)
+{
+    public static ClaimDto From(NarrationClaim x, bool isStale) =>
+        new(x.Id, x.SceneId, x.Text, x.SourceUrl, x.Quote, x.QuoteFound, x.Verdict, x.Note, x.AcceptedAt is not null, isStale);
+}
+
+public record SourcePageRequest([Required, StringLength(500)] string Url, [Required(AllowEmptyStrings = true), StringLength(500000)] string Text);

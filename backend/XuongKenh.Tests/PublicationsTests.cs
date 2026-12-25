@@ -242,6 +242,76 @@ public class PublicationsTests : IClassFixture<PublicationsTestFactory>
         await WaitForStatusAsync(publicationId, PublicationStatus.Processing, PublicationStatus.Published);
     }
 
+    /// <summary>prompt 18 mục 10: video đã kiểm chứng lần nào thì mục "sai" tự tính theo claims, không tin
+    /// doneChecks cho mục này nữa — không thì tự đăng được dù còn câu chưa có bằng chứng hay chưa chấp nhận.</summary>
+    [Fact]
+    public async Task Video_co_cau_chua_co_bang_chung_hay_chua_chap_nhan_thi_khong_dang_duoc()
+    {
+        await factory.SeedActiveAccountAsync();
+        const string narration = "Câu cần kiểm chứng.";
+        var sceneId = Guid.CreateVersion7();
+
+        Guid videoId, renderId, claimId;
+        await using (var scope = factory.Services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var store = scope.ServiceProvider.GetRequiredService<IMediaStore>();
+            var clock = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+            var now = clock.GetUtcNow();
+            var channelId = await db.Channels.Select(x => x.Id).FirstAsync();
+
+            var video = new Video
+            {
+                Id = Guid.CreateVersion7(now), ChannelId = channelId, Title = "Video thử sai", Stage = VideoStage.Ready,
+                Scenes = [new XuongKenh.Api.Domain.Scene { Id = sceneId, Narration = narration }],
+                DoneChecks = [.. Catalog.PrePublishChecks], CreatedAt = now, UpdatedAt = now,
+            };
+            db.Videos.Add(video);
+            await db.SaveChangesAsync();
+
+            var settings = await EditState.EnsureSettingsAsync(db, video.Id, CancellationToken.None);
+            var plan = await RenderInputBuilder.BuildAsync(db, video, settings, RenderProfile.Final, CancellationToken.None);
+            var hash = RenderInputBuilder.Hash(plan.Inputs);
+
+            var assetId = Guid.CreateVersion7(now);
+            var relative = store.RelativePath(assetId, "", "mp4");
+            var fullPath = store.Resolve(relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+            await File.WriteAllBytesAsync(fullPath, FakeFile(1000));
+            db.MediaAssets.Add(new MediaAsset
+            {
+                Id = assetId, Kind = MediaKind.Render, Origin = MediaOrigin.Render, Status = MediaStatus.Ready, Title = "Bản cuối",
+                FilePath = relative, ContentType = "video/mp4", Bytes = 1000, CreatedAt = now,
+            });
+            var render = new Render { Id = Guid.CreateVersion7(now), VideoId = video.Id, Profile = RenderProfile.Final, AssetId = assetId, InputHash = hash, CreatedAt = now };
+            db.Renders.Add(render);
+
+            var claim = new XuongKenh.Api.Domain.NarrationClaim
+            {
+                Id = Guid.CreateVersion7(now), VideoId = video.Id, SceneId = sceneId, Text = narration,
+                Verdict = XuongKenh.Api.Domain.Verdict.Missing, NarrationHash = XuongKenh.Api.Services.Text.NarrationHash(narration), CreatedAt = now,
+            };
+            db.Claims.Add(claim);
+            await db.SaveChangesAsync();
+
+            videoId = video.Id;
+            renderId = render.Id;
+            claimId = claim.Id;
+        }
+
+        var blocked = await client.PostAsJsonAsync($"/api/videos/{videoId}/publications", PublishBody(renderId, PublishMode.Now), Json);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, blocked.StatusCode);
+
+        var accept = await client.PostAsync($"/api/claims/{claimId}/accept", null);
+        Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
+
+        var allowed = await client.PostAsJsonAsync($"/api/videos/{videoId}/publications", PublishBody(renderId, PublishMode.Now), Json);
+        Assert.Equal(HttpStatusCode.Accepted, allowed.StatusCode);
+
+        var publicationId = (await allowed.Content.ReadFromJsonAsync<PublicationDto>(Json))!.Id;
+        await WaitForStatusAsync(publicationId, PublicationStatus.Processing, PublicationStatus.Published);
+    }
+
     [Fact]
     public async Task Huy_khi_da_nhan_du_tep_thi_dat_rieng_tu_va_bo_lich_hen()
     {

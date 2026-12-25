@@ -13,7 +13,8 @@ public record AiRequest(AiTask Task, Guid ChannelId, Guid? VideoId, [StringLengt
 
 public record AiStatus(bool Enabled, string Model);
 
-public record AiResult(VideoDto? Video = null, List<string>? Hooks = null, List<IdeaDto>? Ideas = null, List<NameSuggestion>? Names = null);
+public record AiResult(VideoDto? Video = null, List<string>? Hooks = null, List<IdeaDto>? Ideas = null, List<NameSuggestion>? Names = null,
+    List<ClaimDto>? Claims = null);
 
 public record AiRunDto(Guid Id, AiTask Task, string Model, AiRunStatus Status, long InputTokens, long CacheWriteTokens,
     long CacheReadTokens, long OutputTokens, int WebSearches, decimal CostUsd, bool PriceKnown, string Error, DateTimeOffset CreatedAt);
@@ -32,14 +33,14 @@ public static class AiEndpoints
 
         group.MapGet("/status", (IClaudeClient claude, IOptions<ClaudeOptions> options) => new AiStatus(claude.IsEnabled, options.Value.Model));
 
-        group.MapPost("/prompt", async (AiRequest request, AppDbContext db, CancellationToken ct) =>
+        group.MapPost("/prompt", async (AiRequest request, AppDbContext db, SourceReader sourceReader, CancellationToken ct) =>
         {
             var video = await LoadVideoAsync(request, db, ct);
-            return await BuildAsync(request, video, db, ct);
+            return await BuildAsync(request, video, db, sourceReader, ct);
         });
 
         group.MapPost("/run", async (AiRequest request, AppDbContext db, IClaudeClient claude, AiBudgetService budget,
-            IOptions<ClaudeOptions> claudeOptions, TimeProvider clock, CancellationToken ct) =>
+            SourceReader sourceReader, IOptions<ClaudeOptions> claudeOptions, TimeProvider clock, CancellationToken ct) =>
         {
             var video = await LoadVideoAsync(request, db, ct);
             var version = video?.Version;
@@ -52,7 +53,7 @@ public static class AiEndpoints
             }
             else
             {
-                var prompt = await BuildAsync(request, video, db, ct);
+                var prompt = await BuildAsync(request, video, db, sourceReader, ct);
                 var model = claudeOptions.Value.Model;
                 var run = await budget.ReserveAsync(request.Task, video?.Id, model, prompt.Prompt, prompt.NeedsWeb, ct)
                     ?? throw new ClaudeException(StatusCodes.Status402PaymentRequired, "Đã gần hết hạn mức tháng này, bạn dán giúp nhé");
@@ -99,6 +100,15 @@ public static class AiEndpoints
                     var names = AiAnswers.Names(answer);
                     return names.Count > 0 ? new AiResult(Names: names) : throw Unreadable();
 
+                case AiTask.Verify:
+                    var claimAnswers = AiAnswers.Claims(answer) ?? throw Unreadable();
+                    var pages = await sourceReader.ReadAsync([.. video!.Sources.Select(x => x.Url)], ct);
+                    var verified = ClaimVerification.Verify(video, claimAnswers, pages, clock.GetUtcNow());
+                    await db.Claims.Where(x => x.VideoId == video.Id).ExecuteDeleteAsync(ct);
+                    db.Claims.AddRange(verified);
+                    await db.SaveChangesAsync(ct);
+                    return new AiResult(Claims: [.. verified.Select(x => ClaimDto.From(x, isStale: false))]);
+
                 default:
                     var ideas = AiAnswers.Ideas(answer, clock.GetUtcNow()) ?? throw Unreadable();
                     db.Ideas.AddRange(ideas);
@@ -137,13 +147,16 @@ public static class AiEndpoints
 
     private static async Task<Video?> LoadVideoAsync(AiRequest request, AppDbContext db, CancellationToken ct)
     {
-        if (request.Task is not (AiTask.Script or AiTask.Hooks)) return null;
+        if (request.Task is not (AiTask.Script or AiTask.Hooks or AiTask.Verify)) return null;
         return await db.Videos.Include(x => x.Posts).FirstOrDefaultAsync(x => x.Id == request.VideoId, ct)
             ?? throw new ClaudeException(StatusCodes.Status404NotFound, "Không thấy video này");
     }
 
-    private static async Task<AiPrompt> BuildAsync(AiRequest request, Video? video, AppDbContext db, CancellationToken ct)
+    private static async Task<AiPrompt> BuildAsync(AiRequest request, Video? video, AppDbContext db, SourceReader sourceReader, CancellationToken ct)
     {
+        if (request.Task == AiTask.Verify)
+            return AiPrompts.Verify(video!, await sourceReader.ReadAsync([.. video!.Sources.Select(x => x.Url)], ct));
+
         var channel = await db.Channels.AsNoTracking().FirstOrDefaultAsync(x => x.Id == request.ChannelId, ct)
             ?? throw new ClaudeException(StatusCodes.Status404NotFound, "Không thấy kênh này");
         return request.Task switch

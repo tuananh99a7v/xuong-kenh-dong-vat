@@ -56,6 +56,14 @@ services.AddOptions<ClaudeOptions>().Bind(builder.Configuration.GetSection("Clau
 services.AddSingleton<IClaudeClient, ClaudeClient>();
 services.AddScoped<AiBudgetService>();
 
+// Trang nguồn do bạn hay AI đưa vào chỉ mở bằng PublicWebOnly (docs/08 mục 6), chặn mạng nội bộ ngay lúc nối.
+services.AddHttpClient("SourceReader", client =>
+{
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("XuongKenhDongVat/1.0 (kiem-chung-nguon)");
+    client.Timeout = TimeSpan.FromSeconds(20);
+}).ConfigurePrimaryHttpMessageHandler(PublicWebOnly.CreateHandler);
+services.AddScoped<SourceReader>();
+
 services.AddSingleton<IMediaStore, MediaStore>();
 
 services.AddOptions<FootageOptions>().Configure(options =>
@@ -296,6 +304,7 @@ if (runsApi)
     api.MapAccounts();
     api.MapPublications();
     api.MapSpecies();
+    api.MapClaims();
 
     if (app.Environment.IsDevelopment())
         api.MapPost("/dev/echo", async (EchoHandler.Params request, JobQueue queue, CancellationToken ct) =>

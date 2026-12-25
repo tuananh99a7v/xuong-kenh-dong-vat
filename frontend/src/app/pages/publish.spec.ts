@@ -68,6 +68,7 @@ describe('PublishPage, gửi sang TikTok', () => {
     http.expectOne('/api/accounts?channelId=c1').flush([]);
     http.expectOne('/api/videos/v1/publications').flush([]);
     http.expectOne('/api/videos/v1/edit').flush({ settings: {}, scenes: [], totalMs: 0, canRender: false });
+    http.expectOne('/api/videos/v1/claims').flush([]);
     component = fixture.componentInstance as unknown as TestablePublish;
   });
 
@@ -152,6 +153,7 @@ describe('PublishPage, đăng YouTube', () => {
     http.expectOne('/api/accounts?channelId=c1').flush(accounts);
     http.expectOne('/api/videos/v1/publications').flush(publications);
     http.expectOne('/api/videos/v1/edit').flush({ settings: {}, scenes: [], totalMs: 0, canRender: false });
+    http.expectOne('/api/videos/v1/claims').flush([]);
     // loadYouTubeState tự chạy qua effect, không có handle để await trực tiếp; nhường việc một nhịp
     // macrotask để toàn bộ chuỗi microtask của Promise.all bên trong nó chạy xong trước khi đọc kết quả.
     await new Promise((r) => setTimeout(r, 0));
@@ -222,6 +224,7 @@ describe('PublishPage, mục kiểm tra loai tự tính theo clip đã xác nh�
     http.expectOne('/api/accounts?channelId=c1').flush([]);
     http.expectOne('/api/videos/v1/publications').flush([]);
     http.expectOne('/api/videos/v1/edit').flush({ settings: {}, scenes: [{ sceneId: 's1', voiceMs: 0, frames: 0, clips, problems: [] }], totalMs: 0, canRender: false });
+    http.expectOne('/api/videos/v1/claims').flush([]);
     await new Promise((r) => setTimeout(r, 0));
     return { component: fixture.componentInstance as unknown as TestableLoaiCheck, http };
   }
@@ -242,6 +245,60 @@ describe('PublishPage, mục kiểm tra loai tự tính theo clip đã xác nh�
   it('chưa có clip nào thì chưa đạt', async () => {
     const { component, http } = await setupWithClips([]);
     expect(component.loaiChecked()).toBe(false);
+    http.verify();
+  });
+});
+
+type TestableSaiCheck = { saiChecked: { (): boolean }; toggleCheck(check: string, on: boolean): void };
+
+describe('PublishPage, mục kiểm tra sai tự tính theo kiểm chứng', () => {
+  async function setupWithClaims(claims: unknown[]) {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    TestBed.inject(Store).put(VIDEO);
+    const fixture = TestBed.createComponent(PublishPage);
+    fixture.componentRef.setInput('id', 'v1');
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+
+    http.expectOne('/api/videos/v1/renders').flush([]);
+    http.expectOne('/api/accounts?channelId=c1').flush([]);
+    http.expectOne('/api/videos/v1/publications').flush([]);
+    http.expectOne('/api/videos/v1/edit').flush({ settings: {}, scenes: [], totalMs: 0, canRender: false });
+    http.expectOne('/api/videos/v1/claims').flush(claims);
+    await new Promise((r) => setTimeout(r, 0));
+    return { component: fixture.componentInstance as unknown as TestableSaiCheck, http };
+  }
+
+  const okClaim = { id: 'c1', sceneId: 's1', text: 't', sourceUrl: 'https://a', quote: 'q', quoteFound: true, verdict: 'supported', note: '', isAccepted: false, isStale: false };
+
+  it('chưa kiểm chứng lần nào thì tích tay như cũ', async () => {
+    const { component, http } = await setupWithClaims([]);
+    expect(component.saiChecked()).toBe(false);
+    http.verify();
+  });
+
+  it('còn dòng chưa có bằng chứng và chưa chấp nhận thì chưa đạt, không tích tay được', async () => {
+    const { component, http } = await setupWithClaims([{ ...okClaim, quoteFound: false, verdict: 'missing' }]);
+    expect(component.saiChecked()).toBe(false);
+    component.toggleCheck('sai', true);
+    http.verify();
+  });
+
+  it('dòng Supported với quoteFound true thì tự đạt', async () => {
+    const { component, http } = await setupWithClaims([okClaim]);
+    expect(component.saiChecked()).toBe(true);
+    http.verify();
+  });
+
+  it('dòng đã chấp nhận dù không Supported vẫn tính là đạt', async () => {
+    const { component, http } = await setupWithClaims([{ ...okClaim, quoteFound: false, verdict: 'missing', isAccepted: true }]);
+    expect(component.saiChecked()).toBe(true);
+    http.verify();
+  });
+
+  it('dòng đã cũ (lời đọc đổi) thì chưa đạt dù trước đó Supported', async () => {
+    const { component, http } = await setupWithClaims([{ ...okClaim, isStale: true }]);
+    expect(component.saiChecked()).toBe(false);
     http.verify();
   });
 });

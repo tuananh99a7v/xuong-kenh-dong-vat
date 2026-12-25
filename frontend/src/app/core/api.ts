@@ -6,6 +6,7 @@ import {
   AiRequest,
   AiResult,
   AiUsage,
+  Claim,
   Channel,
   Clip,
   Edit,
@@ -167,6 +168,10 @@ export class Api {
   accounts = (channelId: string) => this.http.get<Account[]>('/api/accounts', { params: { channelId } });
   connectUrl = (platform: Platform, channelId: string) => `/api/accounts/${platform}/connect?channelId=${channelId}`;
   disconnectAccount = (id: string) => this.http.delete<void>(`/api/accounts/${id}`);
+
+  claims = (videoId: string) => this.http.get<Claim[]>(`/api/videos/${videoId}/claims`);
+  acceptClaim = (id: string) => this.http.post<Claim>(`/api/claims/${id}/accept`, null);
+  saveSourcePage = (url: string, text: string) => this.http.put<void>('/api/source-pages', { url, text });
 
   species = (q?: string) => this.http.get<Species[]>('/api/species', q ? { params: { q } } : {});
   addSpecies = (request: SpeciesRequest) => this.http.post<Species>('/api/species', request);

@@ -11,11 +11,19 @@
         <label class="tick">
           <input
             type="checkbox"
-            [checked]="c.id === 'loai' ? loaiChecked() : v.doneChecks.includes(c.id)"
-            [disabled]="c.id === 'loai' && !!v.speciesId"
+            [checked]="c.id === 'loai' ? loaiChecked() : c.id === 'sai' ? saiChecked() : v.doneChecks.includes(c.id)"
+            [disabled]="(c.id === 'loai' && !!v.speciesId) || (c.id === 'sai' && claims.items().length > 0)"
             (change)="toggleCheck(c.id, $any($event.target).checked)"
           />
-          <span>{{ c.text }}@if (c.id === 'loai' && v.speciesId) { (tự tính theo clip đã xác nhận ở màn Dựng) }</span>
+          <span>
+            {{ c.text }}
+            @if (c.id === 'loai' && v.speciesId) {
+              (tự tính theo clip đã xác nhận ở màn Dựng)
+            }
+            @if (c.id === 'sai' && claims.items().length > 0) {
+              (tự tính theo kiểm chứng ở màn Kịch bản)
+            }
+          </span>
         </label>
       }
     </section>

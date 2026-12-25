@@ -10,7 +10,7 @@ import { SystemHealth } from '../core/system-health';
 import { Toast } from '../core/toast';
 
 const KIND_NAMES: Record<MediaKind, string> = { video: 'Video', image: 'Ảnh', audio: 'Âm thanh', render: 'Bản dựng' };
-const AI_TASK_NAMES: Record<string, string> = { script: 'Viết kịch bản', hooks: 'Gợi ý câu mở đầu', ideas: 'Tìm ý tưởng', names: 'Đặt tên kênh' };
+const AI_TASK_NAMES: Record<string, string> = { script: 'Viết kịch bản', hooks: 'Gợi ý câu mở đầu', ideas: 'Tìm ý tưởng', names: 'Đặt tên kênh', verify: 'Kiểm chứng' };
 
 /** Điều khoản đọc ngày 24/12/2026. */
 const LIBRARIES = [

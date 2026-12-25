@@ -26,6 +26,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Publication> Publications => Set<Publication>();
     public DbSet<Species> Species => Set<Species>();
     public DbSet<AiRun> AiRuns => Set<AiRun>();
+    public DbSet<NarrationClaim> Claims => Set<NarrationClaim>();
+    public DbSet<SourcePage> SourcePages => Set<SourcePage>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -306,6 +308,27 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.CostUsd).HasColumnType("numeric(10, 4)");
             e.HasOne<Video>().WithMany().HasForeignKey(x => x.VideoId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => x.CreatedAt);
+        });
+
+        model.Entity<NarrationClaim>(e =>
+        {
+            e.ToTable("claims");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.SourceUrl).HasMaxLength(500).HasDefaultValue("");
+            e.Property(x => x.Quote).HasDefaultValue("");
+            e.Property(x => x.Verdict).HasConversion<string>().HasMaxLength(12);
+            e.Property(x => x.Note).HasDefaultValue("");
+            e.Property(x => x.NarrationHash).HasMaxLength(64).IsFixedLength();
+            e.HasOne<Video>().WithMany().HasForeignKey(x => x.VideoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.VideoId);
+        });
+
+        model.Entity<SourcePage>(e =>
+        {
+            e.ToTable("source_pages");
+            e.HasKey(x => x.Url);
+            e.Property(x => x.Url).HasMaxLength(500).ValueGeneratedNever();
+            e.Property(x => x.Title).HasMaxLength(300);
         });
 
         UseSnakeCaseColumns(model);

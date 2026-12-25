@@ -307,7 +307,7 @@ export interface AuthState {
   user: User | null;
 }
 
-export type AiTask = 'script' | 'hooks' | 'ideas' | 'names';
+export type AiTask = 'script' | 'hooks' | 'ideas' | 'names' | 'verify';
 
 export interface AiRequest {
   task: AiTask;
@@ -365,6 +365,7 @@ export interface AiResult {
   hooks?: string[] | null;
   ideas?: Idea[] | null;
   names?: NameSuggestion[] | null;
+  claims?: Claim[] | null;
 }
 
 export interface MediaKindSize {
@@ -456,4 +457,21 @@ export interface SpeciesRequest {
   englishName: string;
   scientificName: string;
   lookalikes: Lookalike[];
+}
+
+export type Verdict = 'supported' | 'partial' | 'missing' | 'wrong';
+
+export interface Claim {
+  id: string;
+  sceneId: string;
+  text: string;
+  sourceUrl: string;
+  quote: string;
+  /** Null là trang nguồn chưa đọc được, chưa đối chiếu được. */
+  quoteFound: boolean | null;
+  verdict: Verdict;
+  note: string;
+  isAccepted: boolean;
+  /** Lời đọc của cảnh đã đổi sau lần kiểm chứng này, "Lời đã đổi, kiểm tra lại". */
+  isStale: boolean;
 }

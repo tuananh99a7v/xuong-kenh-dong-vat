@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
 import { CHECKS } from '../core/catalog';
+import { Claims } from '../core/claims';
 import { Clipboard } from '../core/clipboard';
 import { Jobs } from '../core/jobs';
 import { Account, Edit, Publication, PublishMode, Render } from '../core/models';
@@ -25,6 +26,7 @@ export class PublishPage {
   protected readonly store = inject(Store);
   protected readonly clipboard = inject(Clipboard);
   protected readonly jobs = inject(Jobs);
+  protected readonly claims = inject(Claims);
   private readonly api = inject(Api);
   private readonly toast = inject(Toast);
 
@@ -42,6 +44,7 @@ export class PublishPage {
     effect(() => void this.loadRenders(this.id()));
     effect(() => void this.loadYouTubeState(this.id()));
     effect(() => void this.loadEdit(this.id()));
+    effect(() => void this.claims.load(this.id()));
     inject(DestroyRef).onDestroy(() => clearInterval(this.pollTimer));
   }
 
@@ -212,6 +215,7 @@ export class PublishPage {
     const video = this.video();
     if (!video) return;
     if (check === 'loai' && video.speciesId) return; // tự tính theo clip đã xác nhận, không tích tay được
+    if (check === 'sai' && this.claims.items().length > 0) return; // tự tính theo kiểm chứng, không tích tay được
     const others = video.doneChecks.filter((x) => x !== check);
     this.store.edit(video.id, { doneChecks: on ? [...others, check] : others });
   }
@@ -233,6 +237,15 @@ export class PublishPage {
     if (!video?.speciesId) return video?.doneChecks.includes('loai') ?? false;
     const clips = (this.edit()?.scenes ?? []).flatMap((s) => s.clips);
     return clips.length > 0 && clips.every((c) => c.speciesOk);
+  });
+
+  /* ---------- "sai" tự đạt theo kiểm chứng khi video đã kiểm chứng lần nào (prompt 18 mục 10) ---------- */
+
+  protected readonly saiChecked = computed(() => {
+    const video = this.video();
+    const items = this.claims.items();
+    if (items.length === 0) return video?.doneChecks.includes('sai') ?? false;
+    return items.every((c) => !c.isStale && ((c.verdict === 'supported' && c.quoteFound) || c.isAccepted));
   });
 
   /* ---------- gửi sang TikTok: bấm lần 1 tải tệp, lần 2 mới mở bảng chia sẻ ---------- */

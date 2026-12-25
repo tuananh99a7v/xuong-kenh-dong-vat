@@ -6,6 +6,7 @@ using Npgsql;
 using XuongKenh.Api.Data;
 using XuongKenh.Api.Domain;
 using XuongKenh.Api.Jobs;
+using XuongKenh.Api.Services;
 using XuongKenh.Api.Services.Platforms;
 using XuongKenh.Api.Services.Render;
 using XuongKenh.Api.Services.Security;
@@ -32,7 +33,9 @@ public static class PublicationsEndpoints
 
             // "loai" có loài gắn vào video thì tự tính theo clip đã xác nhận (prompt 16 mục 7), không tin
             // riêng doneChecks cho mục này nữa — không thì tự đăng được dù còn clip chưa xác nhận đúng loài.
-            var requiredChecks = video.SpeciesId is null ? Catalog.PrePublishChecks : Catalog.PrePublishChecks.Where(x => x != "loai");
+            // "sai" có video đã kiểm chứng lần nào thì tự tính theo claims (prompt 18 mục 10), cùng lý do.
+            var hasClaims = await db.Claims.AsNoTracking().AnyAsync(x => x.VideoId == videoId, ct);
+            var requiredChecks = Catalog.PrePublishChecks.Where(x => (x != "loai" || video.SpeciesId is null) && (x != "sai" || !hasClaims));
             var missingChecks = requiredChecks.Except(video.DoneChecks).ToList();
             if (missingChecks.Count > 0)
                 return TypedResults.Problem("Chưa tích hết danh sách kiểm tra trước khi đăng", statusCode: StatusCodes.Status422UnprocessableEntity);
@@ -41,6 +44,15 @@ public static class PublicationsEndpoints
                 var clipFlags = await db.SceneClips.AsNoTracking().Where(x => x.VideoId == videoId).Select(x => x.SpeciesOk).ToListAsync(ct);
                 if (clipFlags.Count == 0 || clipFlags.Any(ok => !ok))
                     return TypedResults.Problem("Còn clip chưa xác nhận đúng loài ở màn Dựng", statusCode: StatusCodes.Status422UnprocessableEntity);
+            }
+            if (hasClaims)
+            {
+                var hashByScene = video.Scenes.ToDictionary(x => x.Id, x => Text.NarrationHash(x.Narration));
+                var claims = await db.Claims.AsNoTracking().Where(x => x.VideoId == videoId).ToListAsync(ct);
+                var notOk = claims.Any(x => hashByScene.GetValueOrDefault(x.SceneId) != x.NarrationHash
+                    || (x.AcceptedAt is null && !(x.Verdict == Verdict.Supported && x.QuoteFound == true)));
+                if (notOk)
+                    return TypedResults.Problem("Còn câu khẳng định chưa có bằng chứng hay chưa chấp nhận ở màn Kịch bản", statusCode: StatusCodes.Status422UnprocessableEntity);
             }
 
             var render = await db.Renders.AsNoTracking().FirstOrDefaultAsync(x => x.Id == request.RenderId && x.VideoId == videoId, ct);

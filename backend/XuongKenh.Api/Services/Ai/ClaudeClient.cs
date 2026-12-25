@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Anthropic;
 using Anthropic.Exceptions;
 using Anthropic.Models.Beta.Messages;
@@ -130,7 +131,7 @@ public class ClaudeClient(IOptions<ClaudeOptions> options, ILogger<ClaudeClient>
             {
                 Model = _options.Model,
                 MaxTokens = _options.MaxTokens,
-                OutputConfig = new BetaOutputConfig { Effort = Effort.Medium },
+                OutputConfig = BuildOutputConfig(prompt),
                 Messages = messages,
                 Tools = tools,
                 Container = container,
@@ -164,4 +165,10 @@ public class ClaudeClient(IOptions<ClaudeOptions> options, ILogger<ClaudeClient>
 
     private static ClaudeUsage FromSdk(BetaUsage u) =>
         new(u.InputTokens, u.CacheCreationInputTokens ?? 0, u.CacheReadInputTokens ?? 0, u.OutputTokens, (int)(u.ServerToolUse?.WebSearchRequests ?? 0));
+
+    /// <summary>Có OutputSchema thì ép Claude trả đúng khuôn JSON đó (docs/18 mục 5) — đường chép dán
+    /// không đi qua đây nên vẫn phải đọc khoan dung qua AiAnswers như cũ.</summary>
+    private static BetaOutputConfig BuildOutputConfig(AiPrompt prompt) => prompt.OutputSchema is { } schema
+        ? new BetaOutputConfig { Effort = Effort.Medium, Format = new BetaJsonOutputFormat { Type = JsonSerializer.SerializeToElement("json_schema"), Schema = schema } }
+        : new BetaOutputConfig { Effort = Effort.Medium };
 }

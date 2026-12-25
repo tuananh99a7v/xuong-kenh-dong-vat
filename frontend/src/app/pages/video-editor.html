@@ -104,7 +104,13 @@
               Nhờ Claude viết{{ v.scenes.length > 2 ? ' lại' : '' }}
             </button>
             <button type="button" class="ghost" (click)="suggestHooks()">Gợi ý 5 câu mở đầu</button>
+            <button type="button" class="ghost" [disabled]="claims.verifying()" (click)="runVerify()">
+              {{ claims.verifying() ? 'Đang kiểm chứng…' : 'Kiểm chứng' }}
+            </button>
           </div>
+          @if (claimsSummary(); as summary) {
+            <p class="mute small" style="margin-top: 6px">{{ summary }}</p>
+          }
           @if (hooks().length) {
             <p class="mute small" style="margin-top: 10px">
               Bấm một câu để thay lời đọc của cảnh 1.
@@ -169,6 +175,39 @@
                       </button>
                     }
                   </p>
+                }
+                @if (claims.forScene(s.id); as sceneClaims) {
+                  @if (sceneClaims.length) {
+                    <details>
+                      <summary class="small">Kiểm chứng: {{ sceneClaims.length }} câu</summary>
+                      <div class="list">
+                        @for (c of sceneClaims; track c.id) {
+                          <div class="scene" style="grid-template-columns: minmax(0, 1fr)">
+                            <p class="small"><b>{{ verdictText(c) }}</b> — {{ c.text }}</p>
+                            @if (c.quote) {
+                              <p class="mute small">"{{ c.quote }}"</p>
+                            }
+                            @if (c.sourceUrl) {
+                              <p class="mute small">
+                                <a [href]="c.sourceUrl" target="_blank" rel="noopener">{{ c.sourceUrl }}</a>
+                              </p>
+                            }
+                            @if (c.note) {
+                              <p class="mute small">{{ c.note }}</p>
+                            }
+                            <div class="row">
+                              @if (!c.isAccepted && c.verdict !== 'supported') {
+                                <button type="button" (click)="acceptClaim(c.id)">Tôi đã tự đọc, chấp nhận</button>
+                              }
+                              @if (c.quoteFound === null && c.sourceUrl) {
+                                <button type="button" class="ghost" (click)="startPaste(c.sourceUrl)">Dán chữ cho trang này</button>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    </details>
+                  }
                 }
                 <label>
                   Chữ trên màn hình
@@ -345,6 +384,20 @@
   }
   @if (recording()) {
     <app-teleprompter [scenes]="v.scenes" mode="record" [videoId]="v.id" (closed)="closeRecorder()" />
+  }
+  @if (pastingUrl(); as url) {
+    <dialog open class="box stackv" aria-labelledby="paste-page-title">
+      <h2 id="paste-page-title">Dán chữ cho trang không đọc tự động được</h2>
+      <p class="mute small">{{ url }}</p>
+      <label>
+        Chép chữ chính của trang (bỏ menu, quảng cáo) rồi dán vào đây
+        <textarea rows="8" [value]="pasteText()" (input)="pasteText.set($any($event.target).value)"></textarea>
+      </label>
+      <div class="row">
+        <button type="button" class="pri" [disabled]="!pasteText().trim()" (click)="savePastedPage()">Lưu và kiểm chứng lại</button>
+        <button type="button" class="ghost" (click)="pastingUrl.set(null)">Đóng</button>
+      </div>
+    </dialog>
   }
 } @else if (store.loaded()) {
   <div class="wrap sec stackv">
