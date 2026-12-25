@@ -35,7 +35,90 @@
 
     <section class="sec stackv">
       <h2>YouTube Shorts</h2>
-      <p class="mute">Nối YouTube ở Thiết lập để đăng thẳng từ đây (từ bản sau).</p>
+
+      @if (!youTubeAccount()) {
+        <p class="warn">Chưa nối tài khoản YouTube cho kênh này.</p>
+        <a class="btn" routerLink="/thiet-lap">Nối tài khoản ở Thiết lập</a>
+      } @else if (activeYouTube(); as pub) {
+        <p>
+          @switch (pub.status) {
+            @case ('queued') { Đang chờ tải lên YouTube... }
+            @case ('uploading') { Đang tải lên YouTube{{ youTubeJob()?.progress ? ' (' + youTubeJob()!.progress + '%)' : '' }}... }
+            @case ('processing') { YouTube đang xử lý video... }
+            @case ('scheduled') { Đã hẹn đăng, YouTube sẽ tự công khai đúng giờ. }
+            @case ('published') { Đã đăng công khai trên YouTube. }
+            @default { {{ pub.status }} }
+          }
+        </p>
+        @if (youTubeJob()?.message) {
+          <p class="mute small">{{ youTubeJob()!.message }}</p>
+        }
+        @if (pub.externalUrl) {
+          <p class="mute small"><a [href]="pub.externalUrl" target="_blank" rel="noopener">{{ pub.externalUrl }}</a></p>
+        }
+        @if (pub.status !== 'published') {
+          <button type="button" [disabled]="publishBusy()" (click)="cancelYouTube()">Hủy lịch đăng</button>
+        }
+      } @else if (failedYouTube(); as pub) {
+        <p class="warn">Chưa đăng được: {{ pub.error }}</p>
+        <button type="button" class="pri" [disabled]="publishBusy()" (click)="retryYouTube()">Đăng lại</button>
+      } @else if (finalRender()?.assetId && !finalRender()?.isOutdated) {
+        @if (!confirming()) {
+          <label>
+            Đăng ngay hay hẹn giờ?
+            <select [value]="mode()" (change)="mode.set($any($event.target).value)">
+              <option value="schedule">Hẹn giờ</option>
+              <option value="now">Đăng ngay</option>
+            </select>
+          </label>
+          @if (mode() === 'schedule') {
+            <label>
+              Giờ đăng
+              <input type="datetime-local" [value]="publishAt()" (input)="publishAt.set($any($event.target).value)" />
+            </label>
+          }
+          <label>
+            Tiêu đề
+            <input [value]="title()" (input)="title.set($any($event.target).value)" maxlength="100" />
+          </label>
+          <label>
+            Mô tả
+            <textarea [value]="description()" (input)="description.set($any($event.target).value)"></textarea>
+          </label>
+          <label>
+            Thẻ (cách nhau bằng dấu phẩy)
+            <input [value]="tagsText()" (input)="tagsText.set($any($event.target).value)" />
+          </label>
+          <label class="tick">
+            <input type="checkbox" [checked]="syntheticMedia()" (change)="syntheticMedia.set($any($event.target).checked)" />
+            <span>Cảnh AI trông như thật (nhãn AI)</span>
+          </label>
+          <label class="tick">
+            <input type="checkbox" [checked]="madeForKids()" (change)="madeForKids.set($any($event.target).checked)" />
+            <span>Nội dung cho trẻ em</span>
+          </label>
+          <label class="tick">
+            <input type="checkbox" [checked]="paidPromotion()" (change)="paidPromotion.set($any($event.target).checked)" />
+            <span>Có quảng cáo trả tiền</span>
+          </label>
+          <button type="button" class="pri" [disabled]="!title().trim() || (mode() === 'schedule' && !publishAt())" (click)="openConfirm()">
+            {{ scheduleButtonText() }}
+          </button>
+        } @else {
+          <div class="stackv">
+            <p><b>Kênh:</b> {{ store.channel().name }}</p>
+            <p><b>Tiêu đề:</b> {{ title() }}</p>
+            <p><b>Khi nào:</b> {{ mode() === 'now' ? 'Đăng ngay, công khai' : scheduleButtonText() + ', riêng tư tới giờ đó' }}</p>
+            <p><b>Nhãn AI:</b> {{ syntheticMedia() ? 'Có' : 'Không' }}</p>
+            <p><b>Trẻ em:</b> {{ madeForKids() ? 'Có' : 'Không' }}</p>
+            <p><b>Quảng cáo:</b> {{ paidPromotion() ? 'Có' : 'Không' }}</p>
+            <button type="button" class="pri" [disabled]="publishBusy()" (click)="confirmPublish()">{{ scheduleButtonText() }}</button>
+            <button type="button" [disabled]="publishBusy()" (click)="closeConfirm()">Sửa lại</button>
+          </div>
+        }
+      } @else {
+        <p class="mute">Cần có bản cuối chưa lỗi thời mới đăng được lên YouTube.</p>
+      }
     </section>
 
     <section class="sec stackv">

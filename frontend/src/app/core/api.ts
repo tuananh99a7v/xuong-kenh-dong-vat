@@ -18,6 +18,8 @@ import {
   MediaPatch,
   NewIdea,
   Platform,
+  Publication,
+  PublishRequest,
   Render,
   RenderProfile,
   ScheduleResult,
@@ -161,6 +163,12 @@ export class Api {
   accounts = (channelId: string) => this.http.get<Account[]>('/api/accounts', { params: { channelId } });
   connectUrl = (platform: Platform, channelId: string) => `/api/accounts/${platform}/connect?channelId=${channelId}`;
   disconnectAccount = (id: string) => this.http.delete<void>(`/api/accounts/${id}`);
+
+  publications = (videoId: string) => this.http.get<Publication[]>(`/api/videos/${videoId}/publications`);
+  publish = (videoId: string, request: PublishRequest) =>
+    this.http.post<Publication>(`/api/videos/${videoId}/publications`, request);
+  cancelPublication = (id: string) => this.http.post<Publication>(`/api/publications/${id}/cancel`, null);
+  retryPublication = (id: string) => this.http.post<Publication>(`/api/publications/${id}/retry`, null);
 
   aiStatus = () => this.http.get<{ enabled: boolean; model: string }>('/api/ai/status');
   aiPrompt = (request: AiRequest) => this.http.post<AiPrompt>('/api/ai/prompt', request);

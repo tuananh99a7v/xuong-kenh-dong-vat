@@ -205,3 +205,10 @@ public record AccountDto(Guid Id, Guid ChannelId, Platform Platform, string Exte
 {
     public static AccountDto From(ConnectedAccount x) => new(x.Id, x.ChannelId, x.Platform, x.ExternalId, x.DisplayName, x.Status);
 }
+
+public record PublishRequest(Platform Platform, PublishMode Mode, Guid RenderId,
+    [Required, StringLength(100, MinimumLength = 1)] string Title,
+    string Description, List<string> Tags, DateTimeOffset? PublishAt, bool MadeForKids, bool SyntheticMedia, bool PaidPromotion);
+
+public record PublicationDto(Guid Id, Platform Platform, PublishMode Mode, PublicationStatus Status, string Title,
+    DateTimeOffset? PublishAt, string ExternalUrl, string Error, Guid? JobId, DateTimeOffset UpdatedAt);

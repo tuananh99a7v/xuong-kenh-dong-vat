@@ -628,6 +628,122 @@ namespace XuongKenh.Api.Data.Migrations
                     b.ToTable("media_assets", (string)null);
                 });
 
+            modelBuilder.Entity("XuongKenh.Api.Domain.Publication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTimeOffset>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<Guid?>("ConfirmedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("confirmed_by");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Error")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("error");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("external_id");
+
+                    b.Property<bool>("MadeForKids")
+                        .HasColumnType("boolean")
+                        .HasColumnName("made_for_kids");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("mode");
+
+                    b.Property<bool>("PaidPromotion")
+                        .HasColumnType("boolean")
+                        .HasColumnName("paid_promotion");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("platform");
+
+                    b.Property<DateTimeOffset?>("PublishAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("publish_at");
+
+                    b.Property<Guid?>("RenderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("render_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("status");
+
+                    b.Property<bool>("SyntheticMedia")
+                        .HasColumnType("boolean")
+                        .HasColumnName("synthetic_media");
+
+                    b.PrimitiveCollection<List<string>>("Tags")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("tags");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UploadUrlEnc")
+                        .HasColumnType("text")
+                        .HasColumnName("upload_url_enc");
+
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("video_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("ConfirmedBy");
+
+                    b.HasIndex("RenderId");
+
+                    b.HasIndex("VideoId");
+
+                    b.HasIndex("VideoId", "Platform")
+                        .IsUnique()
+                        .HasDatabaseName("ux_publications_active")
+                        .HasFilter("status NOT IN ('Failed', 'Canceled')");
+
+                    b.ToTable("publications", (string)null);
+                });
+
             modelBuilder.Entity("XuongKenh.Api.Domain.RecurringJob", b =>
                 {
                     b.Property<string>("Type")
@@ -1087,6 +1203,11 @@ namespace XuongKenh.Api.Data.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("platform");
 
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("external_id");
+
                     b.Property<long?>("Likes")
                         .HasColumnType("bigint")
                         .HasColumnName("likes");
@@ -1203,6 +1324,30 @@ namespace XuongKenh.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("VideoId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("XuongKenh.Api.Domain.Publication", b =>
+                {
+                    b.HasOne("XuongKenh.Api.Domain.ConnectedAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("XuongKenh.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("ConfirmedBy")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("XuongKenh.Api.Domain.Render", null)
+                        .WithMany()
+                        .HasForeignKey("RenderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("XuongKenh.Api.Domain.Video", null)
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("XuongKenh.Api.Domain.Render", b =>

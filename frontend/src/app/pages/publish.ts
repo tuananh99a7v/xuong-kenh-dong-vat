@@ -1,17 +1,20 @@
 import { DatePipe } from '@angular/common';
-import { HttpEventType } from '@angular/common/http';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
+import { Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
 import { CHECKS } from '../core/catalog';
 import { Clipboard } from '../core/clipboard';
-import { Render } from '../core/models';
+import { Jobs } from '../core/jobs';
+import { Account, Publication, PublishMode, Render } from '../core/models';
 import { captionOf } from '../core/script-text';
 import { Store } from '../core/store';
 import { Toast } from '../core/toast';
 
 type ShareStep = 'idle' | 'downloading' | 'ready' | 'sharing';
+
+const FULL_WEEKDAYS = ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy'];
 
 @Component({
   selector: 'app-publish',
@@ -21,6 +24,7 @@ type ShareStep = 'idle' | 'downloading' | 'ready' | 'sharing';
 export class PublishPage {
   protected readonly store = inject(Store);
   protected readonly clipboard = inject(Clipboard);
+  protected readonly jobs = inject(Jobs);
   private readonly api = inject(Api);
   private readonly toast = inject(Toast);
 
@@ -36,6 +40,8 @@ export class PublishPage {
 
   constructor() {
     effect(() => void this.loadRenders(this.id()));
+    effect(() => void this.loadYouTubeState(this.id()));
+    inject(DestroyRef).onDestroy(() => clearInterval(this.pollTimer));
   }
 
   private async loadRenders(videoId: string) {
@@ -43,6 +49,161 @@ export class PublishPage {
       this.renders.set(await firstValueFrom(this.api.renders(videoId)));
     } catch {
       this.toast.show('Chưa lấy được danh sách bản xuất');
+    }
+  }
+
+  /* ---------- YouTube ---------- */
+
+  protected readonly accounts = signal<Account[] | null>(null);
+  protected readonly youTubeAccount = computed(() => this.accounts()?.find((x) => x.platform === 'youTube'));
+
+  protected readonly publications = signal<Publication[]>([]);
+  /** Lần đăng YouTube đang còn tác dụng: chưa hủy, chưa lỗi — chỉ một cái nhờ ux_publications_active. */
+  protected readonly activeYouTube = computed(() =>
+    this.publications().find((x) => x.platform === 'youTube' && x.status !== 'failed' && x.status !== 'canceled'),
+  );
+  protected readonly failedYouTube = computed(() =>
+    this.publications().find((x) => x.platform === 'youTube' && x.status === 'failed'),
+  );
+  protected readonly youTubeJob = computed(() => {
+    const pub = this.activeYouTube();
+    if (!pub?.jobId) return undefined;
+    return this.jobs.list().find((x) => x.id === pub.jobId);
+  });
+
+  protected readonly mode = signal<PublishMode>('schedule');
+  protected readonly title = signal('');
+  protected readonly description = signal('');
+  protected readonly tagsText = signal('');
+  protected readonly publishAt = signal('');
+  protected readonly madeForKids = signal(false);
+  protected readonly syntheticMedia = signal(false);
+  protected readonly paidPromotion = signal(false);
+  protected readonly confirming = signal(false);
+  protected readonly publishBusy = signal(false);
+
+  private pollTimer?: ReturnType<typeof setInterval>;
+
+  private async loadYouTubeState(videoId: string) {
+    const video = this.video();
+    if (!video) return;
+    try {
+      const [accounts, pubs] = await Promise.all([
+        firstValueFrom(this.api.accounts(video.channelId)),
+        firstValueFrom(this.api.publications(videoId)),
+      ]);
+      this.accounts.set(accounts);
+      this.publications.set(pubs);
+    } catch {
+      this.toast.show('Chưa lấy được tình trạng YouTube');
+    }
+    this.title.set(video.title);
+    this.description.set(captionOf(video));
+    this.tagsText.set(video.tags);
+    this.publishAt.set(this.suggestedPublishAt());
+
+    clearInterval(this.pollTimer);
+    this.pollTimer = setInterval(() => void this.refreshPublications(videoId), 4000);
+  }
+
+  private async refreshPublications(videoId: string) {
+    const pub = this.activeYouTube();
+    if (!pub || pub.status === 'published') return;
+    try {
+      this.publications.set(await firstValueFrom(this.api.publications(videoId)));
+    } catch {
+      // thử lại ở lần quét sau
+    }
+  }
+
+  /** Ngày hẹn của video + giờ đăng của kênh (Asia/Ho_Chi_Minh, không lệch giờ trong năm). */
+  private suggestedPublishAt(): string {
+    const video = this.video();
+    const date = video?.publishDate ?? new Date().toISOString().slice(0, 10);
+    const time = this.store.channel().postTime.slice(0, 5);
+    return `${date}T${time}`;
+  }
+
+  /** `publishAt` là chuỗi "YYYY-MM-DDTHH:mm" của ô datetime-local, coi như giờ Việt Nam luôn (máy chạy một
+   * mình ở Việt Nam) — không qua Date/múi giờ trình duyệt để khỏi lệch khi máy đặt múi giờ khác. */
+  protected scheduleButtonText(): string {
+    if (this.mode() === 'now') return 'Đăng ngay';
+    const at = this.publishAt();
+    if (!at) return 'Hẹn đăng';
+    const [datePart, timePart] = at.split('T');
+    const [y, m, d] = datePart.split('-').map(Number);
+    const weekday = new Date(y, m - 1, d).getDay();
+    return `Hẹn đăng ${timePart} ${FULL_WEEKDAYS[weekday]} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+  }
+
+  protected openConfirm() {
+    this.confirming.set(true);
+  }
+
+  protected closeConfirm() {
+    this.confirming.set(false);
+  }
+
+  protected async confirmPublish() {
+    const video = this.video();
+    const render = this.finalRender();
+    if (!video || !render?.id) return;
+    this.publishBusy.set(true);
+    try {
+      const publishAtIso = this.mode() === 'schedule' ? new Date(`${this.publishAt()}:00+07:00`).toISOString() : null;
+      const pub = await firstValueFrom(
+        this.api.publish(video.id, {
+          platform: 'youTube',
+          mode: this.mode(),
+          renderId: render.id,
+          title: this.title().trim(),
+          description: this.description(),
+          tags: this.tagsText().split(/[,\s]+/).map((x) => x.trim()).filter(Boolean),
+          publishAt: publishAtIso,
+          madeForKids: this.madeForKids(),
+          syntheticMedia: this.syntheticMedia(),
+          paidPromotion: this.paidPromotion(),
+        }),
+      );
+      this.publications.update((list) => [pub, ...list]);
+      this.confirming.set(false);
+      this.toast.show('Đã xếp lịch đăng YouTube');
+    } catch (e) {
+      const title = e instanceof HttpErrorResponse ? e.error?.title ?? e.error : null;
+      this.toast.show(typeof title === 'string' ? title : 'Chưa đăng được, bạn thử lại nhé');
+    } finally {
+      this.publishBusy.set(false);
+    }
+  }
+
+  protected async cancelYouTube() {
+    const pub = this.activeYouTube();
+    if (!pub) return;
+    this.publishBusy.set(true);
+    try {
+      const updated = await firstValueFrom(this.api.cancelPublication(pub.id));
+      this.publications.update((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+      this.toast.show('Đã hủy lịch đăng YouTube');
+    } catch (e) {
+      const title = e instanceof HttpErrorResponse ? e.error?.title ?? e.error : null;
+      this.toast.show(typeof title === 'string' ? title : 'Chưa hủy được, bạn thử lại nhé');
+    } finally {
+      this.publishBusy.set(false);
+    }
+  }
+
+  protected async retryYouTube() {
+    const pub = this.failedYouTube();
+    if (!pub) return;
+    this.publishBusy.set(true);
+    try {
+      const updated = await firstValueFrom(this.api.retryPublication(pub.id));
+      this.publications.update((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+      this.toast.show('Đã xếp đăng lại');
+    } catch {
+      this.toast.show('Chưa đăng lại được, bạn thử lại nhé');
+    } finally {
+      this.publishBusy.set(false);
     }
   }
 

@@ -23,6 +23,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
     public DbSet<ConnectedAccount> ConnectedAccounts => Set<ConnectedAccount>();
+    public DbSet<Publication> Publications => Set<Publication>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -78,6 +79,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasKey(x => new { x.VideoId, x.Platform });
             e.Property(x => x.Platform).HasConversion<string>().HasMaxLength(10);
             e.Property(x => x.Url).HasMaxLength(500);
+            e.Property(x => x.ExternalId).HasMaxLength(120);
             e.Ignore(x => x.IsEmpty);
         });
 
@@ -250,6 +252,27 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(12);
             e.HasOne<Channel>().WithMany().HasForeignKey(x => x.ChannelId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.ChannelId, x.Platform }).IsUnique();
+        });
+
+        model.Entity<Publication>(e =>
+        {
+            e.ToTable("publications");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Platform).HasConversion<string>().HasMaxLength(10);
+            e.Property(x => x.Mode).HasConversion<string>().HasMaxLength(12);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(12);
+            e.Property(x => x.Title).HasMaxLength(100);
+            e.Property(x => x.ExternalId).HasMaxLength(120);
+            e.Property(x => x.Tags).HasColumnType("text[]");
+            e.HasOne<Video>().WithMany().HasForeignKey(x => x.VideoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ConnectedAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Render>().WithMany().HasForeignKey(x => x.RenderId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.ConfirmedBy).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(x => x.VideoId);
+            // Mỗi video chỉ có một lần đăng còn hiệu lực trên mỗi nền tảng (docs/schema/14-dang-video.sql).
+            e.HasIndex(x => new { x.VideoId, x.Platform }).IsUnique()
+                .HasDatabaseName("ux_publications_active")
+                .HasFilter("status NOT IN ('Failed', 'Canceled')");
         });
 
         UseSnakeCaseColumns(model);

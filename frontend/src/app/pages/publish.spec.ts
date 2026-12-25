@@ -16,14 +16,23 @@ type TestablePublish = {
 
 const VIDEO = {
   id: 'v1',
+  channelId: 'c1',
   title: 'Bạch tuộc có ba trái tim',
   caption: 'Mô tả',
   tags: '',
+  publishDate: '2026-12-29',
   doneChecks: [],
   posts: [],
   credits: [],
   clipCredits: [],
 } as unknown as Video;
+
+/** Jobs mở EventSource ngay khi được inject; jsdom không có lớp này, phải giả một cái tối thiểu. */
+class FakeEventSource {
+  close() {}
+  addEventListener() {}
+}
+(globalThis as unknown as { EventSource: unknown }).EventSource = FakeEventSource;
 
 function defineShare(canShare: boolean, share?: (data: ShareData) => Promise<void>) {
   Object.defineProperty(navigator, 'canShare', {
@@ -56,6 +65,8 @@ describe('PublishPage, gửi sang TikTok', () => {
     http.expectOne('/api/videos/v1/renders').flush([
       { id: 'r1', profile: 'final', jobId: null, assetId: 'a1', isOutdated: false, createdAt: new Date().toISOString() },
     ]);
+    http.expectOne('/api/accounts?channelId=c1').flush([]);
+    http.expectOne('/api/videos/v1/publications').flush([]);
     component = fixture.componentInstance as unknown as TestablePublish;
   });
 
@@ -101,5 +112,94 @@ describe('PublishPage, gửi sang TikTok', () => {
     await component.shareToTikTok();
     expect(toast.current()?.text ?? '').not.toMatch(/chưa chia sẻ được/i);
     expect(component.shareStep()).toBe('ready');
+  });
+});
+
+type TestableYouTube = {
+  youTubeAccount: { (): unknown };
+  activeYouTube: { (): { id: string; status: string } | undefined };
+  failedYouTube: { (): { id: string; error: string } | undefined };
+  title: { (): string; set(v: string): void };
+  mode: { (): string; set(v: string): void };
+  tagsText: { (): string; set(v: string): void };
+  publishAt: { (): string; set(v: string): void };
+  confirming: { (): boolean };
+  openConfirm(): void;
+  confirmPublish(): Promise<void>;
+  cancelYouTube(): Promise<void>;
+  retryYouTube(): Promise<void>;
+};
+
+const ACCOUNT = { id: 'acc1', channelId: 'c1', platform: 'youTube', externalId: 'UC1', displayName: 'Kênh', status: 'active' };
+
+describe('PublishPage, đăng YouTube', () => {
+  let fixture: ComponentFixture<PublishPage>;
+  let component: TestableYouTube;
+  let http: HttpTestingController;
+
+  async function setup(accounts: unknown[], publications: unknown[]) {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    TestBed.inject(Store).put(VIDEO);
+    fixture = TestBed.createComponent(PublishPage);
+    fixture.componentRef.setInput('id', 'v1');
+    http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+
+    http.expectOne('/api/videos/v1/renders').flush([
+      { id: 'r1', profile: 'final', jobId: null, assetId: 'a1', isOutdated: false, createdAt: new Date().toISOString() },
+    ]);
+    http.expectOne('/api/accounts?channelId=c1').flush(accounts);
+    http.expectOne('/api/videos/v1/publications').flush(publications);
+    // loadYouTubeState tự chạy qua effect, không có handle để await trực tiếp; nhường việc một nhịp
+    // macrotask để toàn bộ chuỗi microtask của Promise.all bên trong nó chạy xong trước khi đọc kết quả.
+    await new Promise((r) => setTimeout(r, 0));
+    component = fixture.componentInstance as unknown as TestableYouTube;
+  }
+
+  afterEach(() => http.verify());
+
+  it('chưa nối tài khoản thì không cho đăng', async () => {
+    await setup([], []);
+    expect(component.youTubeAccount()).toBeUndefined();
+    expect(fixture.nativeElement.textContent).toContain('Chưa nối tài khoản YouTube');
+  });
+
+  it('bấm hẹn đăng mở hộp xác nhận rồi mới gửi đúng nội dung', async () => {
+    await setup([ACCOUNT], []);
+    component.mode.set('now');
+    component.title.set('Tiêu đề mới');
+    component.tagsText.set('dong-vat, bach-tuoc');
+    component.openConfirm();
+    expect(component.confirming()).toBe(true);
+
+    const promise = component.confirmPublish();
+    const req = http.expectOne('/api/videos/v1/publications');
+    expect(req.request.body).toMatchObject({
+      platform: 'youTube', mode: 'now', renderId: 'r1', title: 'Tiêu đề mới',
+      tags: ['dong-vat', 'bach-tuoc'], publishAt: null,
+    });
+    req.flush({ id: 'p1', platform: 'youTube', mode: 'now', status: 'queued', title: 'Tiêu đề mới', publishAt: null, externalUrl: '', error: '', jobId: null, updatedAt: new Date().toISOString() });
+    await promise;
+    expect(component.confirming()).toBe(false);
+  });
+
+  it('lần đăng đang chạy thì hiện nút hủy, gọi đúng đường hủy', async () => {
+    await setup([ACCOUNT], [{ id: 'p1', platform: 'youTube', mode: 'now', status: 'uploading', title: 'x', publishAt: null, externalUrl: '', error: '', jobId: null, updatedAt: new Date().toISOString() }]);
+    expect(component.activeYouTube()?.id).toBe('p1');
+
+    const promise = component.cancelYouTube();
+    const req = http.expectOne('/api/publications/p1/cancel');
+    req.flush({ id: 'p1', platform: 'youTube', mode: 'now', status: 'canceled', title: 'x', publishAt: null, externalUrl: '', error: '', jobId: null, updatedAt: new Date().toISOString() });
+    await promise;
+  });
+
+  it('lần đăng lỗi thì hiện nút đăng lại, gọi đúng đường đăng lại', async () => {
+    await setup([ACCOUNT], [{ id: 'p1', platform: 'youTube', mode: 'now', status: 'failed', title: 'x', publishAt: null, externalUrl: '', error: 'Mất mạng', jobId: null, updatedAt: new Date().toISOString() }]);
+    expect(component.failedYouTube()?.error).toBe('Mất mạng');
+
+    const promise = component.retryYouTube();
+    const req = http.expectOne('/api/publications/p1/retry');
+    req.flush({ id: 'p1', platform: 'youTube', mode: 'now', status: 'queued', title: 'x', publishAt: null, externalUrl: '', error: '', jobId: null, updatedAt: new Date().toISOString() });
+    await promise;
   });
 });

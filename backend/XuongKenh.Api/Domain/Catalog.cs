@@ -9,6 +9,10 @@ public static class Catalog
 
     public const string DefaultGroup = "thu";
     public const string DefaultFormat = "su-that";
+
+    /// <summary>Mã các mục kiểm tra trước khi đăng; phải khớp với CHECKS ở frontend/src/app/core/catalog.ts.
+    /// Backend tự kiểm tra lại, không chỉ tin riêng giao diện, vì đây là cổng chặn trước khi đăng thật.</summary>
+    public static readonly string[] PrePublishChecks = ["loai", "sai", "nguon", "rieng", "ai", "thu", "tat"];
 }
 
 public enum IdeaOrigin { Seed, Me, Claude }
@@ -28,3 +32,7 @@ public enum RenderProfile { Draft, Final }
 public enum UserRole { Owner, Editor }
 
 public enum AccountStatus { Active, NeedsLogin }
+
+public enum PublishMode { Schedule, Now, Inbox }
+
+public enum PublicationStatus { Queued, Uploading, Processing, Scheduled, Inbox, Published, Failed, Canceled }

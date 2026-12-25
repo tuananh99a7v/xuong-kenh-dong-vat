@@ -357,3 +357,40 @@ export interface Account {
   displayName: string;
   status: AccountStatus;
 }
+
+export type PublishMode = 'schedule' | 'now' | 'inbox';
+export type PublicationStatus =
+  | 'queued'
+  | 'uploading'
+  | 'processing'
+  | 'scheduled'
+  | 'inbox'
+  | 'published'
+  | 'failed'
+  | 'canceled';
+
+export interface PublishRequest {
+  platform: Platform;
+  mode: PublishMode;
+  renderId: string;
+  title: string;
+  description: string;
+  tags: string[];
+  publishAt: string | null;
+  madeForKids: boolean;
+  syntheticMedia: boolean;
+  paidPromotion: boolean;
+}
+
+export interface Publication {
+  id: string;
+  platform: Platform;
+  mode: PublishMode;
+  status: PublicationStatus;
+  title: string;
+  publishAt: string | null;
+  externalUrl: string;
+  error: string;
+  jobId: string | null;
+  updatedAt: string;
+}

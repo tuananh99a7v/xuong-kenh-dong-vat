@@ -103,6 +103,7 @@ services.AddHttpClient("YouTubeData", (sp, client) =>
 services.AddScoped<IGoogleOAuthApi>(sp => RestService.ForGenerated<IGoogleOAuthApi>(sp.GetRequiredService<IHttpClientFactory>().CreateClient("GoogleOAuth")));
 services.AddScoped<IYouTubeDataApi>(sp => RestService.ForGenerated<IYouTubeDataApi>(sp.GetRequiredService<IHttpClientFactory>().CreateClient("YouTubeData")));
 services.AddScoped<IPlatformAuth, YouTubeAuth>();
+services.AddScoped<IVideoPublisher, YouTubePublisher>();
 services.AddSingleton<TokenVault>();
 services.AddScoped<PlatformTokenService>();
 
@@ -134,6 +135,8 @@ services.AddScoped<RenderVideoHandler>();
 services.AddScoped<ImportFootageHandler>();
 services.AddScoped<SynthesizeVoiceHandler>();
 services.AddScoped<RefreshTokensHandler>();
+services.AddScoped<PublishYouTubeHandler>();
+services.AddScoped<CheckPublicationHandler>();
 List<JobHandlerInfo> jobHandlers = [
     JobHandlers.Describe<CleanupHandler>(JobLane.Light),
     JobHandlers.Describe<ProcessMediaHandler>(JobLane.Light),
@@ -141,6 +144,8 @@ List<JobHandlerInfo> jobHandlers = [
     JobHandlers.Describe<ImportFootageHandler>(JobLane.Light),
     JobHandlers.Describe<SynthesizeVoiceHandler>(JobLane.Light),
     JobHandlers.Describe<RefreshTokensHandler>(JobLane.Light),
+    JobHandlers.Describe<PublishYouTubeHandler>(JobLane.Heavy),
+    JobHandlers.Describe<CheckPublicationHandler>(JobLane.Light),
 ];
 if (builder.Environment.IsDevelopment()) jobHandlers.Add(JobHandlers.Describe<EchoHandler>(JobLane.Light));
 services.AddSingleton(new JobHandlerRegistry(jobHandlers));
@@ -278,6 +283,7 @@ if (runsApi)
     api.MapTts();
     api.MapSystem();
     api.MapAccounts();
+    api.MapPublications();
 
     if (app.Environment.IsDevelopment())
         api.MapPost("/dev/echo", async (EchoHandler.Params request, JobQueue queue, CancellationToken ct) =>

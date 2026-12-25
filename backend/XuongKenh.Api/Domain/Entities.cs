@@ -86,8 +86,10 @@ public class VideoPost
     public double? Retention { get; set; }
     public long? Likes { get; set; }
     public long? NewFollowers { get; set; }
+    /// <summary>Mã video trên nền tảng (prompt 14), để biết video trên YouTube/TikTok nào ứng với dòng này.</summary>
+    public string? ExternalId { get; set; }
 
-    public bool IsEmpty => Url == "" && Views is null && Retention is null && Likes is null && NewFollowers is null;
+    public bool IsEmpty => Url == "" && ExternalId is null && Views is null && Retention is null && Likes is null && NewFollowers is null;
 }
 
 /// <summary>Một việc chạy ở tiến trình worker, xem tiến độ và hủy được từ giao diện.</summary>
@@ -306,6 +308,34 @@ public class ConnectedAccount
     public DateTimeOffset AccessExpiresAt { get; set; }
     public DateTimeOffset? RefreshExpiresAt { get; set; }
     public AccountStatus Status { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+/// <summary>Một lần đăng lên một nền tảng. Mỗi video chỉ có một lần đăng còn hiệu lực trên mỗi nền tảng
+/// (ux_publications_active chặn Failed/Canceled ra ngoài phạm vi chặn).</summary>
+public class Publication
+{
+    public Guid Id { get; set; }
+    public Guid VideoId { get; set; }
+    public Platform Platform { get; set; }
+    public PublishMode Mode { get; set; }
+    public PublicationStatus Status { get; set; }
+    public Guid? AccountId { get; set; }
+    public Guid? RenderId { get; set; }
+    public string Title { get; set; } = "";
+    public string Description { get; set; } = "";
+    public List<string> Tags { get; set; } = [];
+    public DateTimeOffset? PublishAt { get; set; }
+    public bool MadeForKids { get; set; }
+    public bool SyntheticMedia { get; set; }
+    public bool PaidPromotion { get; set; }
+    public string? ExternalId { get; set; }
+    /// <summary>Địa chỉ phiên tải lên nối tiếp còn dở, đã mã hóa (TokenVault) — để nối lại thay vì tạo phiên mới.</summary>
+    public string? UploadUrlEnc { get; set; }
+    public string Error { get; set; } = "";
+    public Guid? ConfirmedBy { get; set; }
+    public DateTimeOffset ConfirmedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }

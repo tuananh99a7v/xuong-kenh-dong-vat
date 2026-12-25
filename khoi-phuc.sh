@@ -56,6 +56,12 @@ docker compose exec -T db psql -U xuong_kenh -d "$RESTORE_DB" -c "
   UPDATE jobs SET status = 'Canceled' WHERE status IN ('Queued', 'Running');
 " < /dev/null
 
+echo "Chuyển lần đăng YouTube/TikTok đang dở trong bản vừa khôi phục thành Failed, để không tự đăng tiếp (tệp hay phiên tải lên có thể đã mất) và nhắc kiểm tra lại bên YouTube Studio..."
+docker compose exec -T db psql -U xuong_kenh -d "$RESTORE_DB" -c "
+  UPDATE publications SET status = 'Failed', error = 'Khôi phục từ bản sao lưu, xem YouTube Studio trước khi đăng lại'
+  WHERE status IN ('Queued', 'Uploading', 'Processing');
+" < /dev/null
+
 trap - ERR
 echo
 read -r -p "Bạn xem số liệu ở trên, đúng ý thì gõ y để đổi tên database đang dùng (xuong_kenh) sang bản này. Gõ cái khác để hủy: " CONFIRM

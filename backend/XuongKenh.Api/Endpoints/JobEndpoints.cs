@@ -29,11 +29,15 @@ public static class JobEndpoints
                 ? TypedResults.Ok(JobDto.From(job))
                 : TypedResults.NotFound());
 
-        group.MapPost("/{id:guid}/cancel", async Task<Results<NoContent, NotFound>> (Guid id, JobQueue queue, CancellationToken ct) =>
-            await queue.RequestCancelAsync(id, ct) is not null ? TypedResults.NoContent() : TypedResults.NotFound());
-
-        group.MapPost("/{id:guid}/retry", async Task<Results<Ok<JobDto>, NotFound, Conflict>> (Guid id, JobQueue queue, CancellationToken ct) =>
+        group.MapPost("/{id:guid}/cancel", async Task<Results<NoContent, NotFound, ProblemHttpResult>> (Guid id, AppDbContext db, JobQueue queue, CancellationToken ct) =>
         {
+            if (await IsPublicationJobAsync(db, id, ct)) return PublicationJobRejected();
+            return await queue.RequestCancelAsync(id, ct) is not null ? TypedResults.NoContent() : TypedResults.NotFound();
+        });
+
+        group.MapPost("/{id:guid}/retry", async Task<Results<Ok<JobDto>, NotFound, Conflict, ProblemHttpResult>> (Guid id, AppDbContext db, JobQueue queue, CancellationToken ct) =>
+        {
+            if (await IsPublicationJobAsync(db, id, ct)) return PublicationJobRejected();
             try
             {
                 return await queue.RetryAsync(id, ct) is { } job ? TypedResults.Ok(JobDto.From(job)) : TypedResults.NotFound();
@@ -69,4 +73,14 @@ public static class JobEndpoints
             await Task.Delay(TimeSpan.FromSeconds(1), ct);
         }
     }
+
+    /// <summary>Việc đăng (PublishYouTube, PublishTikTok, CheckPublication) chỉ hủy/đăng lại qua
+    /// /api/publications, không qua đường này — nếu không, người phụ có thể vượt qua ux_publications_active
+    /// (docs/14 mục 8).</summary>
+    private static async Task<bool> IsPublicationJobAsync(AppDbContext db, Guid id, CancellationToken ct) =>
+        await db.Jobs.AsNoTracking().Where(x => x.Id == id).Select(x => x.Type).FirstOrDefaultAsync(ct) is { } type
+        && PublicationsEndpoints.PublicationJobTypes.Contains(type);
+
+    private static ProblemHttpResult PublicationJobRejected() =>
+        TypedResults.Problem("Việc đăng chỉ hủy hoặc đăng lại được từ màn Đăng", statusCode: StatusCodes.Status422UnprocessableEntity);
 }

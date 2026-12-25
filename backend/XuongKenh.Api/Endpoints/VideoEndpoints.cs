@@ -78,8 +78,13 @@ public static class VideoEndpoints
             return TypedResults.Ok(VideoDto.From(video, clipCredits));
         });
 
-        group.MapDelete("/{id:guid}", async Task<Results<NoContent, NotFound>> (Guid id, AppDbContext db, TimeProvider clock, CancellationToken ct) =>
+        group.MapDelete("/{id:guid}", async Task<Results<NoContent, NotFound, ProblemHttpResult>> (Guid id, AppDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
+            var hasActivePublication = await db.Publications.AsNoTracking().AnyAsync(x => x.VideoId == id
+                && (x.Status == PublicationStatus.Uploading || x.Status == PublicationStatus.Processing || x.Status == PublicationStatus.Scheduled), ct);
+            if (hasActivePublication)
+                return TypedResults.Problem("Video này đang có lịch đăng YouTube, hủy lịch trước", statusCode: StatusCodes.Status409Conflict);
+
             var now = clock.GetUtcNow();
             var count = await db.Videos.Where(x => x.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.DeletedAt, now), ct);
             return count == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
