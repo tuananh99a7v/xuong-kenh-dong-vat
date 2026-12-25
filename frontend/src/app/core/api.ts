@@ -15,11 +15,13 @@ import {
   FootageResult,
   Idea,
   Job,
+  ManualMetricRequest,
   Media,
   MediaKind,
   MediaPatch,
   NewIdea,
   Platform,
+  PlatformMetrics,
   Publication,
   PublishRequest,
   Render,
@@ -78,6 +80,7 @@ export class Api {
         doneChecks: v.doneChecks,
         posts: v.posts,
         speciesId: v.speciesId,
+        hookType: v.hookType,
       },
       { keepalive },
     );
@@ -183,6 +186,11 @@ export class Api {
     this.http.post<Publication>(`/api/videos/${videoId}/publications`, request);
   cancelPublication = (id: string) => this.http.post<Publication>(`/api/publications/${id}/cancel`, null);
   retryPublication = (id: string) => this.http.post<Publication>(`/api/publications/${id}/retry`, null);
+
+  metrics = (videoId: string) => this.http.get<PlatformMetrics[]>(`/api/videos/${videoId}/metrics`);
+  addMetric = (videoId: string, request: ManualMetricRequest) =>
+    this.http.post<void>(`/api/videos/${videoId}/metrics`, request);
+  syncMetrics = () => this.http.post<Job>('/api/metrics/sync', null);
 
   aiStatus = () => this.http.get<{ enabled: boolean; model: string }>('/api/ai/status');
   aiPrompt = (request: AiRequest) => this.http.post<AiPrompt>('/api/ai/prompt', request);

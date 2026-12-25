@@ -53,6 +53,7 @@ public class CheckPublicationHandler(AppDbContext db, PlatformTokenService token
             }
             post.Url = $"https://www.youtube.com/shorts/{externalId}";
             post.ExternalId = externalId;
+            post.PublishedAt = remote.PublishedAt ?? now;
             video.Stage = VideoStage.Posted;
             // Worker ghi video_posts thì cũng đổi updated_at, để tab đang mở với bản cũ nhận 409 thay vì
             // ghi đè link vừa có (docs/14 mục 7).

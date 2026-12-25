@@ -10,7 +10,7 @@ public record ChunkUploadResult(bool Completed, string? ExternalId);
 /// <summary>Kết quả hỏi lại một phiên tải lên nối tiếp đang dở. SessionExpired thì phải tạo phiên mới.</summary>
 public record ResumeInfo(bool SessionExpired, long ReceivedBytes, string? ExternalId);
 
-public record RemoteVideoStatus(string PrivacyStatus, string UploadStatus);
+public record RemoteVideoStatus(string PrivacyStatus, string UploadStatus, DateTimeOffset? PublishedAt);
 
 /// <summary>Tải video lên và theo dõi trạng thái công khai. Tách khỏi IPlatformAuth vì chỉ YouTube cần giao
 /// thức tải lên nối tiếp này — TikTok (prompt 15) dùng cơ chế khác hẳn.</summary>

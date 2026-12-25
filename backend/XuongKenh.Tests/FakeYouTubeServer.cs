@@ -12,6 +12,8 @@ public sealed class FakeYouTubeServer
     public string VideoPrivacyStatus { get; set; } = "private";
     public string VideoUploadStatus { get; set; } = "processed";
     public string? CreatedVideoId { get; private set; }
+    /// <summary>snippet.publishedAt trả về khi hỏi trạng thái — null là YouTube chưa gắn giờ công khai.</summary>
+    public DateTimeOffset? VideoPublishedAt { get; set; }
 
     /// <summary>Gọi lần kế tiếp (tạo phiên hoặc gửi đoạn) sẽ trả lỗi này thay vì xử lý bình thường, rồi tự
     /// xóa cờ — mô phỏng một lần mất mạng/máy chủ lỗi.</summary>
@@ -36,6 +38,7 @@ public sealed class FakeYouTubeServer
         VideoPrivacyStatus = "private";
         VideoUploadStatus = "processed";
         CreatedVideoId = null;
+        VideoPublishedAt = null;
         FailNextWith = null;
         FailOnChunkNumber = null;
         Respond = null;
@@ -130,7 +133,8 @@ public sealed class FakeYouTubeServer
 
     private HttpResponseMessage HandleGetStatus()
     {
-        var body = $$$"""{"items":[{"id":"{{{CreatedVideoId}}}","status":{"privacyStatus":"{{{VideoPrivacyStatus}}}","uploadStatus":"{{{VideoUploadStatus}}}"}}]}""";
+        var publishedAt = VideoPublishedAt is { } at ? $"\"{at:yyyy-MM-ddTHH:mm:ssZ}\"" : "null";
+        var body = $$$"""{"items":[{"id":"{{{CreatedVideoId}}}","snippet":{"publishedAt":{{{publishedAt}}}},"status":{"privacyStatus":"{{{VideoPrivacyStatus}}}","uploadStatus":"{{{VideoUploadStatus}}}"}}]}""";
         return FakeHttpHandler.Json(HttpStatusCode.OK, body);
     }
 

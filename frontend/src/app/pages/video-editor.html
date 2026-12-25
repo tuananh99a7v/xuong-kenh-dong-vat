@@ -108,6 +108,15 @@
               {{ claims.verifying() ? 'Đang kiểm chứng…' : 'Kiểm chứng' }}
             </button>
           </div>
+          <label style="margin-top: 8px; max-width: 220px">
+            Kiểu câu mở đầu
+            <select [value]="v.hookType" (change)="edit({ hookType: $any($event.target).value })">
+              <option value="">Chưa chọn</option>
+              @for (h of hookTypes; track h.id) {
+                <option [value]="h.id">{{ h.name }}</option>
+              }
+            </select>
+          </label>
           @if (claimsSummary(); as summary) {
             <p class="mute small" style="margin-top: 6px">{{ summary }}</p>
           }
@@ -327,38 +336,7 @@
 
         <section class="sec stackv" id="so-lieu">
           <h2>Số liệu</h2>
-          @for (p of platforms; track p[0]) {
-            @let post = this.post(p[0]);
-            <div class="metric">
-              <h3>{{ p[1] }}</h3>
-              <label>
-                Link sau khi đăng
-                <input
-                  inputmode="url"
-                  maxlength="500"
-                  [value]="post.url ?? ''"
-                  (input)="setPost(p[0], { url: $any($event.target).value })"
-                />
-              </label>
-              <div class="grid2">
-                @for (m of metrics; track m.id) {
-                  <label>
-                    {{ m.name }}
-                    <input
-                      #box
-                      type="number"
-                      min="0"
-                      [attr.max]="m.max ?? null"
-                      [attr.step]="m.max ? 'any' : 1"
-                      inputmode="decimal"
-                      [value]="post[m.id] ?? ''"
-                      (input)="setMetric(p[0], m.id, box)"
-                    />
-                  </label>
-                }
-              </div>
-            </div>
-          }
+          <a class="btn pri" [routerLink]="['/video', v.id, 'so-lieu']">Mở trang Số liệu</a>
         </section>
 
         <section class="sec stackv" id="du-kien">

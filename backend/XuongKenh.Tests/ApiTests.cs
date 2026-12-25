@@ -45,7 +45,7 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         try
         {
             var request = new UpdateVideoRequest(video.Version, "Tên mới", video.Stage, video.PublishDate, video.Scenes,
-                video.Caption, video.Tags, video.Facts, video.Sources, video.AiDraft, video.Credits, video.DoneChecks, video.Posts, video.SpeciesId);
+                video.Caption, video.Tags, video.Facts, video.Sources, video.AiDraft, video.Credits, video.DoneChecks, video.Posts, video.SpeciesId, video.HookType);
 
             var first = await client.PutAsJsonAsync($"/api/videos/{video.Id}", request, Json);
             Assert.Equal(HttpStatusCode.OK, first.StatusCode);
@@ -72,7 +72,7 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
             var originalIds = video.Scenes.Select(x => x.Id).ToList();
 
             var request = new UpdateVideoRequest(video.Version, "Tên khác", video.Stage, video.PublishDate, video.Scenes,
-                video.Caption, video.Tags, video.Facts, video.Sources, video.AiDraft, video.Credits, video.DoneChecks, video.Posts, video.SpeciesId);
+                video.Caption, video.Tags, video.Facts, video.Sources, video.AiDraft, video.Credits, video.DoneChecks, video.Posts, video.SpeciesId, video.HookType);
             var saved = await client.PutAsJsonAsync($"/api/videos/{video.Id}", request, Json);
             saved.EnsureSuccessStatusCode();
 

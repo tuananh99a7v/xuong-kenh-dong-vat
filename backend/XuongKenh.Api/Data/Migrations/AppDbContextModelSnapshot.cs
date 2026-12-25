@@ -704,6 +704,77 @@ namespace XuongKenh.Api.Data.Migrations
                     b.ToTable("media_assets", (string)null);
                 });
 
+            modelBuilder.Entity("XuongKenh.Api.Domain.MetricSnapshot", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<int?>("AgeHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("age_hours");
+
+                    b.Property<double?>("AverageViewPercentage")
+                        .HasColumnType("double precision")
+                        .HasColumnName("average_view_percentage");
+
+                    b.Property<double?>("AverageViewSeconds")
+                        .HasColumnType("double precision")
+                        .HasColumnName("average_view_seconds");
+
+                    b.Property<DateTimeOffset>("CapturedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("captured_at");
+
+                    b.Property<long?>("Comments")
+                        .HasColumnType("bigint")
+                        .HasColumnName("comments");
+
+                    b.Property<long?>("EngagedViews")
+                        .HasColumnType("bigint")
+                        .HasColumnName("engaged_views");
+
+                    b.Property<bool>("IsManual")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_manual");
+
+                    b.Property<long?>("Likes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("likes");
+
+                    b.Property<long?>("NewFollowers")
+                        .HasColumnType("bigint")
+                        .HasColumnName("new_followers");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("platform");
+
+                    b.Property<long?>("Shares")
+                        .HasColumnType("bigint")
+                        .HasColumnName("shares");
+
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("video_id");
+
+                    b.Property<long?>("Views")
+                        .HasColumnType("bigint")
+                        .HasColumnName("views");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VideoId", "Platform", "CapturedAt")
+                        .IsDescending(false, false, true);
+
+                    b.ToTable("metric_snapshots", (string)null);
+                });
+
             modelBuilder.Entity("XuongKenh.Api.Domain.NarrationClaim", b =>
                 {
                     b.Property<Guid>("Id")
@@ -980,6 +1051,39 @@ namespace XuongKenh.Api.Data.Migrations
                         .IsDescending(false, true);
 
                     b.ToTable("renders", (string)null);
+                });
+
+            modelBuilder.Entity("XuongKenh.Api.Domain.RetentionCurve", b =>
+                {
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("video_id");
+
+                    b.Property<string>("Platform")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("platform");
+
+                    b.Property<DateTimeOffset>("FetchedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fetched_at");
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Points", "XuongKenh.Api.Domain.RetentionCurve.Points#RetentionPoint", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<double>("Ratio");
+
+                            b1.Property<double>("Watching");
+
+                            b1
+                                .ToJson("points")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("VideoId", "Platform");
+
+                    b.ToTable("retention_curves", (string)null);
                 });
 
             modelBuilder.Entity("XuongKenh.Api.Domain.SceneClip", b =>
@@ -1334,6 +1438,12 @@ namespace XuongKenh.Api.Data.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("animal_group");
 
+                    b.Property<string>("HookType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("hook_type");
+
                     b.Property<string>("IdeaId")
                         .HasColumnType("character varying(60)")
                         .HasColumnName("idea_id");
@@ -1475,6 +1585,10 @@ namespace XuongKenh.Api.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("new_followers");
 
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
                     b.Property<double?>("Retention")
                         .HasColumnType("double precision")
                         .HasColumnName("retention");
@@ -1601,6 +1715,15 @@ namespace XuongKenh.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 
+            modelBuilder.Entity("XuongKenh.Api.Domain.MetricSnapshot", b =>
+                {
+                    b.HasOne("XuongKenh.Api.Domain.Video", null)
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("XuongKenh.Api.Domain.NarrationClaim", b =>
                 {
                     b.HasOne("XuongKenh.Api.Domain.Video", null)
@@ -1653,6 +1776,15 @@ namespace XuongKenh.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Asset");
+                });
+
+            modelBuilder.Entity("XuongKenh.Api.Domain.RetentionCurve", b =>
+                {
+                    b.HasOne("XuongKenh.Api.Domain.Video", null)
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("XuongKenh.Api.Domain.SceneClip", b =>

@@ -73,6 +73,8 @@ public class Video
     /// <summary>Loài video đang nói tới (prompt 16). Có giá trị thì mục kiểm tra "loai" tự tính theo clip
     /// đã xác nhận, không tích tay được nữa.</summary>
     public Guid? SpeciesId { get; set; }
+    /// <summary>Kiểu câu mở đầu, chọn ở màn Kịch bản (prompt 19), để so kết quả theo kiểu ở prompt 20.</summary>
+    public string HookType { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
@@ -93,8 +95,12 @@ public class VideoPost
     public long? NewFollowers { get; set; }
     /// <summary>Mã video trên nền tảng (prompt 14), để biết video trên YouTube/TikTok nào ứng với dòng này.</summary>
     public string? ExternalId { get; set; }
+    /// <summary>YouTube lấy từ snippet.publishedAt; TikTok đặt bằng lúc lần đầu lưu link, sửa tay được
+    /// (prompt 19). Thiếu giờ này thì video không vào được bản so 7 ngày ở prompt 20.</summary>
+    public DateTimeOffset? PublishedAt { get; set; }
 
-    public bool IsEmpty => Url == "" && ExternalId is null && Views is null && Retention is null && Likes is null && NewFollowers is null;
+    public bool IsEmpty => Url == "" && ExternalId is null && Views is null && Retention is null && Likes is null
+        && NewFollowers is null && PublishedAt is null;
 }
 
 /// <summary>Một việc chạy ở tiến trình worker, xem tiến độ và hủy được từ giao diện.</summary>
@@ -363,6 +369,36 @@ public class AiRun
     public decimal CostUsd { get; set; }
     public string Error { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>Một mốc số liệu tại một thời điểm, để so các video ở cùng tuổi (prompt 19). MetricsWriter là
+/// chỗ duy nhất ghi dòng này.</summary>
+public class MetricSnapshot
+{
+    public long Id { get; set; }
+    public Guid VideoId { get; set; }
+    public Platform Platform { get; set; }
+    public DateTimeOffset CapturedAt { get; set; }
+    /// <summary>Tính từ published_at, trống nếu chưa biết giờ đăng.</summary>
+    public int? AgeHours { get; set; }
+    public long? Views { get; set; }
+    public long? EngagedViews { get; set; }
+    public long? Likes { get; set; }
+    public long? Comments { get; set; }
+    public long? Shares { get; set; }
+    public double? AverageViewPercentage { get; set; }
+    public double? AverageViewSeconds { get; set; }
+    public long? NewFollowers { get; set; }
+    public bool IsManual { get; set; }
+}
+
+/// <summary>Đường giữ chân mới nhất của một video trên một nền tảng (prompt 19), mỗi lần lấy lại thay toàn bộ.</summary>
+public class RetentionCurve
+{
+    public Guid VideoId { get; set; }
+    public Platform Platform { get; set; }
+    public List<RetentionPoint> Points { get; set; } = [];
+    public DateTimeOffset FetchedAt { get; set; }
 }
 
 /// <summary>Một câu khẳng định trong lời đọc đã đối chiếu với một trang nguồn (prompt 18).</summary>

@@ -24,25 +24,28 @@ public record ScriptDto(string IdeaId, string Group, string Title, string Footag
     public static ScriptDto From(ScriptTemplate x) => new(x.IdeaId, x.Idea.Group, x.Title, x.FootageNote, x.Scenes);
 }
 
+/// <summary>Số liệu (Views..NewFollowers) chỉ để đọc từ prompt 19 — ghi qua POST /api/videos/{id}/metrics,
+/// PUT /api/videos/{id} chỉ còn dùng Platform/Url/PublishedAt (docs/04 mục 4).</summary>
 public record PostDto(
     Platform Platform,
     [StringLength(500)] string? Url,
     [Range(0, long.MaxValue)] long? Views,
     [Range(0, 100)] double? Retention,
     [Range(0, long.MaxValue)] long? Likes,
-    [Range(0, long.MaxValue)] long? NewFollowers);
+    [Range(0, long.MaxValue)] long? NewFollowers,
+    DateTimeOffset? PublishedAt);
 
 public record VideoDto(Guid Id, uint Version, Guid ChannelId, string? IdeaId, string Title, string Group, string Format, VideoStage Stage,
     DateOnly? PublishDate, List<Scene> Scenes, string Caption, string Tags, string Facts, string Caution, string PersonalPrompt,
     List<SourceRef> Sources, bool SourcesUnchecked, bool AiDraft, List<FootageCredit> Credits, List<FootageCredit> ClipCredits,
-    List<string> DoneChecks, List<PostDto> Posts, Guid? SpeciesId, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
+    List<string> DoneChecks, List<PostDto> Posts, Guid? SpeciesId, string HookType, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
 {
     /// <param name="clipCredits">Tính từ tác giả và giấy phép của clip đang dùng, đọc bằng ClipCreditsLoader.</param>
     public static VideoDto From(Video x, List<FootageCredit> clipCredits) => new(x.Id, x.Version, x.ChannelId, x.IdeaId, x.Title, x.Group, x.Format, x.Stage, x.PublishDate,
         x.Scenes, x.Caption, x.Tags, x.Facts, x.Caution, x.PersonalPrompt, x.Sources, x.SourcesUnchecked, x.AiDraft, x.Credits, clipCredits,
         x.DoneChecks,
-        [.. x.Posts.OrderBy(p => p.Platform).Select(p => new PostDto(p.Platform, p.Url, p.Views, p.Retention, p.Likes, p.NewFollowers))],
-        x.SpeciesId, x.CreatedAt, x.UpdatedAt);
+        [.. x.Posts.OrderBy(p => p.Platform).Select(p => new PostDto(p.Platform, p.Url, p.Views, p.Retention, p.Likes, p.NewFollowers, p.PublishedAt))],
+        x.SpeciesId, x.HookType, x.CreatedAt, x.UpdatedAt);
 }
 
 /// <param name="IdeaId">Bỏ trống để tạo video trống. Ý có kịch bản viết sẵn thì dùng luôn kịch bản đó.</param>
@@ -63,7 +66,8 @@ public record UpdateVideoRequest(
     [Required, MaxLength(100)] List<FootageCredit> Credits,
     [Required, MaxLength(20)] List<string> DoneChecks,
     [Required, MaxLength(2)] List<PostDto> Posts,
-    Guid? SpeciesId);
+    Guid? SpeciesId,
+    [Required(AllowEmptyStrings = true), AllowedValues("", "cau-hoi", "su-that-nguoc", "con-so", "canh-la", "loi-ke")] string HookType);
 
 /// <param name="From">Ngày bắt đầu theo giờ máy của người dùng.</param>
 public record ScheduleRequest(Guid ChannelId, DateOnly From, bool IncludeScripts);
@@ -238,3 +242,24 @@ public record ClaimDto(Guid Id, Guid SceneId, string Text, string SourceUrl, str
 }
 
 public record SourcePageRequest([Required, StringLength(500)] string Url, [Required(AllowEmptyStrings = true), StringLength(500000)] string Text);
+
+public record MetricPointDto(DateTimeOffset CapturedAt, int? AgeHours, long? Views, long? EngagedViews, long? Likes, long? Comments,
+    long? Shares, double? AverageViewPercentage, double? AverageViewSeconds, long? NewFollowers, bool IsManual)
+{
+    public static MetricPointDto From(MetricSnapshot x) => new(x.CapturedAt, x.AgeHours, x.Views, x.EngagedViews, x.Likes,
+        x.Comments, x.Shares, x.AverageViewPercentage, x.AverageViewSeconds, x.NewFollowers, x.IsManual);
+}
+
+/// <summary>Đoạn của một cảnh trên đường giữ chân, tính từ bản dựng đã đăng (không đổi dù kịch bản sửa sau đó).</summary>
+public record SceneBoundaryDto(Guid SceneId, double Start, double End);
+
+public record PlatformMetricsDto(Platform Platform, DateTimeOffset? PublishedAt, List<MetricPointDto> Points,
+    List<RetentionPoint> Retention, List<SceneBoundaryDto> SceneBoundaries);
+
+/// <summary>Nhập tay cho TikTok (prompt 19 mục 5): mỗi lần lưu là một mốc mới.</summary>
+public record ManualMetricRequest(
+    Platform Platform,
+    [Range(0, long.MaxValue)] long? Views,
+    [Range(0, 100)] double? Retention,
+    [Range(0, long.MaxValue)] long? Likes,
+    [Range(0, long.MaxValue)] long? NewFollowers);

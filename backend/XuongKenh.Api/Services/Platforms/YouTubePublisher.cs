@@ -85,13 +85,13 @@ internal class YouTubePublisher(IHttpClientFactory httpClientFactory) : IVideoPu
 
     public async Task<RemoteVideoStatus?> GetStatusAsync(string accessToken, string externalId, CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"/youtube/v3/videos?part=status&id={externalId}");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/youtube/v3/videos?part=snippet,status&id={externalId}");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         using var response = await Client.SendAsync(request, ct);
         response.EnsureSuccessStatusCode();
         var list = await response.Content.ReadFromJsonAsync<YouTubeVideoListResponse>(Json, ct);
         var item = list?.Items.FirstOrDefault();
-        return item is null ? null : new RemoteVideoStatus(item.Status.PrivacyStatus, item.Status.UploadStatus);
+        return item is null ? null : new RemoteVideoStatus(item.Status.PrivacyStatus, item.Status.UploadStatus, item.Snippet?.PublishedAt);
     }
 
     public async Task SetPrivateNoScheduleAsync(string accessToken, string externalId, CancellationToken ct)
@@ -116,6 +116,7 @@ internal class YouTubePublisher(IHttpClientFactory httpClientFactory) : IVideoPu
     }
 }
 
-internal record YouTubeVideoResource(string Id, YouTubeVideoStatusPart Status);
+internal record YouTubeVideoResource(string Id, YouTubeVideoStatusPart Status, YouTubeVideoSnippetPart? Snippet = null);
 internal record YouTubeVideoStatusPart([property: JsonPropertyName("privacyStatus")] string PrivacyStatus, [property: JsonPropertyName("uploadStatus")] string UploadStatus);
+public record YouTubeVideoSnippetPart([property: JsonPropertyName("publishedAt")] DateTimeOffset? PublishedAt);
 internal record YouTubeVideoListResponse(List<YouTubeVideoResource> Items);

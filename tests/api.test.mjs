@@ -41,7 +41,7 @@ const get = async path => (await call('GET', path)).body;
 const update = v => ({
   version: v.version, title: v.title, stage: v.stage, publishDate: v.publishDate, scenes: v.scenes, caption: v.caption, tags: v.tags,
   facts: v.facts, sources: v.sources, aiDraft: v.aiDraft, credits: v.credits, doneChecks: v.doneChecks, posts: v.posts,
-  speciesId: v.speciesId,
+  speciesId: v.speciesId, hookType: v.hookType,
 });
 const noId = s => { const { id, ...rest } = s; return rest; };
 
@@ -106,7 +106,9 @@ test('sửa video, chặn ghi đè khi bản đã cũ, xóa rồi lấy lại', 
       scenes: [{ narration: 'Một', onScreenText: '1', footage: 'a', keyword: 'cat' }, { narration: 'Hai', onScreenText: '', footage: '', keyword: '' }],
       sources: [{ name: 'Tốt', url: 'https://example.org/a' }, { name: 'Xấu', url: 'javascript:alert(1)' }],
       credits: [{ link: 'https://example.org/v', author: 'An', license: 'CC BY' }], doneChecks: ['loai', 'loai', 'ai'],
+      // Từ prompt 19, views/retention/likes/newFollowers gửi lên bị PUT bỏ qua (chỉ MetricsWriter mới ghi được).
       posts: [{ platform: 'youTube', url: 'https://youtu.be/x', views: 1000, retention: 71.5, likes: 5, newFollowers: 2 }, { platform: 'tikTok', url: '', views: 300 }],
+      hookType: 'con-so',
     };
     const saved = await call('PUT', path, change);
     assert.equal(saved.status, 200);
@@ -120,23 +122,33 @@ test('sửa video, chặn ghi đè khi bản đã cũ, xóa rồi lấy lại', 
     assert.equal(new Set(again.scenes.map(s => s.id)).size, again.scenes.length);
     assert.deepEqual(again.sources, [{ name: 'Tốt', url: 'https://example.org/a' }]);
     assert.deepEqual(again.doneChecks, ['loai', 'ai']);
-    assert.equal(again.posts.length, 2);
-    assert.equal(again.posts.find(x => x.platform === 'youTube').retention, 71.5);
+    assert.equal(again.hookType, 'con-so');
+    // tikTok rỗng (không url, không publishedAt, không số liệu) nên bị bỏ; youTube còn link nên giữ lại.
+    assert.equal(again.posts.length, 1);
+    assert.equal(again.posts[0].platform, 'youTube');
+    assert.equal(again.posts[0].views, null, 'PUT không còn ghi số liệu, phải bỏ qua views gửi lên');
+    assert.ok(again.posts[0].publishedAt, 'lần đầu có link phải tự gán publishedAt bằng lúc lưu');
+
+    // Số liệu chỉ ghi qua POST .../metrics (MetricsWriter).
+    const metric = await call('POST', `${path}/metrics`, { platform: 'youTube', views: 1234, retention: 71.5, likes: 5, newFollowers: 2 });
+    assert.equal(metric.status, 204);
+    const withMetric = await get(path);
+    assert.equal(withMetric.posts[0].views, 1234);
+    assert.equal(withMetric.posts[0].retention, 71.5);
 
     const stats = await get('/stats');
     assert.ok(stats.videosWithViews >= 1);
-    assert.ok(stats.byPlatform.some(x => x.key === 'tikTok') && stats.byPlatform.some(x => x.key === 'youTube'));
+    assert.ok(stats.byPlatform.some(x => x.key === 'youTube'));
 
     const stale = await call('PUT', path, change);
     assert.equal(stale.status, 409);
-    assert.equal(stale.body.version, again.version);
+    assert.equal(stale.body.version, withMetric.version);
 
-    // Chỉ đổi số liệu cũng phải đổi version, và xóa hết số liệu thì bỏ dòng đó. Mã cảnh không được đổi.
-    const posts = await call('PUT', path, { ...update(again), posts: [{ platform: 'youTube', url: '', views: 9 }] });
-    assert.equal(posts.status, 200);
-    assert.notEqual(posts.body.version, again.version);
-    assert.deepEqual(posts.body.posts.map(x => [x.platform, x.views]), [['youTube', 9]]);
-    assert.deepEqual(posts.body.scenes.map(s => s.id), again.scenes.map(s => s.id));
+    // Sửa tiêu đề (không đụng posts) không được làm mất số liệu đã lấy qua MetricsWriter.
+    const renameOnly = await call('PUT', path, { ...update(withMetric), title: 'Tên khác' });
+    assert.equal(renameOnly.status, 200);
+    assert.equal(renameOnly.body.posts[0].views, 1234, 'sửa tiêu đề không được xóa trắng số liệu mới nhất');
+    assert.deepEqual(renameOnly.body.scenes.map(s => s.id), again.scenes.map(s => s.id));
 
     assert.equal((await call('DELETE', path)).status, 204);
     assert.equal((await call('GET', path)).status, 404);

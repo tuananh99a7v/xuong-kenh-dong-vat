@@ -36,3 +36,11 @@ public class Lookalike
     public string Name { get; set; } = "";
     public string HowToTell { get; set; } = "";
 }
+
+/// <summary>Một điểm trên đường giữ chân: tỉ lệ thời lượng đã xem (0 đến 1) và mức xem so với trung bình
+/// (1 là bằng trung bình kênh cùng loại video).</summary>
+public class RetentionPoint
+{
+    public double Ratio { get; set; }
+    public double Watching { get; set; }
+}

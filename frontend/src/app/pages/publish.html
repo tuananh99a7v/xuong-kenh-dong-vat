@@ -169,10 +169,21 @@
       </label>
       <button type="button" [disabled]="!tikTokLink().trim()" (click)="saveTikTokLink()">Ghi lại, chuyển sang Đã đăng</button>
 
+      @if (!youTubeAccount() || !activeYouTube()) {
+        <label>
+          Video cũ đã đăng YouTube trước đây, dán link lại để tự lấy số liệu
+          <input [value]="youTubeLink()" (input)="youTubeLink.set($any($event.target).value)" placeholder="https://youtu.be/..." />
+        </label>
+        <button type="button" [disabled]="!youTubeLink().trim()" (click)="saveYouTubeLink()">Ghi lại, chuyển sang Đã đăng</button>
+      }
+
       @for (p of v.posts; track p.platform) {
-        @if (p.platform === 'tikTok' && p.url) {
-          <p class="mute small">Đã đăng: <a [href]="p.url" target="_blank" rel="noopener">{{ p.url }}</a></p>
+        @if (p.url) {
+          <p class="mute small">Đã đăng {{ p.platform === 'tikTok' ? 'TikTok' : 'YouTube' }}: <a [href]="p.url" target="_blank" rel="noopener">{{ p.url }}</a></p>
         }
+      }
+      @if (v.posts.length > 0) {
+        <a class="btn" [routerLink]="['/video', id(), 'so-lieu']">Xem số liệu</a>
       }
 
       <a class="btn" [href]="calendarUrl()" download="dang-video.ics">Thêm lịch nhắc đăng (.ics)</a>

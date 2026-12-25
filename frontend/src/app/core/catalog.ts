@@ -52,6 +52,15 @@ export const CHECKS: { id: string; text: string }[] = [
   { id: 'tat', text: 'Tắt tiếng vẫn hiểu nhờ chữ trên màn hình' },
 ];
 
+/** Kiểu câu mở đầu, chọn ở màn Kịch bản (prompt 19). */
+export const HOOK_TYPES: { id: string; name: string }[] = [
+  { id: 'cau-hoi', name: 'Câu hỏi' },
+  { id: 'su-that-nguoc', name: 'Sự thật ngược' },
+  { id: 'con-so', name: 'Con số' },
+  { id: 'canh-la', name: 'Cảnh lạ' },
+  { id: 'loi-ke', name: 'Lời kể' },
+];
+
 const q = encodeURIComponent;
 export const FOOTAGE_SITES: { name: string; url: (keyword: string) => string }[] = [
   { name: 'Pexels', url: (k) => `https://www.pexels.com/search/videos/${q(k)}/` },

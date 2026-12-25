@@ -4,6 +4,7 @@ using XuongKenh.Api.Data;
 using XuongKenh.Api.Domain;
 using XuongKenh.Api.Services;
 using XuongKenh.Api.Services.Media;
+using XuongKenh.Api.Services.Metrics;
 
 namespace XuongKenh.Api.Endpoints;
 
@@ -152,6 +153,7 @@ public static class VideoEndpoints
         video.Credits = request.Credits;
         video.DoneChecks = [.. request.DoneChecks.Distinct()];
         video.SpeciesId = request.SpeciesId;
+        video.HookType = request.HookType;
         video.UpdatedAt = now;
 
         foreach (var platform in Enum.GetValues<Platform>())
@@ -161,23 +163,27 @@ public static class VideoEndpoints
             if (post is null)
             {
                 post = new VideoPost { VideoId = video.Id, Platform = platform };
-                Fill(post, input);
+                Fill(post, input, now);
                 if (!post.IsEmpty) video.Posts.Add(post);
             }
             else
             {
-                Fill(post, input);
+                Fill(post, input, now);
                 if (post.IsEmpty) video.Posts.Remove(post);
             }
         }
     }
 
-    private static void Fill(VideoPost post, PostDto? input)
+    /// <summary>Từ prompt 19, chỉ ghi Url/PublishedAt — số liệu (Views..NewFollowers) do MetricsWriter ghi
+    /// qua POST /api/videos/{id}/metrics, Fill không được đụng tới kẻo tự lưu một trường khác lại xóa trắng
+    /// số mới nhất vừa lấy tự động (docs/04 mục 4). Dán link YouTube cũ thì tự đọc mã video từ link để
+    /// SyncMetrics theo dõi luôn (mục 4); lần đầu có link mà chưa biết giờ đăng thì coi như đăng ngay lúc này.</summary>
+    private static void Fill(VideoPost post, PostDto? input, DateTimeOffset now)
     {
-        post.Url = input?.Url?.Trim() ?? "";
-        post.Views = input?.Views;
-        post.Retention = input?.Retention;
-        post.Likes = input?.Likes;
-        post.NewFollowers = input?.NewFollowers;
+        var url = input?.Url?.Trim() ?? "";
+        post.Url = url;
+        if (post.Platform == Platform.YouTube && url.Length > 0 && YouTubeLinkParser.ExtractVideoId(url) is { } videoId)
+            post.ExternalId = videoId;
+        post.PublishedAt = input?.PublishedAt ?? post.PublishedAt ?? (url.Length > 0 ? now : null);
     }
 }

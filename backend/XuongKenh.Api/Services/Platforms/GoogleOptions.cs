@@ -10,6 +10,7 @@ public class GoogleOptions
     public string AuthorizeUrl { get; set; } = "https://accounts.google.com/o/oauth2/v2/auth";
     public string OAuthBaseUrl { get; set; } = "https://oauth2.googleapis.com";
     public string DataApiBaseUrl { get; set; } = "https://www.googleapis.com";
+    public string AnalyticsBaseUrl { get; set; } = "https://youtubeanalytics.googleapis.com";
     public string RedirectUri { get; set; } = "http://localhost:8080/api/accounts/youTube/callback";
 
     /// <summary>Bội số 256 KiB theo đúng yêu cầu của giao thức tải lên nối tiếp (trừ đoạn cuối). Test thu

@@ -10,6 +10,9 @@ public static class Catalog
     public const string DefaultGroup = "thu";
     public const string DefaultFormat = "su-that";
 
+    /// <summary>Kiểu câu mở đầu, chọn ở màn Kịch bản (prompt 19). Rỗng là chưa chọn.</summary>
+    public static readonly string[] HookTypes = ["cau-hoi", "su-that-nguoc", "con-so", "canh-la", "loi-ke"];
+
     /// <summary>Mã các mục kiểm tra trước khi đăng; phải khớp với CHECKS ở frontend/src/app/core/catalog.ts.
     /// Backend tự kiểm tra lại, không chỉ tin riêng giao diện, vì đây là cổng chặn trước khi đăng thật.</summary>
     public static readonly string[] PrePublishChecks = ["loai", "sai", "nguon", "rieng", "ai", "thu", "tat"];

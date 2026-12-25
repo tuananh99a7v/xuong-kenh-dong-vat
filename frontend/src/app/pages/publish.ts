@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
-import { Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, signal, WritableSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
@@ -317,18 +317,31 @@ export class PublishPage {
   /* ---------- đã đăng xong chưa ---------- */
 
   protected readonly tikTokLink = signal('');
+  protected readonly youTubeLink = signal('');
 
   protected saveTikTokLink() {
-    const url = this.tikTokLink().trim();
+    this.saveLegacyLink('tikTok', this.tikTokLink);
+  }
+
+  /** Video cũ đăng trước khi có app, dán lại link YouTube để SyncMetrics tự theo dõi (prompt 19 mục 4). */
+  protected saveYouTubeLink() {
+    this.saveLegacyLink('youTube', this.youTubeLink);
+  }
+
+  /** Chỉ gửi platform/url — publishedAt do máy chủ tự gán lần đầu có link (docs/04 mục 4), số liệu
+   * (views..) không gửi vì từ prompt 19 chỉ MetricsWriter mới ghi được, gửi lên cũng bị bỏ qua. */
+  private saveLegacyLink(platform: 'tikTok' | 'youTube', linkInput: WritableSignal<string>) {
+    const url = linkInput().trim();
     const video = this.video();
     if (!url || !video) return;
-    const others = video.posts.filter((x) => x.platform !== 'tikTok');
-    const post = video.posts.find((x) => x.platform === 'tikTok');
+    const others = video.posts.filter((x) => x.platform !== platform);
+    const post = video.posts.find((x) => x.platform === platform);
     this.store.edit(video.id, {
-      posts: [...others, { platform: 'tikTok', url, views: post?.views ?? null, retention: post?.retention ?? null, likes: post?.likes ?? null, newFollowers: post?.newFollowers ?? null }],
+      posts: [...others, { platform, url, views: post?.views ?? null, retention: post?.retention ?? null,
+        likes: post?.likes ?? null, newFollowers: post?.newFollowers ?? null, publishedAt: post?.publishedAt ?? null }],
       stage: video.stage === 'posted' ? video.stage : 'posted',
     });
-    this.tikTokLink.set('');
+    linkInput.set('');
     this.toast.show('Đã ghi link, video chuyển sang Đã đăng');
   }
 

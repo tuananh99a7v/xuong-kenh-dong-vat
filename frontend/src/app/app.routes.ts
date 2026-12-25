@@ -50,6 +50,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/publish').then((m) => m.PublishPage),
       },
       {
+        path: 'video/:id/so-lieu',
+        title: `Số liệu | ${APP}`,
+        loadComponent: () => import('./pages/metrics').then((m) => m.MetricsPage),
+      },
+      {
         path: 'viec',
         title: `Việc đang chạy | ${APP}`,
         loadComponent: () => import('./pages/jobs').then((m) => m.JobsPage),

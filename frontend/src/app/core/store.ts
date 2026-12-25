@@ -203,7 +203,7 @@ export class Store {
     if (!mine) return;
     this.toast.show('Video vừa được sửa ở máy khác, đang hiện bản đó', 'Dùng bản của tôi', () => {
       const { title, stage, publishDate, scenes, caption, tags, facts, sources } = mine;
-      const { aiDraft, credits, doneChecks, posts } = mine;
+      const { aiDraft, credits, doneChecks, posts, hookType } = mine;
       this.edit(
         id,
         {
@@ -219,6 +219,7 @@ export class Store {
           credits,
           doneChecks,
           posts,
+          hookType,
         },
         0,
       );

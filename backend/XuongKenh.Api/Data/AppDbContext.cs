@@ -28,6 +28,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AiRun> AiRuns => Set<AiRun>();
     public DbSet<NarrationClaim> Claims => Set<NarrationClaim>();
     public DbSet<SourcePage> SourcePages => Set<SourcePage>();
+    public DbSet<MetricSnapshot> MetricSnapshots => Set<MetricSnapshot>();
+    public DbSet<RetentionCurve> RetentionCurves => Set<RetentionCurve>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -68,6 +70,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Group).HasMaxLength(20);
             e.Property(x => x.Format).HasMaxLength(20);
             e.Property(x => x.Stage).HasConversion<string>().HasMaxLength(12);
+            e.Property(x => x.HookType).HasMaxLength(20);
             e.Property(x => x.Version).IsRowVersion();
             e.ComplexCollection(x => x.Scenes, c => c.ToJson());
             e.ComplexCollection(x => x.Sources, c => c.ToJson());
@@ -329,6 +332,24 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasKey(x => x.Url);
             e.Property(x => x.Url).HasMaxLength(500).ValueGeneratedNever();
             e.Property(x => x.Title).HasMaxLength(300);
+        });
+
+        model.Entity<MetricSnapshot>(e =>
+        {
+            e.ToTable("metric_snapshots");
+            e.Property(x => x.Id).UseIdentityAlwaysColumn();
+            e.Property(x => x.Platform).HasConversion<string>().HasMaxLength(10);
+            e.HasOne<Video>().WithMany().HasForeignKey(x => x.VideoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.VideoId, x.Platform, x.CapturedAt }).IsDescending(false, false, true);
+        });
+
+        model.Entity<RetentionCurve>(e =>
+        {
+            e.ToTable("retention_curves");
+            e.HasKey(x => new { x.VideoId, x.Platform });
+            e.Property(x => x.Platform).HasConversion<string>().HasMaxLength(10);
+            e.ComplexCollection(x => x.Points, c => c.ToJson());
+            e.HasOne<Video>().WithMany().HasForeignKey(x => x.VideoId).OnDelete(DeleteBehavior.Cascade);
         });
 
         UseSnakeCaseColumns(model);

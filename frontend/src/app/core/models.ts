@@ -60,10 +60,13 @@ export interface Script {
 export interface VideoPost {
   platform: Platform;
   url: string | null;
+  /** Số liệu chỉ để đọc từ prompt 19 — ghi qua api.addMetric, không gửi lên khi sửa video. */
   views: number | null;
   retention: number | null;
   likes: number | null;
   newFollowers: number | null;
+  /** YouTube lấy từ snippet.publishedAt; TikTok đặt bằng lúc lần đầu lưu link, sửa tay được. */
+  publishedAt: string | null;
 }
 
 export interface Video {
@@ -92,6 +95,8 @@ export interface Video {
   posts: VideoPost[];
   /** Loài video đang nói tới (prompt 16). Có giá trị thì mục kiểm tra "loai" tự tính theo clip đã xác nhận. */
   speciesId: string | null;
+  /** Kiểu câu mở đầu, chọn ở màn Kịch bản (prompt 19). Rỗng là chưa chọn. */
+  hookType: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -113,6 +118,7 @@ export type VideoPatch = Partial<
     | 'doneChecks'
     | 'posts'
     | 'speciesId'
+    | 'hookType'
   >
 >;
 
@@ -474,4 +480,49 @@ export interface Claim {
   isAccepted: boolean;
   /** Lời đọc của cảnh đã đổi sau lần kiểm chứng này, "Lời đã đổi, kiểm tra lại". */
   isStale: boolean;
+}
+
+export interface MetricPoint {
+  capturedAt: string;
+  /** Tính từ publishedAt, trống nếu chưa biết giờ đăng. */
+  ageHours: number | null;
+  views: number | null;
+  engagedViews: number | null;
+  likes: number | null;
+  comments: number | null;
+  shares: number | null;
+  averageViewPercentage: number | null;
+  averageViewSeconds: number | null;
+  newFollowers: number | null;
+  isManual: boolean;
+}
+
+/** Một điểm trên đường giữ chân: ratio là tỉ lệ thời lượng đã xem (0 đến 1), watching là mức xem so với
+ * trung bình (1 là bằng trung bình kênh cùng loại video). */
+export interface RetentionPoint {
+  ratio: number;
+  watching: number;
+}
+
+/** Một đoạn của một cảnh trên đường giữ chân, tính từ bản dựng đã đăng — không đổi dù kịch bản sửa sau đó. */
+export interface SceneBoundary {
+  sceneId: string;
+  start: number;
+  end: number;
+}
+
+export interface PlatformMetrics {
+  platform: Platform;
+  publishedAt: string | null;
+  points: MetricPoint[];
+  retention: RetentionPoint[];
+  sceneBoundaries: SceneBoundary[];
+}
+
+export interface ManualMetricRequest {
+  platform: Platform;
+  views: number | null;
+  retention: number | null;
+  likes: number | null;
+  newFollowers: number | null;
 }

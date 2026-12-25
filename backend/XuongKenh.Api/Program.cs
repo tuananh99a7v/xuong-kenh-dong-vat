@@ -22,6 +22,7 @@ using XuongKenh.Api.Services.Ai;
 using XuongKenh.Api.Services.Footage;
 using XuongKenh.Api.Services.Gbif;
 using XuongKenh.Api.Services.Media;
+using XuongKenh.Api.Services.Metrics;
 using XuongKenh.Api.Services.Platforms;
 using XuongKenh.Api.Services.Security;
 using XuongKenh.Api.Services.Voice;
@@ -104,18 +105,25 @@ services.AddOptions<GoogleOptions>().Configure(options =>
     if (builder.Configuration["Google:AuthorizeUrl"] is { Length: > 0 } authUrl) options.AuthorizeUrl = authUrl;
     if (builder.Configuration["Google:OAuthBaseUrl"] is { Length: > 0 } oauthUrl) options.OAuthBaseUrl = oauthUrl;
     if (builder.Configuration["Google:DataApiBaseUrl"] is { Length: > 0 } dataUrl) options.DataApiBaseUrl = dataUrl;
+    if (builder.Configuration["Google:AnalyticsBaseUrl"] is { Length: > 0 } analyticsUrl) options.AnalyticsBaseUrl = analyticsUrl;
     if (builder.Configuration["Google:RedirectUri"] is { Length: > 0 } redirectUri) options.RedirectUri = redirectUri;
 });
 services.AddHttpClient("GoogleOAuth", (sp, client) =>
     client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<GoogleOptions>>().Value.OAuthBaseUrl));
 services.AddHttpClient("YouTubeData", (sp, client) =>
     client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<GoogleOptions>>().Value.DataApiBaseUrl));
+services.AddHttpClient("YouTubeAnalytics", (sp, client) =>
+    client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<GoogleOptions>>().Value.AnalyticsBaseUrl));
 services.AddScoped<IGoogleOAuthApi>(sp => RestService.ForGenerated<IGoogleOAuthApi>(sp.GetRequiredService<IHttpClientFactory>().CreateClient("GoogleOAuth")));
 services.AddScoped<IYouTubeDataApi>(sp => RestService.ForGenerated<IYouTubeDataApi>(sp.GetRequiredService<IHttpClientFactory>().CreateClient("YouTubeData")));
+services.AddScoped<IYouTubeVideoStatsApi>(sp => RestService.ForGenerated<IYouTubeVideoStatsApi>(sp.GetRequiredService<IHttpClientFactory>().CreateClient("YouTubeData")));
+services.AddScoped<IYouTubeAnalyticsApi>(sp => RestService.ForGenerated<IYouTubeAnalyticsApi>(sp.GetRequiredService<IHttpClientFactory>().CreateClient("YouTubeAnalytics")));
+services.AddScoped<YouTubeMetricsClient>();
 services.AddScoped<IPlatformAuth, YouTubeAuth>();
 services.AddScoped<IVideoPublisher, YouTubePublisher>();
 services.AddSingleton<TokenVault>();
 services.AddScoped<PlatformTokenService>();
+services.AddScoped<MetricsWriter>();
 
 services.AddOptions<GbifOptions>().Configure(options =>
 {
@@ -156,6 +164,7 @@ services.AddScoped<SynthesizeVoiceHandler>();
 services.AddScoped<RefreshTokensHandler>();
 services.AddScoped<PublishYouTubeHandler>();
 services.AddScoped<CheckPublicationHandler>();
+services.AddScoped<SyncMetricsHandler>();
 List<JobHandlerInfo> jobHandlers = [
     JobHandlers.Describe<CleanupHandler>(JobLane.Light),
     JobHandlers.Describe<ProcessMediaHandler>(JobLane.Light),
@@ -165,6 +174,7 @@ List<JobHandlerInfo> jobHandlers = [
     JobHandlers.Describe<RefreshTokensHandler>(JobLane.Light),
     JobHandlers.Describe<PublishYouTubeHandler>(JobLane.Heavy),
     JobHandlers.Describe<CheckPublicationHandler>(JobLane.Light),
+    JobHandlers.Describe<SyncMetricsHandler>(JobLane.Light),
 ];
 if (builder.Environment.IsDevelopment()) jobHandlers.Add(JobHandlers.Describe<EchoHandler>(JobLane.Light));
 services.AddSingleton(new JobHandlerRegistry(jobHandlers));
@@ -305,6 +315,7 @@ if (runsApi)
     api.MapPublications();
     api.MapSpecies();
     api.MapClaims();
+    api.MapMetrics();
 
     if (app.Environment.IsDevelopment())
         api.MapPost("/dev/echo", async (EchoHandler.Params request, JobQueue queue, CancellationToken ct) =>

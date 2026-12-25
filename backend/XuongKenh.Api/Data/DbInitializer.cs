@@ -55,6 +55,11 @@ public static class DbInitializer
             var time = new TimeOnly(4, 0);
             db.RecurringJobs.Add(new RecurringJob { Type = "RefreshTokens", TimeOfDay = time, NextRunAt = RecurringScheduler.NextRun(time, now) });
         }
+        if (!await db.RecurringJobs.AnyAsync(x => x.Type == "SyncMetrics", ct))
+        {
+            var time = new TimeOnly(5, 0);
+            db.RecurringJobs.Add(new RecurringJob { Type = "SyncMetrics", TimeOfDay = time, NextRunAt = RecurringScheduler.NextRun(time, now) });
+        }
         await db.SaveChangesAsync(ct);
 
         logger.LogInformation("Database sẵn sàng: thêm {Ideas} ý tưởng, {Scripts} kịch bản, {Species} loài",

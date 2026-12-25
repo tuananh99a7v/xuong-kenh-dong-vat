@@ -1,0 +1,102 @@
+@if (video(); as v) {
+  <div class="wrap stackv">
+    <section class="sec stackv">
+      <h1>Số liệu</h1>
+      <p class="mute">{{ v.title }}</p>
+      <a class="btn" [routerLink]="['/video', v.id]">Về soạn video</a>
+    </section>
+
+    @if (v.posts.length === 0) {
+      <section class="sec stackv">
+        <p class="mute">Video chưa có link nào. Sang <a [routerLink]="['/video', v.id, 'dang']">trang Đăng</a> để dán link trước đã.</p>
+      </section>
+    }
+
+    @for (p of v.posts; track p.platform) {
+      <section class="sec stackv">
+        <h2>{{ platformName[p.platform] }}</h2>
+        @if (p.url) {
+          <p class="mute small"><a [href]="p.url" target="_blank" rel="noopener">{{ p.url }}</a></p>
+        }
+        <label style="max-width: 260px">
+          Giờ đăng
+          <input
+            type="datetime-local"
+            [value]="publishedAtInput(p.platform)"
+            (change)="savePublishedAt(p.platform, $any($event.target).value)"
+          />
+        </label>
+
+        <div class="grid2">
+          <p><b>Lượt xem:</b> {{ p.views ?? 'Chưa có' }}</p>
+          <p><b>% ở lại xem:</b> {{ p.retention ?? 'Chưa có' }}</p>
+          <p><b>Lượt thích:</b> {{ p.likes ?? 'Chưa có' }}</p>
+          <p><b>Người theo dõi mới:</b> {{ p.newFollowers ?? 'Chưa có' }}</p>
+        </div>
+
+        @if (p.platform === 'youTube') {
+          <button
+            type="button"
+            [disabled]="syncJob()?.status === 'queued' || syncJob()?.status === 'running'"
+            (click)="syncNow()"
+          >
+            {{ syncJob()?.status === 'queued' || syncJob()?.status === 'running' ? 'Đang lấy số liệu...' : 'Lấy số liệu ngay' }}
+          </button>
+        }
+
+        @let chart = viewsChart(p.platform);
+        <h3>Lượt xem theo thời gian</h3>
+        @if (chart.path) {
+          <svg [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" width="100%" [attr.height]="chartHeight" role="img">
+            <path [attr.d]="chart.path" fill="none" stroke="currentColor" stroke-width="2" />
+          </svg>
+        } @else {
+          <p class="mute small">Chưa có số liệu theo thời gian.</p>
+        }
+
+        @if (p.platform === 'youTube') {
+          @let retentionC = retentionChart(p.platform);
+          <h3>Đường giữ chân</h3>
+          @if (retentionC.path) {
+            <svg [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" width="100%" [attr.height]="chartHeight" role="img">
+              @for (x of boundaryXs(p.platform); track x) {
+                <line [attr.x1]="x" [attr.x2]="x" y1="0" [attr.y2]="chartHeight" stroke="currentColor" stroke-width="1" stroke-dasharray="4 4" opacity="0.4" />
+              }
+              <path [attr.d]="retentionC.path" fill="none" stroke="currentColor" stroke-width="2" />
+            </svg>
+            @if (worstScene(p.platform); as worst) {
+              <p class="warn">Cảnh tụt nhiều nhất: "{{ sceneText(worst.sceneId) }}" (giảm {{ worst.dropPercent.toFixed(0) }}% so với đầu cảnh)</p>
+            }
+          } @else {
+            <p class="mute small">Chưa có đường giữ chân (video mới đăng dưới 3 ngày, hoặc Analytics chưa trả về, hoặc đã quá 60 ngày).</p>
+          }
+        }
+
+        @if (p.platform === 'tikTok') {
+          <h3>Nhập tay</h3>
+          <div class="grid2">
+            <label>
+              Lượt xem
+              <input inputmode="numeric" [value]="manualViews()" (input)="manualViews.set($any($event.target).value)" />
+            </label>
+            <label>
+              % ở lại xem
+              <input inputmode="decimal" [value]="manualRetention()" (input)="manualRetention.set($any($event.target).value)" />
+            </label>
+            <label>
+              Lượt thích
+              <input inputmode="numeric" [value]="manualLikes()" (input)="manualLikes.set($any($event.target).value)" />
+            </label>
+            <label>
+              Người theo dõi mới
+              <input inputmode="numeric" [value]="manualNewFollowers()" (input)="manualNewFollowers.set($any($event.target).value)" />
+            </label>
+          </div>
+          <button type="button" class="pri" (click)="saveManual('tikTok')">Ghi mốc mới</button>
+        }
+      </section>
+    }
+  </div>
+} @else {
+  <p class="mute">Không thấy video này.</p>
+}

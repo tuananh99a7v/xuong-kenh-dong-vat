@@ -12,12 +12,12 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
 import { Assistant } from '../core/assistant';
-import { LICENSES, PLATFORMS, STAGES, stageIndex } from '../core/catalog';
+import { HOOK_TYPES, LICENSES, STAGES, stageIndex } from '../core/catalog';
 import { Claims } from '../core/claims';
 import { Clipboard } from '../core/clipboard';
 import { dayText } from '../core/dates';
 import { newId } from '../core/id';
-import { Claim, FootageCredit, Platform, Scene, Video, VideoPatch, VideoPost } from '../core/models';
+import { Claim, FootageCredit, Scene, Video, VideoPatch } from '../core/models';
 import {
   countSyllables,
   creditWarning,
@@ -33,8 +33,6 @@ import { VoiceTakes } from '../core/voice-takes';
 import { FootageLinks } from '../shared/footage-links';
 import { SourceList } from '../shared/source-list';
 import { Teleprompter } from '../shared/teleprompter';
-
-type Metric = 'views' | 'retention' | 'likes' | 'newFollowers';
 
 const emptyScene = (): Scene => ({ id: newId(), narration: '', onScreenText: '', footage: '', keyword: '' });
 
@@ -107,13 +105,7 @@ export class VideoEditor {
 
   protected readonly stages = STAGES;
   protected readonly licenses = LICENSES;
-  protected readonly platforms = Object.entries(PLATFORMS) as [Platform, string][];
-  protected readonly metrics: { id: Metric; name: string; max?: number }[] = [
-    { id: 'views', name: 'Lượt xem' },
-    { id: 'retention', name: '% ở lại xem', max: 100 },
-    { id: 'likes', name: 'Lượt thích' },
-    { id: 'newFollowers', name: 'Người theo dõi mới' },
-  ];
+  protected readonly hookTypes = HOOK_TYPES;
   protected readonly sections = [
     { id: 'kich-ban', name: 'Kịch bản' },
     { id: 'nguon-canh', name: 'Nguồn cảnh' },
@@ -205,30 +197,6 @@ export class VideoEditor {
   private changeCredits(change: (credits: FootageCredit[]) => FootageCredit[]) {
     const video = this.video();
     if (video) this.edit({ credits: change(video.credits) });
-  }
-
-  protected post(platform: Platform): VideoPost {
-    return (
-      this.video()?.posts.find((x) => x.platform === platform) ?? {
-        platform,
-        url: '',
-        views: null,
-        retention: null,
-        likes: null,
-        newFollowers: null,
-      }
-    );
-  }
-
-  /** Số âm, số lẻ hay quá 100% thì bỏ qua, trình duyệt sẽ tô đỏ ô đó. */
-  protected setMetric(platform: Platform, metric: Metric, input: HTMLInputElement) {
-    if (!input.checkValidity()) return;
-    this.setPost(platform, { [metric]: input.value === '' ? null : input.valueAsNumber });
-  }
-
-  protected setPost(platform: Platform, patch: Partial<VideoPost>) {
-    const others = (this.video()?.posts ?? []).filter((x) => x.platform !== platform);
-    this.edit({ posts: [...others, { ...this.post(platform), ...patch }] });
   }
 
   /* ---------- Claude ---------- */

@@ -167,7 +167,7 @@ public class VoiceTests(JobTestFactory factory) : IClassFixture<JobTestFactory>
             var videoDto = (await client.GetFromJsonAsync<VideoDto>($"/api/videos/{videoId}", Json))!;
             videoDto.Scenes.First(s => s.Id == sceneId).Narration = "Lời đọc đã sửa";
             var request = new UpdateVideoRequest(videoDto.Version, videoDto.Title, videoDto.Stage, videoDto.PublishDate, videoDto.Scenes,
-                videoDto.Caption, videoDto.Tags, videoDto.Facts, videoDto.Sources, videoDto.AiDraft, videoDto.Credits, videoDto.DoneChecks, videoDto.Posts, videoDto.SpeciesId);
+                videoDto.Caption, videoDto.Tags, videoDto.Facts, videoDto.Sources, videoDto.AiDraft, videoDto.Credits, videoDto.DoneChecks, videoDto.Posts, videoDto.SpeciesId, videoDto.HookType);
             await client.PutAsJsonAsync($"/api/videos/{videoId}", request, Json);
 
             var staleScene = (await client.GetFromJsonAsync<List<SceneVoiceDto>>($"/api/videos/{videoId}/voice", Json))!.First(x => x.SceneId == sceneId);
@@ -177,7 +177,7 @@ public class VoiceTests(JobTestFactory factory) : IClassFixture<JobTestFactory>
             var videoDto2 = (await client.GetFromJsonAsync<VideoDto>($"/api/videos/{videoId}", Json))!;
             videoDto2.Scenes.First(s => s.Id == sceneId).Narration = original;
             var revert = new UpdateVideoRequest(videoDto2.Version, videoDto2.Title, videoDto2.Stage, videoDto2.PublishDate, videoDto2.Scenes,
-                videoDto2.Caption, videoDto2.Tags, videoDto2.Facts, videoDto2.Sources, videoDto2.AiDraft, videoDto2.Credits, videoDto2.DoneChecks, videoDto2.Posts, videoDto2.SpeciesId);
+                videoDto2.Caption, videoDto2.Tags, videoDto2.Facts, videoDto2.Sources, videoDto2.AiDraft, videoDto2.Credits, videoDto2.DoneChecks, videoDto2.Posts, videoDto2.SpeciesId, videoDto2.HookType);
             await client.PutAsJsonAsync($"/api/videos/{videoId}", revert, Json);
 
             var revertedScene = (await client.GetFromJsonAsync<List<SceneVoiceDto>>($"/api/videos/{videoId}/voice", Json))!.First(x => x.SceneId == sceneId);
