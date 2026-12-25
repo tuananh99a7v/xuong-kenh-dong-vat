@@ -11,6 +11,7 @@ import { Assistant } from './core/assistant';
 import { Auth } from './core/auth';
 import { Jobs } from './core/jobs';
 import { Store } from './core/store';
+import { SystemHealth } from './core/system-health';
 import { Toast } from './core/toast';
 import { CopyDialog, PasteDialog } from './shared/dialogs';
 
@@ -32,6 +33,7 @@ export class App {
   protected readonly toast = inject(Toast);
   protected readonly jobs = inject(Jobs);
   protected readonly auth = inject(Auth);
+  protected readonly health = inject(SystemHealth);
   private readonly router = inject(Router);
   protected readonly saveText = computed(() => SAVE_TEXT[this.store.saveState()]);
   protected readonly bad = computed(() => ['offline', 'failed'].includes(this.store.saveState()));

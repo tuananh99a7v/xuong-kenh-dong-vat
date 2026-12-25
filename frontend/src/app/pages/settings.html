@@ -35,6 +35,31 @@
   </section>
 
   @if (isOwner()) {
+    <section class="sec stackv" id="he-thong">
+      <h2>Hệ thống</h2>
+      @if (health.status(); as s) {
+        @if (health.warning(); as w) {
+          <p class="warn">{{ w }}</p>
+        }
+        <p>Ổ đĩa còn trống: {{ s.freeBytes >= 0 ? formatBytes(s.freeBytes) : 'không đọc được' }}</p>
+        <div class="grid2">
+          @for (k of s.byKind; track k.kind) {
+            <p class="mute small">{{ kindNames[k.kind] }}: {{ formatBytes(k.bytes) }}</p>
+          }
+        </div>
+        @if (s.lastBackup; as b) {
+          <p>Sao lưu gần nhất: {{ b.at | date: 'short' }}, {{ formatBytes(b.bytes) }}</p>
+        } @else {
+          <p class="warn">Chưa có bản sao lưu nào.</p>
+        }
+        @if (s.stuckJobs > 0) {
+          <p class="warn">{{ s.stuckJobs }} việc đang chờ quá 2 phút chưa chạy.</p>
+        }
+      } @else {
+        <p class="mute">Đang tải...</p>
+      }
+    </section>
+
     <section class="sec stackv">
       <h2>Người dùng</h2>
       @if (users(); as list) {

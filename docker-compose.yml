@@ -1,9 +1,16 @@
 name: xuong-kenh
 
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   db:
     image: postgres:18-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: xuong_kenh
       POSTGRES_USER: xuong_kenh
@@ -13,6 +20,7 @@ services:
       - "127.0.0.1:${DB_PORT:-5433}:5432"
     volumes:
       - db-data:/var/lib/postgresql
+      - ./sao-luu:/sao-luu:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U xuong_kenh -d xuong_kenh"]
       interval: 3s
@@ -48,6 +56,8 @@ services:
       AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-}
     volumes:
       - ./du-lieu:/du-lieu
+      - ./sao-luu:/sao-luu:ro
+    logging: *logging
 
   worker:
     build: ./backend
@@ -58,6 +68,7 @@ services:
         condition: service_healthy
       khoi-tao:
         condition: service_completed_successfully
+    logging: *logging
     environment:
       APP_ROLE: worker
       ConnectionStrings__Default: "Host=db;Database=xuong_kenh;Username=xuong_kenh;Password=${POSTGRES_PASSWORD:-xuong_kenh_dev}"
@@ -79,6 +90,24 @@ services:
       - api
     ports:
       - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:80"
+    logging: *logging
+
+  # Mỗi đêm 02:30 giờ Việt Nam: pg_dump, tự kiểm tra đọc lại được hết rồi mới đổi tên, giữ 14 bản mới nhất.
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:-xuong_kenh_dev}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ./sao-luu:/sao-luu
+      - ./backup/sao-luu.sh:/sao-luu.sh:ro
+    entrypoint: ["sh", "/sao-luu.sh"]
+    logging: *logging
 
 volumes:
   db-data:

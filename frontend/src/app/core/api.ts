@@ -23,6 +23,7 @@ import {
   SceneVoice,
   Stats,
   AuthState,
+  SystemStatus,
   TtsUsage,
   TtsVoiceInfo,
   User,
@@ -152,6 +153,8 @@ export class Api {
     this.http.post<User>('/api/users', { username, displayName, password, role });
   updateUser = (id: string, patch: { displayName?: string; isDisabled?: boolean; newPassword?: string }) =>
     this.http.patch<User>(`/api/users/${id}`, patch);
+
+  systemStatus = () => this.http.get<SystemStatus>('/api/system/status');
 
   aiStatus = () => this.http.get<{ enabled: boolean; model: string }>('/api/ai/status');
   aiPrompt = (request: AiRequest) => this.http.post<AiPrompt>('/api/ai/prompt', request);

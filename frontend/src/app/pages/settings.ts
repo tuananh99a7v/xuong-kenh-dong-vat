@@ -1,11 +1,15 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
 import { Auth } from '../core/auth';
-import { TtsUsage, TtsVoiceInfo, User, UserRole } from '../core/models';
+import { formatBytes } from '../core/format';
+import { MediaKind, TtsUsage, TtsVoiceInfo, User, UserRole } from '../core/models';
 import { Store } from '../core/store';
+import { SystemHealth } from '../core/system-health';
 import { Toast } from '../core/toast';
+
+const KIND_NAMES: Record<MediaKind, string> = { video: 'Video', image: 'Ảnh', audio: 'Âm thanh', render: 'Bản dựng' };
 
 /** Điều khoản đọc ngày 24/12/2026. */
 const LIBRARIES = [
@@ -63,12 +67,13 @@ const LIBRARIES = [
 
 @Component({
   selector: 'app-settings',
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, DatePipe],
   templateUrl: './settings.html',
 })
 export class Settings implements OnInit {
   protected readonly store = inject(Store);
   protected readonly auth = inject(Auth);
+  protected readonly health = inject(SystemHealth);
   private readonly api = inject(Api);
   private readonly toast = inject(Toast);
   protected readonly libraries = LIBRARIES;
@@ -80,6 +85,8 @@ export class Settings implements OnInit {
   private previewUrl: string | null = null;
 
   protected readonly isOwner = () => this.auth.state()?.user?.role === 'owner';
+  protected readonly kindNames = KIND_NAMES;
+  protected readonly formatBytes = formatBytes;
 
   /* ---------- đổi mật khẩu ---------- */
   protected readonly currentPassword = signal('');

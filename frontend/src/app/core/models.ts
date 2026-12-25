@@ -328,3 +328,20 @@ export interface AiResult {
   ideas?: Idea[] | null;
   names?: NameSuggestion[] | null;
 }
+
+export interface MediaKindSize {
+  kind: MediaKind;
+  bytes: number;
+}
+
+export interface BackupInfo {
+  at: string;
+  bytes: number;
+}
+
+export interface SystemStatus {
+  freeBytes: number;
+  byKind: MediaKindSize[];
+  lastBackup: BackupInfo | null;
+  stuckJobs: number;
+}

@@ -25,7 +25,6 @@ Trong log lần đầu có một dòng `fail` về bảng `__EFMigrationsHistory
 docker compose logs -f api      # xem log
 docker compose down             # tắt, dữ liệu vẫn còn
 docker compose down -v          # tắt và xóa sạch dữ liệu
-docker compose exec -T db pg_dump -U xuong_kenh xuong_kenh > sao-luu.sql
 ```
 
 ### Đăng nhập
@@ -59,6 +58,38 @@ docker compose up -d
 Rồi mở `http://<IP của máy>:8080`. Vẫn cần đăng nhập như trên; đừng mở cổng này ra internet. Chỉ dùng được khi điện thoại cùng Wi-Fi với máy tính.
 
 Muốn mở từ bất kỳ đâu (4G, Wi-Fi ngoài) qua HTTPS thật, xem `docs/HUONG-DAN-DIEN-THOAI.md` (dùng Tailscale).
+
+## Sao lưu và khôi phục
+
+Dịch vụ `backup` tự chạy lúc 02:30 giờ Việt Nam mỗi đêm: sao lưu database (không gồm tệp trong `du-lieu/kho`, chỉ bảng dữ liệu) ra `sao-luu/`, tự đọc lại thử để chắc chắn tệp không bị cụt rồi mới coi là xong, giữ 14 bản mới nhất. Lần đầu chạy (`docker compose up -d`) nếu chưa có bản nào thì sao lưu ngay, không cần đợi tới 02:30.
+
+Chép cả thư mục `du-lieu/` sang ổ khác (USB, ổ mạng...) khi cần sao lưu luôn cả cảnh quay, giọng đã thu, bản dựng — việc này app không tự làm.
+
+Khôi phục một bản:
+
+```bash
+./khoi-phuc.sh sao-luu/<tên-tệp>.dump
+```
+
+Script tự đọc thử tệp trước (phát hiện tệp hỏng/bị cắt thì dừng ngay, chưa đụng gì), khôi phục vào một database mới để bạn xem số liệu, rồi mới hỏi có đổi tên thay cho database đang dùng không. Không bao giờ tự xóa database cũ — sau khi đổi tên thành công, bản cũ vẫn còn với tên `xuong_kenh_cu_<ngày>`, tự dọn bằng tay khi chắc chắn không cần nữa.
+
+## Nâng cấp
+
+```bash
+# 1. Sao lưu trước (xem mục trên) — luôn làm bước này trước khi nâng cấp
+# 2. Lấy mã mới
+git pull
+# 3. Dựng lại và chạy, migration tự áp dụng khi API khởi động
+docker compose up -d --build
+```
+
+Nâng cấp lỗi, muốn quay lại bản cũ:
+
+```bash
+git checkout <commit hoặc tag cũ>
+docker compose up -d --build
+./khoi-phuc.sh sao-luu/<bản sao lưu trước khi nâng cấp>.dump   # nếu bảng đã đổi không tương thích ngược
+```
 
 ## Các nút Claude
 
