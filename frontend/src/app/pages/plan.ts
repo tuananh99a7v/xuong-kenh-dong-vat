@@ -31,15 +31,26 @@ export class Plan {
   protected readonly withScripts = signal(true);
   protected readonly names = signal<NameSuggestion[]>([]);
 
+  /** Lọc kế hoạch theo loạt (prompt 21 mục 7), '' là xem tất cả. */
+  protected readonly seriesFilter = signal('');
+  protected readonly newVideoSeriesId = signal('');
+
   protected readonly today = today();
   protected readonly weekdays = [1, 2, 3, 4, 5, 6, 0].map((day) => ({
     day,
     name: weekdayName(day),
   }));
 
-  protected readonly todo = computed(() => this.store.videos().filter((x) => x.stage !== 'posted'));
+  protected readonly filteredVideos = computed(() => {
+    const seriesId = this.seriesFilter();
+    const videos = this.store.videos();
+    return seriesId ? videos.filter((x) => x.seriesId === seriesId) : videos;
+  });
+  /** "Làm tiếp" luôn theo TOÀN BỘ kế hoạch, không theo bộ lọc loạt bên dưới. */
+  private readonly allTodo = computed(() => this.store.videos().filter((x) => x.stage !== 'posted'));
+  protected readonly todo = computed(() => this.filteredVideos().filter((x) => x.stage !== 'posted'));
   protected readonly next = computed(() => {
-    const video = this.todo()[0];
+    const video = this.allTodo()[0];
     if (!video) return null;
     const n = stageIndex(video.stage);
     return {
@@ -51,15 +62,14 @@ export class Plan {
   });
   protected readonly inDateOrder = computed(() => [
     ...this.todo(),
-    ...this.store
-      .videos()
+    ...this.filteredVideos()
       .filter((x) => x.stage === 'posted')
       .reverse(),
   ]);
   protected readonly columns = computed(() =>
     STAGES.map((stage) => ({
       ...stage,
-      videos: this.store.videos().filter((x) => x.stage === stage.id),
+      videos: this.filteredVideos().filter((x) => x.stage === stage.id),
     })),
   );
 

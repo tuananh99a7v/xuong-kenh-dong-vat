@@ -173,7 +173,8 @@ public static class AiEndpoints
 
         return request.Task switch
         {
-            AiTask.Script => AiPrompts.Script(channel, video!),
+            AiTask.Script => AiPrompts.Script(channel, video!, video!.SeriesId is { } seriesId
+                ? await db.Series.AsNoTracking().FirstOrDefaultAsync(x => x.Id == seriesId, ct) : null),
             AiTask.Hooks => AiPrompts.Hooks(channel, video!),
             AiTask.Names => AiPrompts.Names(channel),
             _ => AiPrompts.Ideas(channel, request.Topic, await db.Ideas.Select(x => x.Animal).Distinct().OrderBy(x => x).ToListAsync(ct)),

@@ -34,6 +34,105 @@
     }
   </section>
 
+  <section class="sec stackv">
+    <h2>Kênh</h2>
+    <p class="mute">
+      Kênh đang chọn: <b>{{ store.channel().name || '(chưa đặt tên)' }}</b>. Đổi kênh ở góc trên bên phải, sửa tên và nhịp đăng ở Kế hoạch.
+    </p>
+    @if (store.channels().length > 1) {
+      <button type="button" class="ghost" [disabled]="archivingChannel()" (click)="archiveCurrentChannel()">
+        {{ archivingChannel() ? 'Đang lưu trữ…' : 'Lưu trữ kênh này' }}
+      </button>
+    } @else {
+      <p class="mute small">Đây là kênh cuối cùng, không lưu trữ được.</p>
+    }
+  </section>
+
+  <section class="sec stackv">
+    <h2>Loạt video</h2>
+    <p class="mute">
+      Câu mở và câu kết quen thuộc tự vào kịch bản mới của mỗi tập. Sửa loạt không đổi video đã có.
+    </p>
+    <div class="list">
+      @for (s of store.series(); track s.id) {
+        <article class="card stackv">
+          @if (editingSeriesId() === s.id) {
+            <label>
+              Tên loạt
+              <input [value]="seriesName()" (input)="seriesName.set($any($event.target).value)" maxlength="80" />
+            </label>
+            <label>
+              Mô tả
+              <textarea [value]="seriesDescription()" (input)="seriesDescription.set($any($event.target).value)"></textarea>
+            </label>
+            <label>
+              Kiểu nội dung
+              <select [value]="seriesFormat()" (change)="seriesFormat.set($any($event.target).value)">
+                @for (f of formats; track f.id) {
+                  <option [value]="f.id">{{ f.name }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              Câu mở quen thuộc
+              <input [value]="seriesOpening()" (input)="seriesOpening.set($any($event.target).value)" maxlength="300" />
+            </label>
+            <label>
+              Câu kết quen thuộc
+              <input [value]="seriesClosing()" (input)="seriesClosing.set($any($event.target).value)" maxlength="300" />
+            </label>
+            <div class="row">
+              <button type="button" class="pri" [disabled]="savingSeries()" (click)="saveSeries(s.id)">Lưu</button>
+              <button type="button" (click)="cancelEditSeries()">Hủy</button>
+            </div>
+          } @else {
+            <h3>{{ s.name }}</h3>
+            <p class="mute small">{{ s.description }} · tập kế tiếp: {{ s.nextEpisode }}</p>
+            <div class="row">
+              <button type="button" class="ghost" (click)="startEditSeries(s)">Sửa</button>
+              <button type="button" class="ghost" (click)="archiveSeries(s.id)">Lưu trữ</button>
+            </div>
+          }
+        </article>
+      } @empty {
+        <p class="mute small">Chưa có loạt nào.</p>
+      }
+    </div>
+
+    <details>
+      <summary>Thêm loạt mới</summary>
+      <div class="grid2">
+        <label>
+          Tên loạt
+          <input [value]="newSeriesName()" (input)="newSeriesName.set($any($event.target).value)" maxlength="80" />
+        </label>
+        <label>
+          Kiểu nội dung
+          <select [value]="newSeriesFormat()" (change)="newSeriesFormat.set($any($event.target).value)">
+            @for (f of formats; track f.id) {
+              <option [value]="f.id">{{ f.name }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Mô tả
+          <textarea [value]="newSeriesDescription()" (input)="newSeriesDescription.set($any($event.target).value)"></textarea>
+        </label>
+        <label>
+          Câu mở quen thuộc
+          <input [value]="newSeriesOpening()" (input)="newSeriesOpening.set($any($event.target).value)" maxlength="300" />
+        </label>
+        <label>
+          Câu kết quen thuộc
+          <input [value]="newSeriesClosing()" (input)="newSeriesClosing.set($any($event.target).value)" maxlength="300" />
+        </label>
+      </div>
+      <button type="button" class="pri" style="margin-top: 8px" [disabled]="!newSeriesName().trim() || addingSeries()" (click)="addSeries()">
+        Tạo loạt
+      </button>
+    </details>
+  </section>
+
   @if (isOwner()) {
     <section class="sec stackv" id="tai-khoan-nen-tang">
       <h2>Tài khoản nền tảng</h2>

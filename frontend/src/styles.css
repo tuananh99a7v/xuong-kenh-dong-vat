@@ -239,11 +239,33 @@ summary {
   min-height: 56px;
 }
 .brand {
+  position: relative;
   font-weight: 800;
   font-size: 17px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.brand summary {
+  min-height: 0;
+  padding-block: 0;
+  list-style: none;
+}
+.brand summary::-webkit-details-marker {
+  display: none;
+}
+.brand .menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 10;
+  min-width: 220px;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
+  white-space: normal;
 }
 #save {
   font-size: 13px;

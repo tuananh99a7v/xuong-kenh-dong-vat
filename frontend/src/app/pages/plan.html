@@ -39,6 +39,17 @@
       <section class="sec">
         <div class="row">
           <h2>Kế hoạch đăng</h2>
+          @if (store.series().length) {
+            <label class="row" style="gap: 6px">
+              Loạt
+              <select [value]="seriesFilter()" (change)="seriesFilter.set($any($event.target).value)">
+                <option value="">Tất cả</option>
+                @for (s of store.series(); track s.id) {
+                  <option [value]="s.id">{{ s.name }}</option>
+                }
+              </select>
+            </label>
+          }
           <span class="push row">
             <button type="button" [class.on]="!byStage()" (click)="byStage.set(false)">
               Theo ngày
@@ -73,7 +84,17 @@
           </div>
         }
         <div class="row" style="margin-top: 14px">
-          <button type="button" (click)="actions.createAndOpen()">Thêm video trống</button>
+          @if (store.series().length) {
+            <select [value]="newVideoSeriesId()" (change)="newVideoSeriesId.set($any($event.target).value)">
+              <option value="">Video rời</option>
+              @for (s of store.series(); track s.id) {
+                <option [value]="s.id">{{ s.name }}</option>
+              }
+            </select>
+          }
+          <button type="button" (click)="actions.createAndOpen(undefined, newVideoSeriesId() || undefined)">
+            {{ newVideoSeriesId() ? 'Thêm tập mới' : 'Thêm video trống' }}
+          </button>
         </div>
       </section>
     }

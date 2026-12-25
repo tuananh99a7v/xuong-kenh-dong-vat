@@ -321,6 +321,7 @@ if (runsApi)
     api.MapClaims();
     api.MapMetrics();
     api.MapReports();
+    api.MapSeries();
 
     if (app.Environment.IsDevelopment())
         api.MapPost("/dev/echo", async (EchoHandler.Params request, JobQueue queue, CancellationToken ct) =>

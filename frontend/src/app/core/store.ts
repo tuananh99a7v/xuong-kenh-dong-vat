@@ -2,10 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Api } from './api';
-import { Channel, Idea, NewIdea, Script, Video, VideoPatch } from './models';
+import { Channel, Idea, NewIdea, Script, Series, SeriesRequest, Video, VideoPatch } from './models';
 import { Toast } from './toast';
 
 const DRAFTS_KEY = 'xuong-kenh-ban-nhap';
+const CHANNEL_KEY = 'xuong-kenh-kenh-da-chon';
 const RETRY_MS = 10_000;
 
 const DEFAULT_CHANNEL: Channel = {
@@ -31,6 +32,8 @@ export class Store {
   readonly scripts = signal<Script[]>([]);
   readonly scriptIds = signal<ReadonlySet<string>>(new Set());
   readonly channel = signal<Channel>(DEFAULT_CHANNEL);
+  readonly channels = signal<Channel[]>([]);
+  readonly series = signal<Series[]>([]);
   private readonly videoList = signal<Video[]>([]);
   private readonly pending = signal<ReadonlySet<string>>(new Set());
   private readonly busy = signal<ReadonlySet<string>>(new Set());
@@ -67,18 +70,27 @@ export class Store {
 
   async load() {
     try {
-      const [ideas, scripts, scriptIds, videos, channels] = await Promise.all([
+      const [ideas, scripts, scriptIds, channels] = await Promise.all([
         firstValueFrom(this.api.ideas()),
         firstValueFrom(this.api.scripts()),
         firstValueFrom(this.api.scriptIds()),
-        firstValueFrom(this.api.videos()),
         firstValueFrom(this.api.channels()),
       ]);
       this.ideas.set(ideas);
       this.scripts.set(scripts);
       this.scriptIds.set(new Set(scriptIds));
-      this.channel.set(channels[0]);
+      this.channels.set(channels);
+
+      const rememberedId = this.rememberedChannelId();
+      const chosen = channels.find((x) => x.id === rememberedId) ?? channels[0];
+      this.channel.set(chosen);
+
+      const [videos, series] = await Promise.all([
+        firstValueFrom(this.api.videos(chosen.id)),
+        firstValueFrom(this.api.series(chosen.id)),
+      ]);
       this.videoList.set(videos);
+      this.series.set(series);
       this.loadFailed.set(false);
       this.loaded.set(true);
       this.restoreDrafts();
@@ -87,6 +99,77 @@ export class Store {
       this.loadFailed.set(true);
       setTimeout(() => this.loaded() || void this.load(), 5000);
     }
+  }
+
+  private rememberedChannelId(): string | null {
+    try {
+      return localStorage.getItem(CHANNEL_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  private rememberChannelId(id: string) {
+    try {
+      localStorage.setItem(CHANNEL_KEY, id);
+    } catch {
+      // Trình duyệt chặn bộ nhớ tạm thì lần sau mở lại chọn kênh đầu tiên, không sao.
+    }
+  }
+
+  /* ---------- đổi kênh (prompt 21) ---------- */
+
+  /** Lưu xong bản đang gõ rồi mới đổi kênh (tự kiểm mục 5); kế hoạch, loạt tải lại, ý tưởng/kho cảnh dùng chung. */
+  async switchChannel(id: string) {
+    if (id === this.channel().id) return;
+    const next = this.channels().find((x) => x.id === id);
+    if (!next) return;
+    await this.flushAll();
+    this.channel.set(next);
+    this.rememberChannelId(id);
+    await Promise.all([this.refreshVideos(), this.refreshSeries()]);
+  }
+
+  async createChannel(name: string) {
+    const channel = await this.attempt(() => firstValueFrom(this.api.createChannel(name)));
+    if (!channel) return null;
+    this.channels.update((l) => [...l, channel]);
+    await this.switchChannel(channel.id);
+    return channel;
+  }
+
+  async archiveChannel(id: string): Promise<boolean> {
+    if ((await this.attempt(() => firstValueFrom(this.api.archiveChannel(id)))) === null) return false;
+    const wasCurrent = this.channel().id === id;
+    this.channels.update((l) => l.filter((x) => x.id !== id));
+    if (wasCurrent) {
+      const next = this.channels()[0];
+      if (next) await this.switchChannel(next.id);
+    }
+    return true;
+  }
+
+  private async refreshSeries() {
+    const series = await this.attempt(() => firstValueFrom(this.api.series(this.channel().id)));
+    if (series) this.series.set(series);
+  }
+
+  async addSeriesItem(request: SeriesRequest) {
+    const saved = await this.attempt(() => firstValueFrom(this.api.addSeries(request)));
+    if (saved) this.series.update((l) => [...l, saved]);
+    return saved;
+  }
+
+  async saveSeriesItem(id: string, request: SeriesRequest) {
+    const saved = await this.attempt(() => firstValueFrom(this.api.saveSeries(id, request)));
+    if (saved) this.series.update((l) => l.map((x) => (x.id === id ? saved : x)));
+    return saved;
+  }
+
+  async archiveSeriesItem(id: string) {
+    if ((await this.attempt(() => firstValueFrom(this.api.archiveSeries(id)))) === null) return false;
+    this.series.update((l) => l.filter((x) => x.id !== id));
+    return true;
   }
 
   retry() {
@@ -113,9 +196,9 @@ export class Store {
     );
   }
 
-  async createVideo(ideaId?: string): Promise<Video | null> {
+  async createVideo(ideaId?: string, seriesId?: string): Promise<Video | null> {
     const video = await this.attempt(() =>
-      firstValueFrom(this.api.createVideo(this.channel().id, ideaId)),
+      firstValueFrom(this.api.createVideo(this.channel().id, ideaId, seriesId)),
     );
     if (!video) return null;
     this.put(video);
@@ -203,7 +286,7 @@ export class Store {
     if (!mine) return;
     this.toast.show('Video vừa được sửa ở máy khác, đang hiện bản đó', 'Dùng bản của tôi', () => {
       const { title, stage, publishDate, scenes, caption, tags, facts, sources } = mine;
-      const { aiDraft, credits, doneChecks, posts, hookType } = mine;
+      const { aiDraft, credits, doneChecks, posts, hookType, seriesId, episodeNo } = mine;
       this.edit(
         id,
         {
@@ -220,6 +303,8 @@ export class Store {
           doneChecks,
           posts,
           hookType,
+          seriesId,
+          episodeNo,
         },
         0,
       );
@@ -238,7 +323,7 @@ export class Store {
   }
 
   private async refreshVideos() {
-    const videos = await this.attempt(() => firstValueFrom(this.api.videos()));
+    const videos = await this.attempt(() => firstValueFrom(this.api.videos(this.channel().id)));
     if (videos) this.videoList.set(videos);
     await this.refreshScripts();
   }
@@ -322,8 +407,9 @@ export class Store {
     clearTimeout(this.channelTimer);
     const sent = this.channel();
     this.api.saveChannel(sent).subscribe({
-      next: () => {
+      next: (saved) => {
         this.failed.set(false);
+        this.channels.update((l) => l.map((x) => (x.id === saved.id ? saved : x)));
         if (this.channel() === sent) this.channelDirty.set(false);
       },
       error: () => {

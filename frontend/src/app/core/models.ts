@@ -97,6 +97,10 @@ export interface Video {
   speciesId: string | null;
   /** Kiểu câu mở đầu, chọn ở màn Kịch bản (prompt 19). Rỗng là chưa chọn. */
   hookType: string;
+  /** Loạt video đang thuộc về (prompt 21), trống là video rời. */
+  seriesId: string | null;
+  /** Số tập trong loạt, lấy tự động lúc tạo, không dùng lại số của tập đã xóa. */
+  episodeNo: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -119,6 +123,8 @@ export type VideoPatch = Partial<
     | 'posts'
     | 'speciesId'
     | 'hookType'
+    | 'seriesId'
+    | 'episodeNo'
   >
 >;
 
@@ -579,4 +585,25 @@ export interface WeeklyReport {
   numbers: WeeklyNumbers;
   lessons: string[];
   createdAt: string;
+}
+
+/** Loạt video có khuôn chung (prompt 21). */
+export interface Series {
+  id: string;
+  channelId: string;
+  name: string;
+  description: string;
+  format: string;
+  opening: string;
+  closing: string;
+  nextEpisode: number;
+}
+
+export interface SeriesRequest {
+  channelId: string;
+  name: string;
+  description: string;
+  format: string;
+  opening: string;
+  closing: string;
 }

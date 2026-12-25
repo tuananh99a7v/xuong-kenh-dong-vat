@@ -25,8 +25,8 @@ export class VideoActions {
 
   open = (id: string) => this.router.navigate(['/video', id]);
 
-  async createAndOpen(ideaId?: string) {
-    const video = await this.store.createVideo(ideaId);
+  async createAndOpen(ideaId?: string, seriesId?: string) {
+    const video = await this.store.createVideo(ideaId, seriesId);
     if (video) await this.open(video.id);
   }
 

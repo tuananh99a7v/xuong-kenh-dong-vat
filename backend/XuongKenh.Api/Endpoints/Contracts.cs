@@ -39,18 +39,20 @@ public record PostDto(
 public record VideoDto(Guid Id, uint Version, Guid ChannelId, string? IdeaId, string Title, string Group, string Format, VideoStage Stage,
     DateOnly? PublishDate, List<Scene> Scenes, string Caption, string Tags, string Facts, string Caution, string PersonalPrompt,
     List<SourceRef> Sources, bool SourcesUnchecked, bool AiDraft, List<FootageCredit> Credits, List<FootageCredit> ClipCredits,
-    List<string> DoneChecks, List<PostDto> Posts, Guid? SpeciesId, string HookType, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
+    List<string> DoneChecks, List<PostDto> Posts, Guid? SpeciesId, string HookType, Guid? SeriesId, int? EpisodeNo,
+    DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt)
 {
     /// <param name="clipCredits">Tính từ tác giả và giấy phép của clip đang dùng, đọc bằng ClipCreditsLoader.</param>
     public static VideoDto From(Video x, List<FootageCredit> clipCredits) => new(x.Id, x.Version, x.ChannelId, x.IdeaId, x.Title, x.Group, x.Format, x.Stage, x.PublishDate,
         x.Scenes, x.Caption, x.Tags, x.Facts, x.Caution, x.PersonalPrompt, x.Sources, x.SourcesUnchecked, x.AiDraft, x.Credits, clipCredits,
         x.DoneChecks,
         [.. x.Posts.OrderBy(p => p.Platform).Select(p => new PostDto(p.Platform, p.Url, p.Views, p.Retention, p.Likes, p.NewFollowers, p.PublishedAt))],
-        x.SpeciesId, x.HookType, x.CreatedAt, x.UpdatedAt);
+        x.SpeciesId, x.HookType, x.SeriesId, x.EpisodeNo, x.CreatedAt, x.UpdatedAt);
 }
 
 /// <param name="IdeaId">Bỏ trống để tạo video trống. Ý có kịch bản viết sẵn thì dùng luôn kịch bản đó.</param>
-public record CreateVideoRequest(Guid ChannelId, [StringLength(60)] string? IdeaId);
+/// <param name="SeriesId">Có giá trị thì video này là một tập mới trong loạt, số tập tự lấy từ `Series.NextEpisode`.</param>
+public record CreateVideoRequest(Guid ChannelId, [StringLength(60)] string? IdeaId, Guid? SeriesId = null);
 
 /// <summary>Sửa toàn bộ phần người dùng nhập được của một video.</summary>
 public record UpdateVideoRequest(
@@ -68,7 +70,9 @@ public record UpdateVideoRequest(
     [Required, MaxLength(20)] List<string> DoneChecks,
     [Required, MaxLength(2)] List<PostDto> Posts,
     Guid? SpeciesId,
-    [Required(AllowEmptyStrings = true), AllowedValues("", "cau-hoi", "su-that-nguoc", "con-so", "canh-la", "loi-ke")] string HookType);
+    [Required(AllowEmptyStrings = true), AllowedValues("", "cau-hoi", "su-that-nguoc", "con-so", "canh-la", "loi-ke")] string HookType,
+    Guid? SeriesId,
+    int? EpisodeNo);
 
 /// <param name="From">Ngày bắt đầu theo giờ máy của người dùng.</param>
 public record ScheduleRequest(Guid ChannelId, DateOnly From, bool IncludeScripts);
@@ -275,3 +279,18 @@ public record WeeklyReportDto(Guid Id, DateOnly WeekStart, WeeklyNumbers Numbers
 }
 
 public record SaveLessonsRequest([Required, MaxLength(3)] List<string> Lessons);
+
+public record SeriesDto(Guid Id, Guid ChannelId, string Name, string Description, string Format, string Opening, string Closing, int NextEpisode)
+{
+    public static SeriesDto From(Series x) => new(x.Id, x.ChannelId, x.Name, x.Description, x.Format, x.Opening, x.Closing, x.NextEpisode);
+}
+
+public record SeriesRequest(
+    Guid ChannelId,
+    [Required, StringLength(80, MinimumLength = 1)] string Name,
+    [Required(AllowEmptyStrings = true), StringLength(2000)] string Description,
+    [Required, AllowedValues("su-that", "hieu-lam", "hanh-vi", "so-sanh", "bao-ton")] string Format,
+    [Required(AllowEmptyStrings = true), StringLength(300)] string Opening,
+    [Required(AllowEmptyStrings = true), StringLength(300)] string Closing);
+
+public record CreateChannelRequest([Required(AllowEmptyStrings = true), StringLength(60)] string Name);

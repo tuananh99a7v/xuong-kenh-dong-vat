@@ -1,7 +1,33 @@
 @if (loggedIn()) {
   <div class="top">
     <div class="wrap">
-      <div class="brand">{{ store.channel().name || 'Xưởng kênh động vật' }}</div>
+      <details class="brand" #channelSwitcher>
+        <summary>{{ store.channel().name || 'Xưởng kênh động vật' }}</summary>
+        <div class="menu stackv">
+          @for (c of store.channels(); track c.id) {
+            <button
+              type="button"
+              class="ghost"
+              [class.pri]="c.id === store.channel().id"
+              (click)="switchChannel(c.id)"
+            >
+              {{ c.name || '(chưa đặt tên)' }}
+            </button>
+          }
+          <label>
+            Thêm kênh
+            <input
+              [value]="newChannelName()"
+              (input)="newChannelName.set($any($event.target).value)"
+              placeholder="Tên kênh mới"
+            />
+          </label>
+          <button type="button" [disabled]="!newChannelName().trim() || creatingChannel()" (click)="addChannel()">
+            Tạo kênh
+          </button>
+          <a class="mute small" routerLink="/thiet-lap">Sửa, lưu trữ kênh ở Thiết lập</a>
+        </div>
+      </details>
       <nav class="nav" aria-label="Các phần">
         @for (tab of tabs; track tab.path) {
           <a [routerLink]="tab.path" routerLinkActive ariaCurrentWhenActive="page">

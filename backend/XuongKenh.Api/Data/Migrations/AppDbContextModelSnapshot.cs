@@ -1210,6 +1210,64 @@ namespace XuongKenh.Api.Data.Migrations
                     b.ToTable("script_templates", (string)null);
                 });
 
+            modelBuilder.Entity("XuongKenh.Api.Domain.Series", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("archived_at");
+
+                    b.Property<Guid>("ChannelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("channel_id");
+
+                    b.Property<string>("Closing")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("closing");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("format");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("NextEpisode")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("next_episode");
+
+                    b.Property<string>("Opening")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("opening");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChannelId");
+
+                    b.ToTable("series", (string)null);
+                });
+
             modelBuilder.Entity("XuongKenh.Api.Domain.SourcePage", b =>
                 {
                     b.Property<string>("Url")
@@ -1421,6 +1479,10 @@ namespace XuongKenh.Api.Data.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("done_checks");
 
+                    b.Property<int?>("EpisodeNo")
+                        .HasColumnType("integer")
+                        .HasColumnName("episode_no");
+
                     b.Property<string>("Facts")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1456,6 +1518,10 @@ namespace XuongKenh.Api.Data.Migrations
                     b.Property<DateOnly?>("PublishDate")
                         .HasColumnType("date")
                         .HasColumnName("publish_date");
+
+                    b.Property<Guid?>("SeriesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("series_id");
 
                     b.Property<bool>("SourcesUnchecked")
                         .HasColumnType("boolean")
@@ -1558,7 +1624,15 @@ namespace XuongKenh.Api.Data.Migrations
 
                     b.HasIndex("SpeciesId");
 
-                    b.ToTable("videos", (string)null);
+                    b.HasIndex("SeriesId", "EpisodeNo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_videos_episode")
+                        .HasFilter("series_id IS NOT NULL AND deleted_at IS NULL");
+
+                    b.ToTable("videos", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_videos_episode_no", "episode_no > 0");
+                        });
                 });
 
             modelBuilder.Entity("XuongKenh.Api.Domain.VideoPost", b =>
@@ -1854,6 +1928,15 @@ namespace XuongKenh.Api.Data.Migrations
                     b.Navigation("Idea");
                 });
 
+            modelBuilder.Entity("XuongKenh.Api.Domain.Series", b =>
+                {
+                    b.HasOne("XuongKenh.Api.Domain.Channel", null)
+                        .WithMany()
+                        .HasForeignKey("ChannelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("XuongKenh.Api.Domain.Video", b =>
                 {
                     b.HasOne("XuongKenh.Api.Domain.Channel", null)
@@ -1865,6 +1948,11 @@ namespace XuongKenh.Api.Data.Migrations
                     b.HasOne("XuongKenh.Api.Domain.Idea", "Idea")
                         .WithMany()
                         .HasForeignKey("IdeaId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("XuongKenh.Api.Domain.Series", null)
+                        .WithMany()
+                        .HasForeignKey("SeriesId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("XuongKenh.Api.Domain.Species", null)

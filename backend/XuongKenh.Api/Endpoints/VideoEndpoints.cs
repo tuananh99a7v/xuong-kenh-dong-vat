@@ -48,6 +48,14 @@ public static class VideoEndpoints
                 return TypedResults.NotFound();
             }
 
+            if (request.SeriesId is { } seriesId)
+            {
+                var series = await db.Series.AsNoTracking().FirstOrDefaultAsync(x => x.Id == seriesId, ct);
+                if (series is null) return TypedResults.NotFound();
+                if (await SeriesEndpoints.NextEpisodeAsync(db, seriesId, ct) is not { } episodeNo) return TypedResults.NotFound();
+                VideoFactory.ApplySeries(video, series, episodeNo);
+            }
+
             db.Videos.Add(video);
             await db.SaveChangesAsync(ct);
             return TypedResults.Created($"/api/videos/{video.Id}", VideoDto.From(video, []));
@@ -154,6 +162,8 @@ public static class VideoEndpoints
         video.DoneChecks = [.. request.DoneChecks.Distinct()];
         video.SpeciesId = request.SpeciesId;
         video.HookType = request.HookType;
+        video.SeriesId = request.SeriesId;
+        video.EpisodeNo = request.EpisodeNo;
         video.UpdatedAt = now;
 
         foreach (var platform in Enum.GetValues<Platform>())

@@ -26,6 +26,8 @@ import {
   PublishRequest,
   Render,
   ReportSummary,
+  Series,
+  SeriesRequest,
   Species,
   SpeciesRequest,
   RenderProfile,
@@ -57,9 +59,9 @@ export class Api {
   scripts = () => this.http.get<Script[]>('/api/scripts');
   scriptIds = () => this.http.get<string[]>('/api/scripts/ids');
 
-  videos = () => this.http.get<Video[]>('/api/videos');
-  createVideo = (channelId: string, ideaId?: string) =>
-    this.http.post<Video>('/api/videos', { channelId, ideaId: ideaId ?? null });
+  videos = (channelId?: string) => this.http.get<Video[]>('/api/videos', channelId ? { params: { channelId } } : {});
+  createVideo = (channelId: string, ideaId?: string, seriesId?: string) =>
+    this.http.post<Video>('/api/videos', { channelId, ideaId: ideaId ?? null, seriesId: seriesId ?? null });
   deleteVideo = (id: string) => this.http.delete<void>(`/api/videos/${id}`);
   restoreVideo = (id: string) => this.http.post<Video>(`/api/videos/${id}/restore`, null);
 
@@ -83,6 +85,8 @@ export class Api {
         posts: v.posts,
         speciesId: v.speciesId,
         hookType: v.hookType,
+        seriesId: v.seriesId,
+        episodeNo: v.episodeNo,
       },
       { keepalive },
     );
@@ -94,7 +98,15 @@ export class Api {
   channels = () => this.http.get<Channel[]>('/api/channels');
   saveChannel = (channel: Channel) =>
     this.http.put<Channel>(`/api/channels/${channel.id}`, channel);
+  createChannel = (name: string) => this.http.post<Channel>('/api/channels', { name });
+  /** Xóa là lưu trữ, không mất dữ liệu cũ. */
+  archiveChannel = (id: string) => this.http.delete<void>(`/api/channels/${id}`);
   stats = () => this.http.get<Stats>('/api/stats');
+
+  series = (channelId: string) => this.http.get<Series[]>('/api/series', { params: { channelId } });
+  addSeries = (request: SeriesRequest) => this.http.post<Series>('/api/series', request);
+  saveSeries = (id: string, request: SeriesRequest) => this.http.put<Series>(`/api/series/${id}`, request);
+  archiveSeries = (id: string) => this.http.delete<void>(`/api/series/${id}`);
 
   jobs = (active?: boolean) =>
     this.http.get<Job[]>('/api/jobs', active ? { params: { active } } : {});

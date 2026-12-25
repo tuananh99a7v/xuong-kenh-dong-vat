@@ -4,6 +4,7 @@ import {
   computed,
   ElementRef,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -56,6 +57,36 @@ export class App {
   ];
 
   private readonly toastBox = viewChild<ElementRef<HTMLElement>>('toastBox');
+
+  /* ---------- đổi kênh (prompt 21) ---------- */
+
+  protected readonly newChannelName = signal('');
+  protected readonly creatingChannel = signal(false);
+  private readonly switcher = viewChild<ElementRef<HTMLDetailsElement>>('channelSwitcher');
+
+  protected async switchChannel(id: string) {
+    await this.store.switchChannel(id);
+    this.closeSwitcher();
+  }
+
+  protected async addChannel() {
+    const name = this.newChannelName().trim();
+    if (!name) return;
+    this.creatingChannel.set(true);
+    try {
+      if (await this.store.createChannel(name)) {
+        this.newChannelName.set('');
+        this.closeSwitcher();
+      }
+    } finally {
+      this.creatingChannel.set(false);
+    }
+  }
+
+  private closeSwitcher() {
+    const el = this.switcher()?.nativeElement;
+    if (el) el.open = false;
+  }
 
   constructor() {
     // Mở lại mỗi lần đổi nội dung để thông báo luôn nằm trên hộp thoại đang mở.

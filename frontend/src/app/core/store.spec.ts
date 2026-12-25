@@ -31,10 +31,12 @@ describe('Store', () => {
     http.expectOne('/api/ideas').flush([]);
     http.expectOne('/api/scripts').flush([]);
     http.expectOne('/api/scripts/ids').flush([]);
-    http.expectOne('/api/videos').flush([video]);
     http
       .expectOne('/api/channels')
       .flush([{ id: 'c1', name: '', angle: '', postDays: [], pace: 3.5, postTime: '19:00:00' }]);
+    await tick(0);
+    http.expectOne((r) => r.url === '/api/videos').flush([video]);
+    http.expectOne((r) => r.url === '/api/series').flush([]);
     await tick(0);
   }
 
@@ -105,5 +107,41 @@ describe('Store', () => {
     await open();
     await tick(0);
     expect(http.expectOne('/api/videos/v1').request.body.title).toBe('Nháp');
+  });
+
+  it('đổi kênh lúc đang gõ thì lưu xong bản đang gõ trước, rồi tải lại kế hoạch của kênh mới', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    store = TestBed.inject(Store);
+    http = TestBed.inject(HttpTestingController);
+    void store.load();
+    http.expectOne('/api/ideas').flush([]);
+    http.expectOne('/api/scripts').flush([]);
+    http.expectOne('/api/scripts/ids').flush([]);
+    http.expectOne('/api/channels').flush([
+      { id: 'c1', name: 'Kênh 1', angle: '', postDays: [], pace: 3.5, postTime: '19:00:00' },
+      { id: 'c2', name: 'Kênh 2', angle: '', postDays: [], pace: 3.5, postTime: '19:00:00' },
+    ]);
+    await tick(0);
+    http.expectOne((r) => r.url === '/api/videos').flush([VIDEO]);
+    http.expectOne((r) => r.url === '/api/series').flush([]);
+    await tick(0);
+
+    store.edit('v1', { title: 'Đang gõ dở' });
+    const switching = store.switchChannel('c2');
+    await tick(0);
+    const put = http.expectOne('/api/videos/v1');
+    expect(put.request.body.title).toBe('Đang gõ dở');
+    put.flush({ ...VIDEO, version: 2, title: 'Đang gõ dở' });
+    await tick(0);
+
+    http.expectOne((r) => r.url === '/api/videos').flush([]);
+    http.expectOne((r) => r.url === '/api/series').flush([]);
+    await tick(0);
+    http.expectOne('/api/scripts').flush([]);
+    await switching;
+
+    expect(store.channel().id).toBe('c2');
+    expect(store.video('v1')).toBeUndefined();
+    expect(localStorage.getItem('xuong-kenh-kenh-da-chon')).toBe('c2');
   });
 });

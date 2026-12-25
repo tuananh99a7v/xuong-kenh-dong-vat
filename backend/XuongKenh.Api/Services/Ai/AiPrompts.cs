@@ -17,7 +17,7 @@ public static class AiPrompts
 
     public static bool NeedsWeb(Video video) => video.Facts.Trim().Length < MinFactLength;
 
-    public static AiPrompt Script(Channel channel, Video video)
+    public static AiPrompt Script(Channel channel, Video video, Series? series = null)
     {
         var web = NeedsWeb(video);
         var text = new StringBuilder(Voice(channel)).AppendLine()
@@ -26,6 +26,12 @@ public static class AiPrompts
                 ? "Tìm trên web các trang đáng tin (bảo tàng, đại học, vườn thú, cơ quan bảo tồn, bài nghiên cứu) và chỉ dùng điều đọc được ở đó."
                 : $"CHỈ dùng các dữ kiện sau, không thêm con số hay chi tiết nào khác:\n<du_kien>\n{Text.Clip(video.Facts, 4000)}\n</du_kien>");
         if (video.Caution.Length > 0) text.AppendLine($"Điều dễ nói sai, phải tránh:\n<tranh>\n{video.Caution}\n</tranh>");
+        if (series is not null)
+        {
+            text.AppendLine($"Đây là tập {video.EpisodeNo} của loạt \"{series.Name}\", kiểu nội dung \"{series.Format}\".");
+            if (series.Opening.Length > 0) text.AppendLine($"Cảnh 1 phải bắt đầu đúng bằng câu mở quen thuộc của loạt: \"{series.Opening}\".");
+            if (series.Closing.Length > 0) text.AppendLine($"Cảnh cuối phải kết thúc đúng bằng câu kết quen thuộc của loạt: \"{series.Closing}\".");
+        }
         text.AppendLine("Yêu cầu: 6 đến 8 cảnh. Cảnh 1 là câu mở đầu dưới 15 tiếng, đúng sự thật, gây tò mò. Câu ngắn, giọng nói chuyện, không sáo rỗng, không biểu tượng cảm xúc, không dùng dấu gạch ngang dài. Cảnh cuối là câu hỏi hoặc lời mời thật tự nhiên. Đừng cổ vũ bắt, nuôi, cù hay ăn động vật hoang dã.")
             .Append("""Chỉ trả về JSON: {"scenes":[{"narration":"lời đọc","onScreenText":"chữ trên màn hình, dưới 7 từ","footage":"mô tả cảnh quay","keyword":"english stock footage keyword"}],"caption":"mô tả video 1-2 câu có tên nguồn","tags":"#dongvat và 2-3 thẻ khác" """.TrimEnd());
         if (web) text.Append(""","facts":"các dữ kiện đã dùng","sources":[{"name":"tên trang","url":"https://..."}]""");

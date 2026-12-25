@@ -142,7 +142,7 @@ public class MetricsTests : IClassFixture<MetricsTestFactory>
         var put = await client.PutAsJsonAsync($"/api/videos/{videoDto.Id}",
             new UpdateVideoRequest(withTikTok.Version, withTikTok.Title, withTikTok.Stage, withTikTok.PublishDate, withTikTok.Scenes,
                 withTikTok.Caption, withTikTok.Tags, withTikTok.Facts, withTikTok.Sources, withTikTok.AiDraft, withTikTok.Credits,
-                withTikTok.DoneChecks, withTikTok.Posts, withTikTok.SpeciesId, withTikTok.HookType), Json);
+                withTikTok.DoneChecks, withTikTok.Posts, withTikTok.SpeciesId, withTikTok.HookType, withTikTok.SeriesId, withTikTok.EpisodeNo), Json);
         put.EnsureSuccessStatusCode();
         var afterLink = (await put.Content.ReadFromJsonAsync<VideoDto>(Json))!;
         Assert.NotNull(afterLink.Posts.Single(p => p.Platform == Platform.TikTok).PublishedAt);
@@ -168,7 +168,7 @@ public class MetricsTests : IClassFixture<MetricsTestFactory>
         var videoDto = await CreateVideoAsync();
         var withHook = new UpdateVideoRequest(videoDto.Version, videoDto.Title, videoDto.Stage, videoDto.PublishDate, videoDto.Scenes,
             videoDto.Caption, videoDto.Tags, videoDto.Facts, videoDto.Sources, videoDto.AiDraft, videoDto.Credits,
-            videoDto.DoneChecks, videoDto.Posts, videoDto.SpeciesId, "con-so");
+            videoDto.DoneChecks, videoDto.Posts, videoDto.SpeciesId, "con-so", videoDto.SeriesId, videoDto.EpisodeNo);
         var first = await client.PutAsJsonAsync($"/api/videos/{videoDto.Id}", withHook, Json);
         first.EnsureSuccessStatusCode();
         var afterHook = (await first.Content.ReadFromJsonAsync<VideoDto>(Json))!;
@@ -176,7 +176,7 @@ public class MetricsTests : IClassFixture<MetricsTestFactory>
 
         var renameOnly = new UpdateVideoRequest(afterHook.Version, "Tên mới", afterHook.Stage, afterHook.PublishDate, afterHook.Scenes,
             afterHook.Caption, afterHook.Tags, afterHook.Facts, afterHook.Sources, afterHook.AiDraft, afterHook.Credits,
-            afterHook.DoneChecks, afterHook.Posts, afterHook.SpeciesId, afterHook.HookType);
+            afterHook.DoneChecks, afterHook.Posts, afterHook.SpeciesId, afterHook.HookType, afterHook.SeriesId, afterHook.EpisodeNo);
         var second = await client.PutAsJsonAsync($"/api/videos/{videoDto.Id}", renameOnly, Json);
         second.EnsureSuccessStatusCode();
         var afterRename = (await second.Content.ReadFromJsonAsync<VideoDto>(Json))!;

@@ -1,13 +1,16 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, effect, OnInit, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
 import { Auth } from '../core/auth';
+import { FORMATS } from '../core/catalog';
 import { formatBytes } from '../core/format';
-import { Account, AiUsage, MediaKind, Platform, TtsUsage, TtsVoiceInfo, User, UserRole } from '../core/models';
+import { Account, AiUsage, MediaKind, Platform, Series, TtsUsage, TtsVoiceInfo, User, UserRole } from '../core/models';
 import { Store } from '../core/store';
 import { SystemHealth } from '../core/system-health';
 import { Toast } from '../core/toast';
+
+const FORMAT_LIST = Object.entries(FORMATS).map(([id, name]) => ({ id, name }));
 
 const KIND_NAMES: Record<MediaKind, string> = { video: 'Video', image: 'Ảnh', audio: 'Âm thanh', render: 'Bản dựng' };
 const AI_TASK_NAMES: Record<string, string> = { script: 'Viết kịch bản', hooks: 'Gợi ý câu mở đầu', ideas: 'Tìm ý tưởng', names: 'Đặt tên kênh', verify: 'Kiểm chứng' };
@@ -114,14 +117,19 @@ export class Settings implements OnInit {
   protected readonly disconnecting = signal<string | null>(null);
   protected readonly isLocalhost = typeof window !== 'undefined' && window.location.hostname === 'localhost';
 
+  constructor() {
+    // Đổi kênh (prompt 21) thì tài khoản nền tảng tải lại theo kênh mới.
+    effect(() => {
+      const channelId = this.store.channel().id;
+      if (channelId && this.isOwner()) void this.loadAccounts();
+    });
+  }
+
   ngOnInit() {
     void this.loadVoices();
     void this.loadUsage();
     void this.loadAiUsage();
-    if (this.isOwner()) {
-      void this.loadUsers();
-      void this.loadAccounts();
-    }
+    if (this.isOwner()) void this.loadUsers();
   }
 
   private async loadAiUsage() {
@@ -270,6 +278,94 @@ export class Settings implements OnInit {
       this.toast.show('Chưa nghe thử được, kiểm tra khóa Azure trong .env nhé');
     } finally {
       this.previewing.set(false);
+    }
+  }
+
+  /* ---------- kênh và loạt video (prompt 21) ---------- */
+
+  protected readonly formats = FORMAT_LIST;
+  protected readonly archivingChannel = signal(false);
+
+  protected async archiveCurrentChannel() {
+    this.archivingChannel.set(true);
+    try {
+      const ok = await this.store.archiveChannel(this.store.channel().id);
+      this.toast.show(ok ? 'Đã lưu trữ kênh' : 'Chưa lưu trữ được, bạn thử lại nhé');
+    } finally {
+      this.archivingChannel.set(false);
+    }
+  }
+
+  protected readonly editingSeriesId = signal<string | null>(null);
+  protected readonly seriesName = signal('');
+  protected readonly seriesDescription = signal('');
+  protected readonly seriesFormat = signal('su-that');
+  protected readonly seriesOpening = signal('');
+  protected readonly seriesClosing = signal('');
+  protected readonly savingSeries = signal(false);
+
+  protected readonly addingSeries = signal(false);
+  protected readonly newSeriesName = signal('');
+  protected readonly newSeriesDescription = signal('');
+  protected readonly newSeriesFormat = signal('su-that');
+  protected readonly newSeriesOpening = signal('');
+  protected readonly newSeriesClosing = signal('');
+
+  protected startEditSeries(s: Series) {
+    this.editingSeriesId.set(s.id);
+    this.seriesName.set(s.name);
+    this.seriesDescription.set(s.description);
+    this.seriesFormat.set(s.format);
+    this.seriesOpening.set(s.opening);
+    this.seriesClosing.set(s.closing);
+  }
+
+  protected cancelEditSeries() {
+    this.editingSeriesId.set(null);
+  }
+
+  protected async saveSeries(id: string) {
+    this.savingSeries.set(true);
+    try {
+      const saved = await this.store.saveSeriesItem(id, {
+        channelId: this.store.channel().id,
+        name: this.seriesName().trim(),
+        description: this.seriesDescription(),
+        format: this.seriesFormat(),
+        opening: this.seriesOpening(),
+        closing: this.seriesClosing(),
+      });
+      if (saved) this.editingSeriesId.set(null);
+    } finally {
+      this.savingSeries.set(false);
+    }
+  }
+
+  protected async archiveSeries(id: string) {
+    await this.store.archiveSeriesItem(id);
+  }
+
+  protected async addSeries() {
+    const name = this.newSeriesName().trim();
+    if (!name) return;
+    this.addingSeries.set(true);
+    try {
+      const saved = await this.store.addSeriesItem({
+        channelId: this.store.channel().id,
+        name,
+        description: this.newSeriesDescription(),
+        format: this.newSeriesFormat(),
+        opening: this.newSeriesOpening(),
+        closing: this.newSeriesClosing(),
+      });
+      if (saved) {
+        this.newSeriesName.set('');
+        this.newSeriesDescription.set('');
+        this.newSeriesOpening.set('');
+        this.newSeriesClosing.set('');
+      }
+    } finally {
+      this.addingSeries.set(false);
     }
   }
 }

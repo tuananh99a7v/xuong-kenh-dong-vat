@@ -31,6 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<MetricSnapshot> MetricSnapshots => Set<MetricSnapshot>();
     public DbSet<RetentionCurve> RetentionCurves => Set<RetentionCurve>();
     public DbSet<WeeklyReport> WeeklyReports => Set<WeeklyReport>();
+    public DbSet<Series> Series => Set<Series>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -64,7 +65,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         model.Entity<Video>(e =>
         {
-            e.ToTable("videos");
+            e.ToTable("videos", t => t.HasCheckConstraint("ck_videos_episode_no", "episode_no > 0"));
             e.HasQueryFilter(x => x.DeletedAt == null);
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Title).HasMaxLength(200);
@@ -79,10 +80,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(x => x.Idea).WithMany().HasForeignKey(x => x.IdeaId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<Channel>().WithMany().HasForeignKey(x => x.ChannelId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Species>().WithMany().HasForeignKey(x => x.SpeciesId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Series>().WithMany().HasForeignKey(x => x.SeriesId).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(x => x.Posts).WithOne().HasForeignKey(x => x.VideoId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => x.PublishDate);
             e.HasIndex(x => x.ChannelId);
             e.HasIndex(x => x.SpeciesId);
+            e.HasIndex(x => new { x.SeriesId, x.EpisodeNo }).IsUnique()
+                .HasDatabaseName("ux_videos_episode")
+                .HasFilter("series_id IS NOT NULL AND deleted_at IS NULL");
         });
 
         model.Entity<VideoPost>(e =>
@@ -360,6 +365,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Lessons).HasDefaultValue("");
             e.HasOne<Channel>().WithMany().HasForeignKey(x => x.ChannelId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.ChannelId, x.WeekStart }).IsUnique();
+        });
+
+        model.Entity<Series>(e =>
+        {
+            e.ToTable("series");
+            e.HasQueryFilter(x => x.ArchivedAt == null);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Name).HasMaxLength(80);
+            e.Property(x => x.Format).HasMaxLength(20);
+            e.Property(x => x.NextEpisode).HasDefaultValue(1);
+            e.HasOne<Channel>().WithMany().HasForeignKey(x => x.ChannelId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.ChannelId);
         });
 
         UseSnakeCaseColumns(model);

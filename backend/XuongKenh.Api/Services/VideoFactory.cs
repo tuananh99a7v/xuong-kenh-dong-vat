@@ -66,4 +66,18 @@ public class VideoFactory(TimeProvider clock)
         var now = clock.GetUtcNow();
         return new Video { Id = Guid.CreateVersion7(now), ChannelId = channelId, CreatedAt = now, UpdatedAt = now };
     }
+
+    /// <summary>Gắn video vào loạt (prompt 21 mục 2): số tập đã lấy sẵn từ `Series.NextEpisode`, câu mở
+    /// vào đầu lời cảnh 1, câu kết vào cuối lời cảnh cuối. Kiểu nội dung lấy theo loạt để thống nhất.</summary>
+    public static void ApplySeries(Video video, Series series, int episodeNo)
+    {
+        video.SeriesId = series.Id;
+        video.EpisodeNo = episodeNo;
+        video.Format = series.Format;
+        if (video.Scenes.Count == 0) return;
+        if (series.Opening.Length > 0)
+            video.Scenes[0].Narration = $"{series.Opening} {video.Scenes[0].Narration}".Trim();
+        if (series.Closing.Length > 0)
+            video.Scenes[^1].Narration = $"{video.Scenes[^1].Narration} {series.Closing}".Trim();
+    }
 }

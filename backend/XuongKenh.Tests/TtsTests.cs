@@ -119,7 +119,7 @@ public class TtsTests(TtsTestFactory factory) : IClassFixture<TtsTestFactory>
             video.Scenes[0].Narration = narration;
             await client.PutAsJsonAsync($"/api/videos/{video.Id}", new UpdateVideoRequest(video.Version, video.Title, video.Stage,
                 video.PublishDate, video.Scenes, video.Caption, video.Tags, video.Facts,
-                video.Sources, video.AiDraft, video.Credits, video.DoneChecks, video.Posts, video.SpeciesId, video.HookType), Json);
+                video.Sources, video.AiDraft, video.Credits, video.DoneChecks, video.Posts, video.SpeciesId, video.HookType, video.SeriesId, video.EpisodeNo), Json);
 
             var assetId = Guid.CreateVersion7();
             db.MediaAssets.Add(new MediaAsset
@@ -170,7 +170,7 @@ public class TtsTests(TtsTestFactory factory) : IClassFixture<TtsTestFactory>
             video.Scenes[0].Narration = narration;
             await client.PutAsJsonAsync($"/api/videos/{video.Id}", new UpdateVideoRequest(video.Version, video.Title, video.Stage,
                 video.PublishDate, video.Scenes, video.Caption, video.Tags, video.Facts,
-                video.Sources, video.AiDraft, video.Credits, video.DoneChecks, video.Posts, video.SpeciesId, video.HookType), Json);
+                video.Sources, video.AiDraft, video.Credits, video.DoneChecks, video.Posts, video.SpeciesId, video.HookType, video.SeriesId, video.EpisodeNo), Json);
 
             var assetId = Guid.CreateVersion7();
             db.MediaAssets.Add(new MediaAsset

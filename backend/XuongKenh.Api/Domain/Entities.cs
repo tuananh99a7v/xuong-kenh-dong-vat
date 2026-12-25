@@ -75,6 +75,10 @@ public class Video
     public Guid? SpeciesId { get; set; }
     /// <summary>Kiểu câu mở đầu, chọn ở màn Kịch bản (prompt 19), để so kết quả theo kiểu ở prompt 20.</summary>
     public string HookType { get; set; } = "";
+    /// <summary>Loạt video đang thuộc về (prompt 21), trống là video rời.</summary>
+    public Guid? SeriesId { get; set; }
+    /// <summary>Số tập trong loạt, lấy từ `Series.NextEpisode` lúc tạo, không dùng lại số của tập đã xóa.</summary>
+    public int? EpisodeNo { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
@@ -276,7 +280,7 @@ public class AppSetting
     public string Value { get; set; } = "null";
 }
 
-/// <summary>Một kênh TikTok/YouTube. Hiện chỉ dùng kênh đầu tiên, màn quản lý nhiều kênh ở prompt 21.</summary>
+/// <summary>Một kênh TikTok/YouTube (nhiều kênh chạy cùng app từ prompt 21).</summary>
 public class Channel
 {
     public Guid Id { get; set; }
@@ -460,4 +464,20 @@ public class WeeklyReport
     public string Numbers { get; set; } = "{}";
     public string Lessons { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>Loạt video có khuôn chung (prompt 21): câu mở/câu kết quen thuộc, đánh số tập tự tăng.
+/// `NextEpisode` chỉ tăng, không lùi lại khi một tập bị xóa.</summary>
+public class Series
+{
+    public Guid Id { get; set; }
+    public Guid ChannelId { get; set; }
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string Format { get; set; } = Catalog.DefaultFormat;
+    public string Opening { get; set; } = "";
+    public string Closing { get; set; } = "";
+    public int NextEpisode { get; set; } = 1;
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? ArchivedAt { get; set; }
 }
