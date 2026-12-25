@@ -228,6 +228,7 @@ Trợ lý ghi thêm vào cuối sau mỗi prompt. Mục mới nhất nằm dư�
 - Việc còn nợ:
   - "Bạn kiểm tra" (bấm Nối YouTube thật, chọn đúng kênh, tên kênh hiện trong app; kênh Brand Account bị chặn thì tạo project kiểu External): chưa làm — máy này chưa có `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` thật (cần tạo project Google Cloud, bật hai API, tạo OAuth client — việc của người dùng, không tự làm thay được).
   - Việc nền `RefreshTokens` mới chỉ xếp lịch và viết test logic (`ForceRefreshAsync` qua máy chủ giả), chưa chạy thật qua `worker` với tài khoản Google thật xem có thật sự gia hạn đúng mỗi đêm hay không.
+  - Giống mọi prompt trước: `npm test`/`npm run build` phải xác minh qua bản sao tmpfs vì ổ `fuseblk` của máy này không giữ bit thực thi.
 
 ## 14, 25/12/2026: đăng và hẹn giờ YouTube
 
@@ -242,4 +243,3 @@ Trợ lý ghi thêm vào cuối sau mỗi prompt. Mục mới nhất nằm dư�
   - "Bạn kiểm tra" (đăng thật một video lên YouTube — ngay và hẹn giờ, đứt mạng giữa chừng thật rồi xem có tự nối lại, hủy lịch hẹn thật): chưa làm được — máy này chưa có tài khoản YouTube đã nối thật (nợ lại từ prompt 13, cũng chưa có `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` thật).
   - `PublishTikTok`/TikTok tự động hóa: chưa làm, đợi prompt 15 theo đúng thứ tự.
   - Form YouTube ở `/video/:id/dang` chưa kiểm bằng Puppeteer với dữ liệu thật trong trình duyệt (không có tài khoản/video mẫu sẵn trong database dev lúc này để dựng kịch bản đầy đủ) — chỉ kiểm qua test đơn vị/tích hợp và build sạch.
-  - Giống mọi prompt trước: `npm test`/`npm run build` phải xác minh qua bản sao tmpfs vì ổ `fuseblk` của máy này không giữ bit thực thi.
