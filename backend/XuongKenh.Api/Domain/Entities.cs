@@ -449,3 +449,15 @@ public class Species
     public DateTimeOffset? CheckedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
+
+/// <summary>Báo cáo một tuần (thứ Hai), tự tạo lúc 07:00 mỗi ngày nếu chưa có (prompt 20). `Numbers` tính
+/// hẳn bằng SQL trong `WeeklyReportHandler`, đọc qua `WeeklyNumbers` ở tầng API.</summary>
+public class WeeklyReport
+{
+    public Guid Id { get; set; }
+    public Guid ChannelId { get; set; }
+    public DateOnly WeekStart { get; set; }
+    public string Numbers { get; set; } = "{}";
+    public string Lessons { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+}

@@ -61,6 +61,30 @@ public static class AiPrompts
         Gợi ý 8 tên kênh tiếng Việt ngắn (2 đến 4 từ), dễ nhớ, dễ đọc, không trùng tên thương hiệu nổi tiếng, mỗi tên kèm một dòng giới thiệu kênh dưới 80 ký tự. Chỉ trả về JSON là một mảng [{"name":"","intro":""}].
         """, false);
 
+    /// <summary>"Bảng số và danh sách tiêu đề" (prompt 20 mục 6) — mỗi nhận xét Claude trả về phải nhắc
+    /// tới một con số cụ thể và số video liên quan, không chấm điểm "khả năng viral" hay đoán lượt xem.</summary>
+    public static AiPrompt Report(Channel channel, Reports.WeeklyNumbers numbers, List<string> titles)
+    {
+        var table = new StringBuilder();
+        table.AppendLine($"Video đăng trong tuần: {numbers.VideosPublished}, đã lên lịch: {numbers.VideosScheduled}.");
+        if (numbers.BestVideo is { } best)
+            table.AppendLine($"Video tốt nhất: \"{best.Title}\" ({best.Platform}), {Views(best.Views)} lượt xem.");
+        if (numbers.WorstVideo is { } worst)
+            table.AppendLine($"Video tụt nhất: \"{worst.Title}\" ({worst.Platform}), {Views(worst.Views)} lượt xem.");
+        if (numbers.WorstDrop is { } drop)
+            table.AppendLine($"Đoạn bị bỏ nhiều nhất: video \"{drop.VideoTitle}\" ({drop.Platform}), từ {drop.StartRatio:P0} đến {drop.EndRatio:P0} thời lượng, mức xem giảm {drop.DropPercent:0}% so với đầu đoạn.");
+
+        return new AiPrompt($$"""
+            {{Voice(channel)}}
+            Đây là số liệu tuần vừa qua của kênh:
+            {{table}}
+            Danh sách tiêu đề video đã đăng trong tuần: {{(titles.Count > 0 ? string.Join("; ", titles) : "(không có video nào)")}}
+            Viết tối đa 3 nhận xét ngắn (mỗi câu dưới 200 ký tự) cho người làm kênh đọc sáng thứ Hai. Mỗi câu PHẢI nhắc tới một con số cụ thể và video/số video liên quan ở trên, không nói chung chung, không chấm điểm "khả năng viral", không đoán lượt xem tương lai. Chỉ trả về JSON là một mảng chuỗi.
+            """, false);
+    }
+
+    private static string Views(long? views) => views?.ToString() ?? "chưa có số";
+
     private const int MaxPageChars = 20000;
 
     /// <summary>Không cần tìm web (docs/18 mục 5): chỉ đối chiếu lời đọc với chữ các trang nguồn đã lấy sẵn.</summary>

@@ -39,6 +39,12 @@ public static class AiAnswers
             ? [.. root.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => Text.Clip(x.GetString(), 160)).Where(x => x.Length > 0).Take(5)]
             : [];
 
+    /// <summary>Tối đa 3 nhận xét cho báo cáo tuần (prompt 20 mục 6).</summary>
+    public static List<string> Report(string answer) =>
+        Find(answer, x => x.ValueKind == JsonValueKind.Array && x.GetArrayLength() > 0 && x[0].ValueKind == JsonValueKind.String) is { } root
+            ? [.. root.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => Text.Clip(x.GetString(), 300)).Where(x => x.Length > 0).Take(3)]
+            : [];
+
     public static List<NameSuggestion> Names(string answer) =>
         Find(answer, IsObjectArray("name")) is { } root
             ? [.. root.EnumerateArray().Select(x => new NameSuggestion(Str(x, "name", 60), Str(x, "intro", 120))).Where(x => x.Name.Length > 0).Take(8)]

@@ -313,7 +313,7 @@ export interface AuthState {
   user: User | null;
 }
 
-export type AiTask = 'script' | 'hooks' | 'ideas' | 'names' | 'verify';
+export type AiTask = 'script' | 'hooks' | 'ideas' | 'names' | 'verify' | 'report';
 
 export interface AiRequest {
   task: AiTask;
@@ -321,6 +321,8 @@ export interface AiRequest {
   videoId?: string;
   topic?: string;
   answer?: string;
+  /** Báo cáo tuần đang xin nhận xét (prompt 20), chỉ dùng khi task là 'report'. */
+  reportId?: string;
 }
 
 export interface AiPrompt {
@@ -372,6 +374,7 @@ export interface AiResult {
   ideas?: Idea[] | null;
   names?: NameSuggestion[] | null;
   claims?: Claim[] | null;
+  report?: string[] | null;
 }
 
 export interface MediaKindSize {
@@ -525,4 +528,55 @@ export interface ManualMetricRequest {
   retention: number | null;
   likes: number | null;
   newFollowers: number | null;
+}
+
+/** Dưới 5 video thì rankable là false — "chưa đủ để kết luận", không xếp hạng (prompt 20 mục 4). */
+export interface ReportGroupRow {
+  groupKey: string;
+  medianViews: number | null;
+  videoCount: number;
+  ranked: boolean;
+}
+
+export interface ReportDimension {
+  dimension: 'group' | 'format' | 'hookType' | 'length' | 'weekday';
+  youTube: ReportGroupRow[];
+  tikTok: ReportGroupRow[];
+}
+
+export interface ReportSummary {
+  ageHours: number;
+  dimensions: ReportDimension[];
+}
+
+export interface ReportVideoNumbers {
+  id: string;
+  title: string;
+  platform: Platform;
+  views: number | null;
+}
+
+export interface ReportDropNumbers {
+  videoId: string;
+  videoTitle: string;
+  platform: Platform;
+  startRatio: number;
+  endRatio: number;
+  dropPercent: number;
+}
+
+export interface WeeklyNumbers {
+  videosPublished: number;
+  videosScheduled: number;
+  bestVideo: ReportVideoNumbers | null;
+  worstVideo: ReportVideoNumbers | null;
+  worstDrop: ReportDropNumbers | null;
+}
+
+export interface WeeklyReport {
+  id: string;
+  weekStart: string;
+  numbers: WeeklyNumbers;
+  lessons: string[];
+  createdAt: string;
 }

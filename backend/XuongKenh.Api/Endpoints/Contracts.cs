@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using XuongKenh.Api.Domain;
 using XuongKenh.Api.Services.Render;
+using XuongKenh.Api.Services.Reports;
 
 namespace XuongKenh.Api.Endpoints;
 
@@ -263,3 +264,14 @@ public record ManualMetricRequest(
     [Range(0, 100)] double? Retention,
     [Range(0, long.MaxValue)] long? Likes,
     [Range(0, long.MaxValue)] long? NewFollowers);
+
+public record WeeklyReportDto(Guid Id, DateOnly WeekStart, WeeklyNumbers Numbers, List<string> Lessons, DateTimeOffset CreatedAt)
+{
+    private const int MaxLessons = 3;
+
+    public static WeeklyReportDto From(WeeklyReport x) => new(x.Id, x.WeekStart, WeeklyNumbers.Parse(x.Numbers),
+        x.Lessons.Length == 0 ? [] : [.. x.Lessons.Split('\n', StringSplitOptions.RemoveEmptyEntries).Take(MaxLessons)],
+        x.CreatedAt);
+}
+
+public record SaveLessonsRequest([Required, MaxLength(3)] List<string> Lessons);

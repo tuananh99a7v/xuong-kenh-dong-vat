@@ -61,6 +61,32 @@ export const HOOK_TYPES: { id: string; name: string }[] = [
   { id: 'loi-ke', name: 'Lời kể' },
 ];
 
+/** Khóa "weekday" của bản so là DayOfWeek của .NET dạng chuỗi số (Chủ nhật=0 ... Thứ Bảy=6). */
+export const WEEKDAYS: Record<string, string> = {
+  '0': 'Chủ nhật',
+  '1': 'Thứ Hai',
+  '2': 'Thứ Ba',
+  '3': 'Thứ Tư',
+  '4': 'Thứ Năm',
+  '5': 'Thứ Sáu',
+  '6': 'Thứ Bảy',
+};
+
+export const LENGTH_BUCKETS: Record<string, string> = {
+  'duoi-30': 'Dưới 30 giây',
+  '30-45': '30 đến 45 giây',
+  'tren-45': 'Trên 45 giây',
+};
+
+const HOOK_TYPE_NAMES = Object.fromEntries(HOOK_TYPES.map((h) => [h.id, h.name]));
+export const REPORT_DIMENSION_NAMES: Record<string, { title: string; names: Record<string, string> }> = {
+  group: { title: 'Nhóm động vật', names: GROUPS },
+  format: { title: 'Kiểu nội dung', names: FORMATS },
+  hookType: { title: 'Kiểu mở đầu', names: { ...HOOK_TYPE_NAMES, 'chua-chon': 'Chưa chọn' } },
+  length: { title: 'Độ dài', names: LENGTH_BUCKETS },
+  weekday: { title: 'Thứ đăng', names: WEEKDAYS },
+};
+
 const q = encodeURIComponent;
 export const FOOTAGE_SITES: { name: string; url: (keyword: string) => string }[] = [
   { name: 'Pexels', url: (k) => `https://www.pexels.com/search/videos/${q(k)}/` },

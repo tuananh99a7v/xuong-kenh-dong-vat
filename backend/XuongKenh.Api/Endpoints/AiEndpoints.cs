@@ -3,18 +3,22 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using XuongKenh.Api.Data;
 using XuongKenh.Api.Domain;
+using XuongKenh.Api.Jobs;
 using XuongKenh.Api.Services.Ai;
 using XuongKenh.Api.Services.Media;
+using XuongKenh.Api.Services.Reports;
 
 namespace XuongKenh.Api.Endpoints;
 
 /// <param name="Answer">Câu trả lời bạn tự chép từ ứng dụng Claude. Có thì không gọi API nữa.</param>
-public record AiRequest(AiTask Task, Guid ChannelId, Guid? VideoId, [StringLength(200)] string? Topic, [StringLength(60000)] string? Answer);
+/// <param name="ReportId">Báo cáo tuần đang xin nhận xét (prompt 20 mục 6), chỉ dùng khi Task là Report.</param>
+public record AiRequest(AiTask Task, Guid ChannelId, Guid? VideoId, [StringLength(200)] string? Topic, [StringLength(60000)] string? Answer,
+    Guid? ReportId = null);
 
 public record AiStatus(bool Enabled, string Model);
 
 public record AiResult(VideoDto? Video = null, List<string>? Hooks = null, List<IdeaDto>? Ideas = null, List<NameSuggestion>? Names = null,
-    List<ClaimDto>? Claims = null);
+    List<ClaimDto>? Claims = null, List<string>? Report = null);
 
 public record AiRunDto(Guid Id, AiTask Task, string Model, AiRunStatus Status, long InputTokens, long CacheWriteTokens,
     long CacheReadTokens, long OutputTokens, int WebSearches, decimal CostUsd, bool PriceKnown, string Error, DateTimeOffset CreatedAt);
@@ -109,6 +113,10 @@ public static class AiEndpoints
                     await db.SaveChangesAsync(ct);
                     return new AiResult(Claims: [.. verified.Select(x => ClaimDto.From(x, isStale: false))]);
 
+                case AiTask.Report:
+                    var lessons = AiAnswers.Report(answer);
+                    return lessons.Count > 0 ? new AiResult(Report: lessons) : throw Unreadable();
+
                 default:
                     var ideas = AiAnswers.Ideas(answer, clock.GetUtcNow()) ?? throw Unreadable();
                     db.Ideas.AddRange(ideas);
@@ -159,6 +167,10 @@ public static class AiEndpoints
 
         var channel = await db.Channels.AsNoTracking().FirstOrDefaultAsync(x => x.Id == request.ChannelId, ct)
             ?? throw new ClaudeException(StatusCodes.Status404NotFound, "Không thấy kênh này");
+
+        if (request.Task == AiTask.Report)
+            return await BuildReportAsync(request, channel, db, ct);
+
         return request.Task switch
         {
             AiTask.Script => AiPrompts.Script(channel, video!),
@@ -166,5 +178,23 @@ public static class AiEndpoints
             AiTask.Names => AiPrompts.Names(channel),
             _ => AiPrompts.Ideas(channel, request.Topic, await db.Ideas.Select(x => x.Animal).Distinct().OrderBy(x => x).ToListAsync(ct)),
         };
+    }
+
+    private static async Task<AiPrompt> BuildReportAsync(AiRequest request, Channel channel, AppDbContext db, CancellationToken ct)
+    {
+        var report = await db.WeeklyReports.AsNoTracking().FirstOrDefaultAsync(x => x.Id == request.ReportId && x.ChannelId == request.ChannelId, ct)
+            ?? throw new ClaudeException(StatusCodes.Status404NotFound, "Không thấy báo cáo này");
+        var numbers = WeeklyNumbers.Parse(report.Numbers);
+
+        var zone = RecurringScheduler.Zone;
+        var weekStartMidnight = report.WeekStart.ToDateTime(TimeOnly.MinValue);
+        var weekStartTs = new DateTimeOffset(weekStartMidnight, zone.GetUtcOffset(weekStartMidnight));
+        var weekEndTs = weekStartTs.AddDays(7);
+
+        var titles = await db.Videos.AsNoTracking()
+            .Where(x => x.ChannelId == request.ChannelId && x.Posts.Any(p => p.PublishedAt >= weekStartTs && p.PublishedAt < weekEndTs))
+            .Select(x => x.Title).Distinct().Take(20).ToListAsync(ct);
+
+        return AiPrompts.Report(channel, numbers, titles);
     }
 }

@@ -30,6 +30,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<SourcePage> SourcePages => Set<SourcePage>();
     public DbSet<MetricSnapshot> MetricSnapshots => Set<MetricSnapshot>();
     public DbSet<RetentionCurve> RetentionCurves => Set<RetentionCurve>();
+    public DbSet<WeeklyReport> WeeklyReports => Set<WeeklyReport>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -350,6 +351,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Platform).HasConversion<string>().HasMaxLength(10);
             e.ComplexCollection(x => x.Points, c => c.ToJson());
             e.HasOne<Video>().WithMany().HasForeignKey(x => x.VideoId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<WeeklyReport>(e =>
+        {
+            e.ToTable("weekly_reports");
+            e.Property(x => x.Numbers).HasColumnType("jsonb");
+            e.Property(x => x.Lessons).HasDefaultValue("");
+            e.HasOne<Channel>().WithMany().HasForeignKey(x => x.ChannelId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.ChannelId, x.WeekStart }).IsUnique();
         });
 
         UseSnakeCaseColumns(model);

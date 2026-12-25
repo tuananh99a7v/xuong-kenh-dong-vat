@@ -24,6 +24,7 @@ using XuongKenh.Api.Services.Gbif;
 using XuongKenh.Api.Services.Media;
 using XuongKenh.Api.Services.Metrics;
 using XuongKenh.Api.Services.Platforms;
+using XuongKenh.Api.Services.Reports;
 using XuongKenh.Api.Services.Security;
 using XuongKenh.Api.Services.Voice;
 
@@ -165,6 +166,8 @@ services.AddScoped<RefreshTokensHandler>();
 services.AddScoped<PublishYouTubeHandler>();
 services.AddScoped<CheckPublicationHandler>();
 services.AddScoped<SyncMetricsHandler>();
+services.AddScoped<WeeklyReportHandler>();
+services.AddScoped<ReportService>();
 List<JobHandlerInfo> jobHandlers = [
     JobHandlers.Describe<CleanupHandler>(JobLane.Light),
     JobHandlers.Describe<ProcessMediaHandler>(JobLane.Light),
@@ -175,6 +178,7 @@ List<JobHandlerInfo> jobHandlers = [
     JobHandlers.Describe<PublishYouTubeHandler>(JobLane.Heavy),
     JobHandlers.Describe<CheckPublicationHandler>(JobLane.Light),
     JobHandlers.Describe<SyncMetricsHandler>(JobLane.Light),
+    JobHandlers.Describe<WeeklyReportHandler>(JobLane.Light),
 ];
 if (builder.Environment.IsDevelopment()) jobHandlers.Add(JobHandlers.Describe<EchoHandler>(JobLane.Light));
 services.AddSingleton(new JobHandlerRegistry(jobHandlers));
@@ -316,6 +320,7 @@ if (runsApi)
     api.MapSpecies();
     api.MapClaims();
     api.MapMetrics();
+    api.MapReports();
 
     if (app.Environment.IsDevelopment())
         api.MapPost("/dev/echo", async (EchoHandler.Params request, JobQueue queue, CancellationToken ct) =>

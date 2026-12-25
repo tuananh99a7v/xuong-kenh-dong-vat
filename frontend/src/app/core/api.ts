@@ -25,6 +25,7 @@ import {
   Publication,
   PublishRequest,
   Render,
+  ReportSummary,
   Species,
   SpeciesRequest,
   RenderProfile,
@@ -40,6 +41,7 @@ import {
   UserRole,
   Video,
   VoiceTake,
+  WeeklyReport,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -191,6 +193,13 @@ export class Api {
   addMetric = (videoId: string, request: ManualMetricRequest) =>
     this.http.post<void>(`/api/videos/${videoId}/metrics`, request);
   syncMetrics = () => this.http.post<Job>('/api/metrics/sync', null);
+
+  reportSummary = (channelId: string, ageHours?: number) =>
+    this.http.get<ReportSummary>('/api/reports/summary', { params: { channelId, ...(ageHours ? { ageHours } : {}) } });
+  weeklyReports = (channelId: string) =>
+    this.http.get<WeeklyReport[]>('/api/reports/weekly', { params: { channelId } });
+  saveLessons = (reportId: string, lessons: string[]) =>
+    this.http.post<WeeklyReport>(`/api/reports/weekly/${reportId}/lessons`, { lessons });
 
   aiStatus = () => this.http.get<{ enabled: boolean; model: string }>('/api/ai/status');
   aiPrompt = (request: AiRequest) => this.http.post<AiPrompt>('/api/ai/prompt', request);

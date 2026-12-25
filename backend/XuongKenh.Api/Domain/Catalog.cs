@@ -40,8 +40,8 @@ public enum PublishMode { Schedule, Now, Inbox }
 
 public enum PublicationStatus { Queued, Uploading, Processing, Scheduled, Inbox, Published, Failed, Canceled }
 
-/// <summary>Loại việc nhờ Claude. Report (20) thêm sau.</summary>
-public enum AiTask { Script, Hooks, Ideas, Names, Verify }
+/// <summary>Loại việc nhờ Claude.</summary>
+public enum AiTask { Script, Hooks, Ideas, Names, Verify, Report }
 
 /// <summary>Running mang tiền ước tính để giữ chỗ hạn mức, xem Services/Ai/AiBudgetService.cs.</summary>
 public enum AiRunStatus { Running, Done, Failed }

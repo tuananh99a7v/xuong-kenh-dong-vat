@@ -64,18 +64,7 @@ public static class MetricsEndpoints
     /// thể đã sửa sau khi đăng.</summary>
     private static async Task<List<SceneBoundaryDto>> SceneBoundariesAsync(AppDbContext db, Guid videoId, VideoPost post, CancellationToken ct)
     {
-        var publication = await db.Publications.AsNoTracking()
-            .Where(x => x.VideoId == videoId && x.Platform == post.Platform && x.Status == PublicationStatus.Published && x.RenderId != null)
-            .OrderByDescending(x => x.UpdatedAt).FirstOrDefaultAsync(ct);
-
-        Render? render = publication?.RenderId is { } renderId
-            ? await db.Renders.AsNoTracking().FirstOrDefaultAsync(x => x.Id == renderId, ct)
-            : null;
-
-        if (render is null && post.PublishedAt is { } publishedAt)
-            render = await db.Renders.AsNoTracking().Where(x => x.VideoId == videoId && x.CreatedAt <= publishedAt)
-                .OrderByDescending(x => x.CreatedAt).FirstOrDefaultAsync(ct);
-
+        var render = await RenderLookup.FindAsync(db, videoId, post.Platform, post.PublishedAt, ct);
         if (render is null || render.Scenes.Count == 0) return [];
         var total = render.Scenes.Sum(x => x.Frames);
         if (total <= 0) return [];

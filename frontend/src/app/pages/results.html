@@ -1,47 +1,58 @@
 <div class="wrap">
-  <section class="sec">
-    @if (stats()?.best; as best) {
-      <h1>Khán giả thích gì ở kênh bạn</h1>
-      <p style="margin-top: 8px">
-        Video nhiều lượt xem nhất: <a [routerLink]="['/video', best.id]">{{ best.title }}</a>,
-        {{ number(best.views) }} lượt.
-      </p>
-      @if (stats()!.videosWithViews < 6) {
-        <p class="mute small" style="margin-top: 8px">
-          Mới có ít video, xem cho biết thôi, đừng vội đổi hướng.
-        </p>
+  <section class="sec stackv">
+    <h1>Kết quả</h1>
+    <p class="mute">
+      So các video cùng tuổi với nhau để công bằng — một video đăng hôm qua chưa thể so với video đăng
+      đã một tuần.
+    </p>
+    <div class="row">
+      @for (choice of ageChoices; track choice.hours) {
+        <button type="button" [class.pri]="ageHours() === choice.hours" (click)="changeAge(choice.hours)">
+          {{ choice.label }}
+        </button>
       }
-    } @else {
-      <h1>Số liệu sẽ hiện ở đây</h1>
-      <p class="mute" style="margin-top: 8px">
-        @if (failed()) {
-          Chưa tải được số liệu, bạn mở lại trang này nhé.
-        } @else {
-          Sau khi đăng vài ngày, mở video và điền lượt xem cùng tỷ lệ ở lại. App so giúp bạn nhóm
-          động vật, kiểu video và nền tảng nào chạy tốt.
-        }
-      </p>
+    </div>
+    @if (failed()) {
+      <p class="mute small">Chưa tải được số liệu, bạn mở lại trang này nhé.</p>
     }
   </section>
 
-  @if (charts().length) {
+  @for (table of tables(); track table.key) {
     <section class="sec">
+      <h2>{{ table.title }}</h2>
       <div class="grid2">
-        @for (chart of charts(); track chart.title) {
-          <div>
-            <h2>{{ chart.title }}</h2>
-            @for (row of chart.rows; track row.name) {
-              <div class="bar">
-                <span>
-                  {{ row.name }} <span class="mute small">{{ row.videos }} video</span>
-                </span>
-                <span>
-                  <i [style.width.%]="row.width"></i><em>{{ row.value }}</em>
-                </span>
-              </div>
-            }
-          </div>
-        }
+        <div>
+          <h3 class="mute small">YouTube Shorts</h3>
+          @for (row of table.youTube; track row.name) {
+            <div class="bar">
+              <span>
+                {{ row.name }} <span class="mute small">{{ row.videos }} video</span>
+              </span>
+              <span>
+                <i [style.width.%]="row.width"></i><em>{{ row.medianText }}</em>
+              </span>
+            </div>
+          }
+          @if (!table.youTube.length) {
+            <p class="mute small">Chưa có số liệu.</p>
+          }
+        </div>
+        <div>
+          <h3 class="mute small">TikTok</h3>
+          @for (row of table.tikTok; track row.name) {
+            <div class="bar">
+              <span>
+                {{ row.name }} <span class="mute small">{{ row.videos }} video</span>
+              </span>
+              <span>
+                <i [style.width.%]="row.width"></i><em>{{ row.medianText }}</em>
+              </span>
+            </div>
+          }
+          @if (!table.tikTok.length) {
+            <p class="mute small">Chưa có số liệu.</p>
+          }
+        </div>
       </div>
     </section>
   }
@@ -55,14 +66,66 @@
             <app-animal-icon [group]="v.group" />
             <a [routerLink]="['/video', v.id]">{{ v.title }}</a>
             <div class="meta">{{ v.meta }}</div>
-            <a class="btn ghost do" [routerLink]="['/video', v.id]">
-              {{ v.hasViews ? 'Sửa' : 'Điền' }}
+            <a class="btn ghost do" [routerLink]="['/video', v.id, 'so-lieu']">
+              {{ v.hasViews ? 'Xem số liệu' : 'Điền' }}
             </a>
           </article>
         }
       </div>
     } @else {
       <p class="empty" style="margin-top: 14px">Chưa có video nào ở khâu "Đã đăng".</p>
+    }
+  </section>
+
+  <section class="sec stackv">
+    <h2>Báo cáo tuần</h2>
+    @if (reports.weekly().length) {
+      @for (report of reports.weekly(); track report.id) {
+        <article class="card stackv">
+          <h3>Tuần {{ report.weekStart | date: 'dd/MM' }}</h3>
+          <p>
+            {{ report.numbers.videosPublished }} video đăng, {{ report.numbers.videosScheduled }} video đã
+            lên lịch.
+          </p>
+          @if (report.numbers.bestVideo; as best) {
+            <p class="mute small">
+              Tốt nhất: {{ best.title }} ({{ best.platform === 'youTube' ? 'YouTube' : 'TikTok' }}),
+              {{ best.views != null ? number(best.views) + ' lượt' : 'chưa có số' }}.
+            </p>
+          }
+          @if (report.numbers.worstVideo; as worst) {
+            <p class="mute small">
+              Tụt nhất: {{ worst.title }} ({{ worst.platform === 'youTube' ? 'YouTube' : 'TikTok' }}),
+              {{ worst.views != null ? number(worst.views) + ' lượt' : 'chưa có số' }}.
+            </p>
+          }
+          @if (report.numbers.worstDrop; as drop) {
+            <p class="mute small">
+              Cảnh bị bỏ nhiều nhất: {{ drop.videoTitle }}, giảm {{ drop.dropPercent | number: '1.0-0' }}%
+              từ {{ drop.startRatio | percent }} đến {{ drop.endRatio | percent }} thời lượng.
+            </p>
+          }
+
+          @if (report.lessons.length) {
+            <ul>
+              @for (lesson of report.lessons; track lesson) {
+                <li>{{ lesson }}</li>
+              }
+            </ul>
+          } @else {
+            <button
+              type="button"
+              class="ghost"
+              [disabled]="reports.asking() === report.id"
+              (click)="askForLessons(report.id)"
+            >
+              {{ reports.asking() === report.id ? 'Đang hỏi…' : 'Nhờ Claude nhận xét' }}
+            </button>
+          }
+        </article>
+      }
+    } @else {
+      <p class="mute small">Chưa có báo cáo tuần nào, máy sẽ tự tạo vào 07:00 mỗi ngày.</p>
     }
   </section>
 

@@ -1660,6 +1660,45 @@ namespace XuongKenh.Api.Data.Migrations
                     b.ToTable("voice_takes", (string)null);
                 });
 
+            modelBuilder.Entity("XuongKenh.Api.Domain.WeeklyReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ChannelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("channel_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Lessons")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("")
+                        .HasColumnName("lessons");
+
+                    b.Property<string>("Numbers")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("numbers");
+
+                    b.Property<DateOnly>("WeekStart")
+                        .HasColumnType("date")
+                        .HasColumnName("week_start");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChannelId", "WeekStart")
+                        .IsUnique();
+
+                    b.ToTable("weekly_reports", (string)null);
+                });
+
             modelBuilder.Entity("XuongKenh.Api.Domain.AiRun", b =>
                 {
                     b.HasOne("XuongKenh.Api.Domain.Video", null)
@@ -1860,6 +1899,15 @@ namespace XuongKenh.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Asset");
+                });
+
+            modelBuilder.Entity("XuongKenh.Api.Domain.WeeklyReport", b =>
+                {
+                    b.HasOne("XuongKenh.Api.Domain.Channel", null)
+                        .WithMany()
+                        .HasForeignKey("ChannelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("XuongKenh.Api.Domain.Video", b =>
