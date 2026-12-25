@@ -36,3 +36,9 @@ public enum AccountStatus { Active, NeedsLogin }
 public enum PublishMode { Schedule, Now, Inbox }
 
 public enum PublicationStatus { Queued, Uploading, Processing, Scheduled, Inbox, Published, Failed, Canceled }
+
+/// <summary>Loại việc nhờ Claude. Verify (18), Report (20) thêm sau.</summary>
+public enum AiTask { Script, Hooks, Ideas, Names }
+
+/// <summary>Running mang tiền ước tính để giữ chỗ hạn mức, xem Services/Ai/AiBudgetService.cs.</summary>
+public enum AiRunStatus { Running, Done, Failed }

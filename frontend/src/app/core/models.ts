@@ -327,6 +327,39 @@ export interface NameSuggestion {
   intro: string;
 }
 
+export type AiRunStatus = 'running' | 'done' | 'failed';
+
+export interface AiRun {
+  id: string;
+  task: AiTask;
+  model: string;
+  status: AiRunStatus;
+  inputTokens: number;
+  cacheWriteTokens: number;
+  cacheReadTokens: number;
+  outputTokens: number;
+  webSearches: number;
+  costUsd: number;
+  /** false là model chưa có giá cấu hình, costUsd là 0 vì không tính được chứ không phải thật sự miễn phí. */
+  priceKnown: boolean;
+  error: string;
+  createdAt: string;
+}
+
+export interface AiTaskUsage {
+  task: AiTask;
+  count: number;
+  costUsd: number;
+}
+
+export interface AiUsage {
+  monthCostUsd: number;
+  monthCount: number;
+  monthlyBudgetUsd: number;
+  byTask: AiTaskUsage[];
+  recent: AiRun[];
+}
+
 export interface AiResult {
   video?: Video | null;
   hooks?: string[] | null;

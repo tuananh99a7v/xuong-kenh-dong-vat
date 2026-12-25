@@ -54,6 +54,7 @@ services.AddOptions<ClaudeOptions>().Bind(builder.Configuration.GetSection("Clau
     if (builder.Configuration["CLAUDE_MODEL"] is { Length: > 0 } model) options.Model = model;
 });
 services.AddSingleton<IClaudeClient, ClaudeClient>();
+services.AddScoped<AiBudgetService>();
 
 services.AddSingleton<IMediaStore, MediaStore>();
 

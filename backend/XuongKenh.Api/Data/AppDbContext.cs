@@ -25,6 +25,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ConnectedAccount> ConnectedAccounts => Set<ConnectedAccount>();
     public DbSet<Publication> Publications => Set<Publication>();
     public DbSet<Species> Species => Set<Species>();
+    public DbSet<AiRun> AiRuns => Set<AiRun>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -293,6 +294,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.ComplexCollection(x => x.Lookalikes, c => c.ToJson());
             // Chỉ mục duy nhất theo lower(scientific_name) (docs/schema/16-loai-vat.sql): EF Core không có
             // cú pháp khai báo chỉ mục theo biểu thức, thêm bằng SQL tay ngay trong migration.
+        });
+
+        model.Entity<AiRun>(e =>
+        {
+            e.ToTable("ai_runs");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Task).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Model).HasMaxLength(60);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(12);
+            e.Property(x => x.CostUsd).HasColumnType("numeric(10, 4)");
+            e.HasOne<Video>().WithMany().HasForeignKey(x => x.VideoId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(x => x.CreatedAt);
         });
 
         UseSnakeCaseColumns(model);

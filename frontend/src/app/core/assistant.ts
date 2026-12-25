@@ -36,7 +36,14 @@ export class Assistant {
     }
     const request: AiRequest = { ...input, channelId: this.store.channel().id };
     await this.store.flushAll();
-    if (this.hasKey()) return this.run(request, label);
+    if (this.hasKey()) {
+      let budgetExceeded = false;
+      const result = await this.send(this.api.aiRun(request), label, (e) => {
+        if (e.status === 402) budgetExceeded = true;
+      });
+      if (!budgetExceeded) return result;
+      this.toast.show('Đã gần hết hạn mức tháng này, bạn dán giúp nhé');
+    }
 
     const prompt = await this.send(this.api.aiPrompt(request), 'Đang soạn câu lệnh…');
     if (!prompt) return null;
@@ -59,7 +66,9 @@ export class Assistant {
 
   private run = (request: AiRequest, label: string) => this.send(this.api.aiRun(request), label);
 
-  private send<T>(call: Observable<T>, label: string): Promise<T | null> {
+  /** onBudgetExceeded dùng riêng cho đường gọi thẳng: hạn mức sắp hết thì không hiện lỗi chung, để
+   * caller tự chuyển sang hộp chép dán với câu nói đúng lý do. */
+  private send<T>(call: Observable<T>, label: string, onBudgetExceeded?: (e: HttpErrorResponse) => void): Promise<T | null> {
     return new Promise<T | null>((resolve) => {
       let subscription: Subscription | undefined = undefined;
       const done = (value: T | null) => {
@@ -79,8 +88,12 @@ export class Assistant {
           done(value);
         },
         error: (e: HttpErrorResponse) => {
-          const title = (e.error as { title?: string } | null)?.title;
           done(null);
+          if (e.status === 402 && onBudgetExceeded) {
+            onBudgetExceeded(e);
+            return;
+          }
+          const title = (e.error as { title?: string } | null)?.title;
           this.toast.show(title ?? 'Không nối được tới máy chủ, bạn thử lại nhé');
         },
       });

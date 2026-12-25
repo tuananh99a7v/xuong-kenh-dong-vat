@@ -5,6 +5,7 @@ import {
   AiPrompt,
   AiRequest,
   AiResult,
+  AiUsage,
   Channel,
   Clip,
   Edit,
@@ -181,4 +182,6 @@ export class Api {
   aiStatus = () => this.http.get<{ enabled: boolean; model: string }>('/api/ai/status');
   aiPrompt = (request: AiRequest) => this.http.post<AiPrompt>('/api/ai/prompt', request);
   aiRun = (request: AiRequest) => this.http.post<AiResult>('/api/ai/run', request);
+  aiUsage = () => this.http.get<AiUsage>('/api/ai/usage');
+  setAiBudget = (monthlyUsd: number) => this.http.put<void>('/api/ai/budget', { monthlyUsd });
 }

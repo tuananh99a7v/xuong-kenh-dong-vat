@@ -8,14 +8,21 @@ using XuongKenh.Api.Services.Media;
 
 namespace XuongKenh.Api.Endpoints;
 
-public enum AiTask { Script, Hooks, Ideas, Names }
-
 /// <param name="Answer">Câu trả lời bạn tự chép từ ứng dụng Claude. Có thì không gọi API nữa.</param>
 public record AiRequest(AiTask Task, Guid ChannelId, Guid? VideoId, [StringLength(200)] string? Topic, [StringLength(60000)] string? Answer);
 
 public record AiStatus(bool Enabled, string Model);
 
 public record AiResult(VideoDto? Video = null, List<string>? Hooks = null, List<IdeaDto>? Ideas = null, List<NameSuggestion>? Names = null);
+
+public record AiRunDto(Guid Id, AiTask Task, string Model, AiRunStatus Status, long InputTokens, long CacheWriteTokens,
+    long CacheReadTokens, long OutputTokens, int WebSearches, decimal CostUsd, bool PriceKnown, string Error, DateTimeOffset CreatedAt);
+
+public record AiTaskUsage(AiTask Task, int Count, decimal CostUsd);
+
+public record AiUsageDto(decimal MonthCostUsd, int MonthCount, decimal MonthlyBudgetUsd, List<AiTaskUsage> ByTask, List<AiRunDto> Recent);
+
+public record SetBudgetRequest([Range(0, 100000)] decimal MonthlyUsd);
 
 public static class AiEndpoints
 {
@@ -31,13 +38,36 @@ public static class AiEndpoints
             return await BuildAsync(request, video, db, ct);
         });
 
-        group.MapPost("/run", async (AiRequest request, AppDbContext db, IClaudeClient claude, TimeProvider clock, CancellationToken ct) =>
+        group.MapPost("/run", async (AiRequest request, AppDbContext db, IClaudeClient claude, AiBudgetService budget,
+            IOptions<ClaudeOptions> claudeOptions, TimeProvider clock, CancellationToken ct) =>
         {
             var video = await LoadVideoAsync(request, db, ct);
             var version = video?.Version;
-            var answer = !string.IsNullOrWhiteSpace(request.Answer)
-                ? request.Answer
-                : await claude.AskAsync(await BuildAsync(request, video, db, ct), ct);
+
+            string answer;
+            if (!string.IsNullOrWhiteSpace(request.Answer))
+            {
+                answer = request.Answer;
+                await budget.RecordManualAsync(request.Task, video?.Id, ct);
+            }
+            else
+            {
+                var prompt = await BuildAsync(request, video, db, ct);
+                var model = claudeOptions.Value.Model;
+                var run = await budget.ReserveAsync(request.Task, video?.Id, model, prompt.Prompt, prompt.NeedsWeb, ct)
+                    ?? throw new ClaudeException(StatusCodes.Status402PaymentRequired, "Đã gần hết hạn mức tháng này, bạn dán giúp nhé");
+                try
+                {
+                    var reply = await claude.AskAsync(prompt, ct);
+                    await budget.FinishAsync(run.Id, AiRunStatus.Done, reply.Usage, "", ct);
+                    answer = reply.Text;
+                }
+                catch (ClaudeException e)
+                {
+                    await budget.FinishAsync(run.Id, AiRunStatus.Failed, e.Usage, e.Message, ct);
+                    throw;
+                }
+            }
 
             switch (request.Task)
             {
@@ -76,7 +106,31 @@ public static class AiEndpoints
                     return new AiResult(Ideas: [.. ideas.Select(IdeaDto.From)]);
             }
         });
+
+        group.MapGet("/usage", async (AppDbContext db, IOptions<ClaudeOptions> claudeOptions, AiBudgetService budget, TimeProvider clock, CancellationToken ct) =>
+        {
+            var monthStart = AiBudgetService.StartOfVnMonth(clock.GetUtcNow());
+            var thisMonth = await db.AiRuns.AsNoTracking().Where(x => x.CreatedAt >= monthStart).ToListAsync(ct);
+            var byTask = thisMonth.GroupBy(x => x.Task)
+                .Select(g => new AiTaskUsage(g.Key, g.Count(), g.Sum(x => x.CostUsd)))
+                .OrderByDescending(x => x.CostUsd).ToList();
+            var recent = await db.AiRuns.AsNoTracking().OrderByDescending(x => x.CreatedAt).Take(20).ToListAsync(ct);
+
+            return new AiUsageDto(
+                thisMonth.Sum(x => x.CostUsd), thisMonth.Count, await budget.GetMonthlyBudgetAsync(ct), byTask,
+                [.. recent.Select(x => ToDto(x, claudeOptions.Value))]);
+        });
+
+        group.MapPut("/budget", async (SetBudgetRequest request, AiBudgetService budget, CancellationToken ct) =>
+        {
+            await budget.SetMonthlyBudgetAsync(request.MonthlyUsd, ct);
+            return TypedResults.NoContent();
+        }).RequireAuthorization("Owner");
     }
+
+    private static AiRunDto ToDto(AiRun x, ClaudeOptions options) => new(x.Id, x.Task, x.Model, x.Status, x.InputTokens,
+        x.CacheWriteTokens, x.CacheReadTokens, x.OutputTokens, x.WebSearches, x.CostUsd,
+        PriceKnown: x.Model == "thu-cong" || options.PricingFor(x.Model) is not null, x.Error, x.CreatedAt);
 
     private static ClaudeException Unreadable() =>
         new(StatusCodes.Status422UnprocessableEntity, "Câu trả lời chưa đúng mẫu, bạn thử lại nhé");

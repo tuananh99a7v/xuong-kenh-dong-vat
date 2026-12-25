@@ -4,12 +4,13 @@ import { firstValueFrom } from 'rxjs';
 import { Api } from '../core/api';
 import { Auth } from '../core/auth';
 import { formatBytes } from '../core/format';
-import { Account, MediaKind, Platform, TtsUsage, TtsVoiceInfo, User, UserRole } from '../core/models';
+import { Account, AiUsage, MediaKind, Platform, TtsUsage, TtsVoiceInfo, User, UserRole } from '../core/models';
 import { Store } from '../core/store';
 import { SystemHealth } from '../core/system-health';
 import { Toast } from '../core/toast';
 
 const KIND_NAMES: Record<MediaKind, string> = { video: 'Video', image: 'Ảnh', audio: 'Âm thanh', render: 'Bản dựng' };
+const AI_TASK_NAMES: Record<string, string> = { script: 'Viết kịch bản', hooks: 'Gợi ý câu mở đầu', ideas: 'Tìm ý tưởng', names: 'Đặt tên kênh' };
 
 /** Điều khoản đọc ngày 24/12/2026. */
 const LIBRARIES = [
@@ -86,7 +87,13 @@ export class Settings implements OnInit {
 
   protected readonly isOwner = () => this.auth.state()?.user?.role === 'owner';
   protected readonly kindNames = KIND_NAMES;
+  protected readonly aiTaskNames = AI_TASK_NAMES;
   protected readonly formatBytes = formatBytes;
+
+  /* ---------- sổ chi phí AI (prompt 17) ---------- */
+  protected readonly aiUsage = signal<AiUsage | null>(null);
+  protected readonly savingBudget = signal(false);
+  protected readonly budgetInput = signal('');
 
   /* ---------- đổi mật khẩu ---------- */
   protected readonly currentPassword = signal('');
@@ -110,9 +117,38 @@ export class Settings implements OnInit {
   ngOnInit() {
     void this.loadVoices();
     void this.loadUsage();
+    void this.loadAiUsage();
     if (this.isOwner()) {
       void this.loadUsers();
       void this.loadAccounts();
+    }
+  }
+
+  private async loadAiUsage() {
+    try {
+      const usage = await firstValueFrom(this.api.aiUsage());
+      this.aiUsage.set(usage);
+      this.budgetInput.set(String(usage.monthlyBudgetUsd));
+    } catch {
+      // Không hiện mục Claude thì thôi, không cần báo lỗi ồn ào.
+    }
+  }
+
+  protected async saveAiBudget() {
+    const value = Number(this.budgetInput());
+    if (!Number.isFinite(value) || value < 0) {
+      this.toast.show('Hạn mức phải là một số không âm');
+      return;
+    }
+    this.savingBudget.set(true);
+    try {
+      await firstValueFrom(this.api.setAiBudget(value));
+      await this.loadAiUsage();
+      this.toast.show('Đã lưu hạn mức');
+    } catch {
+      this.toast.show('Chưa lưu được, bạn thử lại nhé');
+    } finally {
+      this.savingBudget.set(false);
     }
   }
 

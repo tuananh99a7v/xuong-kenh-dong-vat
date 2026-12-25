@@ -12,20 +12,65 @@ public class ClaudeOptions
     public string Model { get; set; } = "claude-opus-5-6";
     public int MaxTokens { get; set; } = 16000;
     public int MaxWebSearches { get; set; } = 8;
+    /// <summary>Giá theo tên model, đọc từ appsettings.json. Model không có trong danh sách thì "chưa rõ giá".</summary>
+    public List<ModelPricing> Pricing { get; set; } = [];
 
     public bool IsEnabled => !string.IsNullOrWhiteSpace(ApiKey);
+
+    public ModelPricing? PricingFor(string model) => Pricing.Find(x => x.Model == model);
 }
 
+/// <summary>Giá của một model, tất cả tính theo mỗi 1 triệu token (riêng tìm web theo mỗi 1.000 lượt).</summary>
+public class ModelPricing
+{
+    public string Model { get; set; } = "";
+    public decimal InputPerMillion { get; set; }
+    public decimal OutputPerMillion { get; set; }
+    public decimal CacheWritePerMillion { get; set; }
+    public decimal CacheReadPerMillion { get; set; }
+    public decimal WebSearchPerThousand { get; set; }
+}
+
+public static class AiCost
+{
+    /// <summary>Null khi model chưa có giá cấu hình — gọi vẫn chạy, chỉ là không tính được tiền thật.</summary>
+    public static decimal? Calculate(ModelPricing? pricing, ClaudeUsage usage)
+    {
+        if (pricing is null) return null;
+        return usage.InputTokens / 1_000_000m * pricing.InputPerMillion
+            + usage.OutputTokens / 1_000_000m * pricing.OutputPerMillion
+            + usage.CacheWriteTokens / 1_000_000m * pricing.CacheWritePerMillion
+            + usage.CacheReadTokens / 1_000_000m * pricing.CacheReadPerMillion
+            + usage.WebSearches / 1000m * pricing.WebSearchPerThousand;
+    }
+}
+
+/// <summary>Số token và lượt tìm web của một lần gọi (hay cộng dồn nhiều lượt tạm dừng).</summary>
+public record ClaudeUsage(long InputTokens, long CacheWriteTokens, long CacheReadTokens, long OutputTokens, int WebSearches)
+{
+    public static readonly ClaudeUsage Zero = new(0, 0, 0, 0, 0);
+
+    public ClaudeUsage Add(ClaudeUsage other) => new(
+        InputTokens + other.InputTokens, CacheWriteTokens + other.CacheWriteTokens,
+        CacheReadTokens + other.CacheReadTokens, OutputTokens + other.OutputTokens, WebSearches + other.WebSearches);
+}
+
+public record ClaudeReply(string Text, ClaudeUsage Usage);
+
 /// <summary>Lỗi khi nhờ Claude, thông báo viết sẵn cho người dùng đọc.</summary>
-public class ClaudeException(int statusCode, string message, Exception? inner = null) : Exception(message, inner)
+public class ClaudeException(int statusCode, string message, Exception? inner = null, ClaudeUsage? usage = null) : Exception(message, inner)
 {
     public int StatusCode { get; } = statusCode;
+
+    /// <summary>Có giá trị khi Claude đã trả lời xong (tốn tiền thật) nhưng app coi là lỗi — bị cắt vì dài
+    /// quá hay từ chối viết. Vẫn phải ghi đúng số token đã dùng, không phải 0 (prompt 17 mục 6).</summary>
+    public ClaudeUsage? Usage { get; } = usage;
 }
 
 public interface IClaudeClient
 {
     bool IsEnabled { get; }
-    Task<string> AskAsync(AiPrompt prompt, CancellationToken ct);
+    Task<ClaudeReply> AskAsync(AiPrompt prompt, CancellationToken ct);
 }
 
 public class ClaudeClient(IOptions<ClaudeOptions> options, ILogger<ClaudeClient> logger) : IClaudeClient
@@ -36,7 +81,7 @@ public class ClaudeClient(IOptions<ClaudeOptions> options, ILogger<ClaudeClient>
 
     public bool IsEnabled => _options.IsEnabled;
 
-    public async Task<string> AskAsync(AiPrompt prompt, CancellationToken ct)
+    public async Task<ClaudeReply> AskAsync(AiPrompt prompt, CancellationToken ct)
     {
         if (!IsEnabled) throw new ClaudeException(StatusCodes.Status503ServiceUnavailable, "Chưa có khóa API của Claude");
 
@@ -72,11 +117,12 @@ public class ClaudeClient(IOptions<ClaudeOptions> options, ILogger<ClaudeClient>
         }
     }
 
-    private async Task<string> SendAsync(AiPrompt prompt, CancellationToken ct)
+    private async Task<ClaudeReply> SendAsync(AiPrompt prompt, CancellationToken ct)
     {
         List<BetaMessageParam> messages = [new BetaUserMessageParam { Content = prompt.Prompt }];
         List<BetaToolUnion> tools = prompt.NeedsWeb ? [new BetaWebSearchTool20260318 { MaxUses = _options.MaxWebSearches }] : [];
         Container? container = null;
+        var usage = ClaudeUsage.Zero;
 
         for (var turn = 0; turn <= MaxResumes; turn++)
         {
@@ -93,6 +139,8 @@ public class ClaudeClient(IOptions<ClaudeOptions> options, ILogger<ClaudeClient>
                 Fallbacks = new Default(),
             }, ct).Aggregate();
 
+            // Mỗi lượt tạm dừng là một lần gọi API riêng, Usage chỉ tính cho lượt đó — cộng dồn qua các lượt.
+            usage = usage.Add(FromSdk(response.Usage));
             if (response.Container is { } live) container = live.ID;
 
             var stop = response.StopReason?.Value();
@@ -103,13 +151,17 @@ public class ClaudeClient(IOptions<ClaudeOptions> options, ILogger<ClaudeClient>
                 continue;
             }
             if (stop == BetaStopReason.Refusal)
-                throw new ClaudeException(StatusCodes.Status422UnprocessableEntity, "Claude không viết được nội dung này, thử đổi chủ đề");
+                throw new ClaudeException(StatusCodes.Status422UnprocessableEntity, "Claude không viết được nội dung này, thử đổi chủ đề", usage: usage);
             if (stop == BetaStopReason.MaxTokens)
-                throw new ClaudeException(StatusCodes.Status502BadGateway, "Câu trả lời dài quá nên bị cắt, bạn thử lại nhé");
+                throw new ClaudeException(StatusCodes.Status502BadGateway, "Câu trả lời dài quá nên bị cắt, bạn thử lại nhé", usage: usage);
 
-            return string.Concat(response.Content.Select(x => x.Value).OfType<BetaTextBlock>().Select(x => x.Text));
+            var text = string.Concat(response.Content.Select(x => x.Value).OfType<BetaTextBlock>().Select(x => x.Text));
+            return new ClaudeReply(text, usage);
         }
 
-        throw new ClaudeException(StatusCodes.Status502BadGateway, "Claude tìm lâu quá chưa xong, thử chủ đề hẹp hơn nhé");
+        throw new ClaudeException(StatusCodes.Status502BadGateway, "Claude tìm lâu quá chưa xong, thử chủ đề hẹp hơn nhé", usage: usage);
     }
+
+    private static ClaudeUsage FromSdk(BetaUsage u) =>
+        new(u.InputTokens, u.CacheCreationInputTokens ?? 0, u.CacheReadInputTokens ?? 0, u.OutputTokens, (int)(u.ServerToolUse?.WebSearchRequests ?? 0));
 }

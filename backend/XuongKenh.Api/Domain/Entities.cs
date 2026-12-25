@@ -345,6 +345,26 @@ public class Publication
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
+/// <summary>Một lần nhờ Claude, kèm số token và tiền (prompt 17). Running mang tiền ước tính để giữ chỗ
+/// hạn mức trước khi gọi thật.</summary>
+public class AiRun
+{
+    public Guid Id { get; set; }
+    public AiTask Task { get; set; }
+    /// <summary>"thu-cong" khi bạn tự dán câu trả lời, không gọi API.</summary>
+    public string Model { get; set; } = "";
+    public Guid? VideoId { get; set; }
+    public AiRunStatus Status { get; set; }
+    public long InputTokens { get; set; }
+    public long CacheWriteTokens { get; set; }
+    public long CacheReadTokens { get; set; }
+    public long OutputTokens { get; set; }
+    public int WebSearches { get; set; }
+    public decimal CostUsd { get; set; }
+    public string Error { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
 /// <summary>Loài đang nói tới trong ý tưởng/video, đối chiếu tên khoa học với GBIF, kèm loài dễ nhầm.</summary>
 public class Species
 {
